@@ -1762,8 +1762,12 @@ function renderTitle(){
 const CR={name:'',color:BODY_COL[0],race:'human',br:'war',cls:'warrior'};
 function buildCreate(){
   const el=$('#create');
-  el.innerHTML=`<div class="wrap">
+    el.innerHTML=`<div class="wrap">
     <div><div class="step">Призыв</div><h2>Кто ты в этом мире?</h2></div>
+    <div class="card" style="display:flex;gap:14px;align-items:center">
+      <canvas id="cr-prev" width="150" height="185" style="border-radius:14px;background:#131a2e;box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 0 40px rgba(80,140,255,.15);flex-shrink:0"></canvas>
+      <div style="min-width:0"><h3 style="margin:0 0 4px">Твой герой</h3><p class="mute" id="cr-prev-txt" style="margin:0;font-size:13px">Выбери расу и класс — герой появится здесь.</p><p class="mute" style="margin:4px 0 0;font-size:12px">Он оживает и показывает снаряжение ещё до начала пути.</p></div>
+    </div>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))">
       <div class="field"><label for="cr-name">Имя героя</label><input id="cr-name" type="text" maxlength="16" placeholder="Например, Кирито" autocomplete="off"></div>
       <div class="field"><label>Цвет плаща</label><div class="swatches" id="cr-sw"></div></div>
@@ -1778,9 +1782,32 @@ function buildCreate(){
   $('#cr-name').addEventListener('input',e=>{CR.name=e.target.value;});
   renderCreate();
 }
+const RACE_EMO={human:'🧑',elf:'🧝',dwarf:'🧔',orc:'👊',beast:'🐾',drac:'🐲',half:'🍀'};
+let crCtx=null;
+function crPrevDraw(t){
+  const pc=document.getElementById('cr-prev');if(!pc)return;
+  if(!crCtx){try{crCtx=pc.getContext('2d');}catch(e){crCtx=null;}}
+  if(!crCtx)return;
+  const RW=150,RH=185;
+  ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);
+  const bg=ctx.createRadialGradient(RW/2,RH*.34,10,RW/2,RH*.5,RW*.9);bg.addColorStop(0,'#2c3a63');bg.addColorStop(1,'#141a30');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,RW,RH);
+  ctx.fillStyle='rgba(0,0,0,.42)';ctx.beginPath();ctx.ellipse(RW/2,RH*.8,36,9,0,0,6.283);ctx.fill();
+  ctx.strokeStyle='rgba(122,214,255,.35)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(RW/2,RH*.8,36,9,0,0,6.283);ctx.stroke();
+  const race=CR.race||'human',c=CL[CR.cls]||CLASSES[0];
+  const skin=race==='orc'?'#8fc47a':race==='drac'?'#e6a58a':'#f3d7b5';
+  const ts=44,px=RW/2,py=RH*.56;
+  const hd=drawHumanoid(px,py,ts,t,{col:CR.color||'#c65a2e',skin,hair:shade(CR.color||'#c65a2e',-70),moving:true,fx:0,fy:1,cape:true,belt:'#3a2a1a'});
+  const cat=c.w,kind=cat==='staff'?'magic':cat==='hammer'?'hammer':cat;
+  heldWeapon(hd.handR.x,hd.handR.y,Math.sin(t*1.8)*.06-.5,ts*(cat==='dagger'?.38:cat==='staff'?.55:.6),kind,'#dfe6f2',0,ts,t);
+  ctx.restore();
+  try{crCtx.clearRect(0,0,RW,RH);crCtx.drawImage(cv,0,0,RW*dpr,RH*dpr,0,0,RW,RH);}catch(e){}
+}
 function renderCreate(){
+  {const rc=RACES.find(r=>r.id===CR.race),cc=CLASSES.find(c=>c.id===CR.cls),pt=$('#cr-prev-txt');
+   if(pt)pt.textContent=((rc?rc.n:'Раса?')+' · '+(cc?cc.n:'Класс?')+(cc&&cc.w?' · '+WCAT[cc.w].n:''));}
   $('#cr-sw').innerHTML=BODY_COL.map((c,i)=>`<button class="sw ${CR.color===c?'on':''}" style="background:${c}" data-a="color" data-v="${c}" aria-label="Цвет ${i+1}"></button>`).join('');
-  $('#cr-races').innerHTML=RACES.map(r=>`<button class="card ${CR.race===r.id?'sel':''}" data-a="race" data-v="${r.id}" style="text-align:left;color:inherit;font:inherit;cursor:pointer"><h3>${r.n}</h3><p>${r.d}</p><div class="tags">${r.tags.map(t=>`<span class="tag m">${t}</span>`).join('')}</div></button>`).join('');
+  $('#cr-races').innerHTML=RACES.map(r=>`<button class="card ${CR.race===r.id?'sel':''}" data-a="race" data-v="${r.id}" style="text-align:left;color:inherit;font:inherit;cursor:pointer"><h3>${RACE_EMO[r.id]||'⭐'} ${r.n}</h3><p>${r.d}</p><div class="tags">${r.tags.map(t=>`<span class="tag m">${t}</span>`).join('')}</div></button>`).join('');
   $('#cr-br').innerHTML=['war','civ'].map(b=>`<button class="btn ${CR.br===b?'pri':''}" data-a="branch" data-v="${b}">${BR[b]}</button>`).join('')+`<span class="mute" style="font-size:13px">${CR.br==='war'?'Воин, лучник, ассасин, маг и другие':'Кузнец, торговец, алхимик, повар и другие'}</span>`;
   $('#cr-cls').innerHTML=CLASSES.filter(c=>c.br===CR.br&&c.t===1).map(c=>`<button class="card ${CR.cls===c.id?'sel':''}" data-a="cls0" data-v="${c.id}" style="text-align:left;color:inherit;font:inherit;cursor:pointer"><h3>${classIcon(c.id,30)}${c.n}</h3><p>${c.d}</p><div class="tags">${c.sk.map(s=>`<span class="tag">${SK[s].n}</span>`).join('')}</div>${nextOf(c.id)}</button>`).join('');
 }
@@ -2231,8 +2258,9 @@ const FAM_GLYPH={smith:'hammer',trade:'coin',alch:'potion',cook:'food',mine:'ore
 /* Иконка здания на канве: векторные глифы вместо эмодзи */
 const BLD_GLYPH={guild:'sword',smith:'hammer',wshop:'hammer',alch:'potion',market:'coin',inn:'mug',court:'crown',estate:'house',cabaret:'heart',moonh:'gem',beasth:'bone',dragonh:'amulet'};
 function canvasGlyph(k,x,y,s,col){const d=ICONS[k]||ICONS.gem;ctx.save();ctx.translate(x-s/2,y-s/2);ctx.scale(s/24,s/24);ctx.lineCap='round';ctx.lineJoin='round';
-  (d.p||[]).forEach(q=>{const P2=new Path2D(q);ctx.strokeStyle='rgba(20,10,0,.8)';ctx.lineWidth=3.6;ctx.stroke(P2);ctx.strokeStyle=col;ctx.lineWidth=1.9;if(d.f){ctx.fillStyle=col;ctx.globalAlpha=.55;ctx.fill(P2);ctx.globalAlpha=1;}ctx.stroke(P2);});
-  (d.c||[]).forEach(c=>{ctx.strokeStyle='rgba(20,10,0,.8)';ctx.lineWidth=3.6;ctx.beginPath();ctx.arc(c[0],c[1],c[2],0,6.283);ctx.stroke();ctx.strokeStyle=col;ctx.lineWidth=1.9;if(d.f){ctx.fillStyle=col;ctx.globalAlpha=.55;ctx.fill();ctx.globalAlpha=1;}ctx.stroke();});
+  const gg=ctx.createLinearGradient(0,-12,0,12);gg.addColorStop(0,shade(col,30));gg.addColorStop(1,shade(col,-16));
+  (d.p||[]).forEach(q=>{const P2=new Path2D(q);ctx.strokeStyle='rgba(20,10,0,.8)';ctx.lineWidth=3.6;ctx.stroke(P2);ctx.strokeStyle=gg;ctx.lineWidth=1.9;if(d.f){ctx.fillStyle=col;ctx.globalAlpha=.55;ctx.fill(P2);ctx.globalAlpha=1;}ctx.stroke(P2);});
+  (d.c||[]).forEach(c=>{ctx.strokeStyle='rgba(20,10,0,.8)';ctx.lineWidth=3.6;ctx.beginPath();ctx.arc(c[0],c[1],c[2],0,6.283);ctx.stroke();ctx.strokeStyle=gg;ctx.lineWidth=1.9;if(d.f){ctx.fillStyle=col;ctx.globalAlpha=.55;ctx.fill();ctx.globalAlpha=1;}ctx.stroke();});
   ctx.restore();}
 
 /* ---------- Звуки (синтез, без файлов) ---------- */
@@ -2878,6 +2906,47 @@ function drawHumanoid(px,py,ts,t,o){
   ctx.restore();
   return{hx,hy,hr,bob,tx,ty,tw,th,handL,handR};
 }
+function heldWeapon(x,y,wa,len,kind,wc,u,ts,t){
+  ctx.save();ctx.translate(x,y);ctx.rotate(wa);
+  if(kind==='magic'){
+    const g=ctx.createLinearGradient(0,0,len,0);g.addColorStop(0,'#8a5f34');g.addColorStop(.55,'#a87848');g.addColorStop(1,'#6a4526');
+    ctx.strokeStyle=g;ctx.lineWidth=ts*.075;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(-ts*.05,0);ctx.quadraticCurveTo(len*.55,-ts*.03,len,0);ctx.stroke();
+    ctx.strokeStyle='rgba(255,235,180,.5)';ctx.lineWidth=1.2;
+    for(let k=0;k<3;k++){const wx=len*(.6+k*.11);ctx.beginPath();ctx.moveTo(wx,-ts*.045);ctx.lineTo(wx,ts*.045);ctx.stroke();}
+    const cs=ts*(.13+Math.sin(t*5)*.008),th=THEME[clsThK()]||THEME.arcane;
+    glowHex(len+cs*.4,0,cs*2.2,th[1],.7);
+    const og=ctx.createRadialGradient(len+cs*.3,-cs*.3,cs*.1,len+cs*.4,0,cs);og.addColorStop(0,'#ffffff');og.addColorStop(.45,th[1]);og.addColorStop(1,th[0]);
+    ctx.fillStyle=og;ctx.beginPath();ctx.moveTo(len-ts*.02,-cs*.55);ctx.lineTo(len+cs*.9,0);ctx.lineTo(len-ts*.02,cs*.55);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=1;ctx.stroke();
+  }else if(kind==='hammer'){
+    const L=len*.92;
+    const g=ctx.createLinearGradient(0,0,L,0);g.addColorStop(0,'#6a4526');g.addColorStop(1,'#8a5f34');
+    ctx.strokeStyle=g;ctx.lineWidth=ts*.08;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(-ts*.04,0);ctx.lineTo(L,0);ctx.stroke();
+    const hg=ctx.createLinearGradient(0,-ts*.2,0,ts*.2);hg.addColorStop(0,'#f2f5fb');hg.addColorStop(.5,wc);hg.addColorStop(1,shade(wc,-45));
+    ctx.fillStyle=hg;
+    const hw=L-ts*.06,hh=ts*.19;
+    rrect(hw-hh*.5,-hh,hh*1.15,hh*2,ts*.045);ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,.45)';ctx.lineWidth=1.2;ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.4)';ctx.fillRect(hw-hh*.35,-hh*.8,hh*.25,hh*1.6);
+  }else{
+    const bl=ts*(kind==='dagger'?.055:.075);
+    if(u>=5)ctx.shadowColor=wc,ctx.shadowBlur=10;
+    const bg=ctx.createLinearGradient(0,-bl,0,bl);bg.addColorStop(0,shade(wc,38));bg.addColorStop(.45,wc);bg.addColorStop(1,shade(wc,-42));
+    ctx.fillStyle=bg;
+    ctx.beginPath();ctx.moveTo(ts*.06,-bl);ctx.lineTo(len*.82,-bl*.62);ctx.lineTo(len,0);ctx.lineTo(len*.82,bl*.62);ctx.lineTo(ts*.06,bl);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=1;ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,.65)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(ts*.09,-bl*.3);ctx.lineTo(len*.8,-bl*.18);ctx.stroke();
+    ctx.shadowBlur=0;
+    const gd=ctx.createLinearGradient(0,-ts*.13,0,ts*.13);gd.addColorStop(0,'#ffe9a8');gd.addColorStop(.5,'#d9a441');gd.addColorStop(1,'#8a621a');
+    ctx.fillStyle=gd;rrect(-ts*.015,-ts*.13,ts*.045,ts*.26,ts*.02);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=1;ctx.stroke();
+    ctx.fillStyle='#5a3a20';rrect(-ts*.1,-ts*.045,ts*.1,ts*.09,ts*.03);ctx.fill();
+    ctx.fillStyle=gd;ctx.beginPath();ctx.arc(-ts*.11,0,ts*.045,0,6.283);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=1;ctx.stroke();
+  }
+  ctx.restore();
+}
 function drawPlayer(px,py,ts,t){
   ctx.globalAlpha=P.buffs.stealth?.45:1;
   const race=P.race,sc=race==='half'?.9:race==='dwarf'?.88:1;
@@ -2910,20 +2979,13 @@ function drawPlayer(px,py,ts,t){
     if(prog>0){glowHex(fx2,fy2,ts*.16,'#ffd0a0',.5*(1-prog));}
     ctx.fillStyle=skin;ctx.beginPath();ctx.arc(fx2,fy2,ts*.06*sc,0,6.283);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1;ctx.stroke();
   }else{ // меч/кинжал/посох/молот: замах по дуге со следом
-    const swing=prog>0?(prog<.35?-.9*(prog/.35):-.9+(prog-.35)/.65*2.1):0;
-    const wa=base+.55+swing,len=wt==='dagger'?ts*.38:wt==='magic'?ts*.55:ts*.6;
-    if(prog>0&&wt!=='magic'){const lg=(wp&&IT[wp.id].leg)?'rgba(255,215,106,':'rgba(240,244,255,';
+    const swing=prog>0?(prog<.35?-.9*(prog/.35):-.9+(prog-.35)/.65*2.1):Math.sin(t*2.2)*.045;
+    const cat=wp?IT[wp.id].cat:CL[P.cls].w,kind=cat==='staff'?'magic':cat==='hammer'?'hammer':cat;
+    const wa=base+.55+swing,len=cat==='dagger'?ts*.38:cat==='staff'?ts*.55:ts*.6;
+    if(prog>0&&kind!=='magic'){const lg=(wp&&IT[wp.id].leg)?'rgba(255,215,106,':'rgba(240,244,255,';
       ctx.strokeStyle=lg+(.4*(1-prog))+')';ctx.lineWidth=ts*.07;
       ctx.beginPath();ctx.arc(px,py,ts*.52,base-.9+prog*2.1-.75,base-.9+prog*2.1);ctx.stroke();}
-    ctx.strokeStyle='#7a5530';ctx.lineWidth=4.4;
-    ctx.beginPath();ctx.moveTo(hand.x,hand.y);ctx.lineTo(hand.x+Math.cos(wa)*ts*.09,hand.y+Math.sin(wa)*ts*.09);ctx.stroke();
-    if(u>=5||(wp&&IT[wp.id].leg)){ctx.shadowColor=wc;ctx.shadowBlur=9;}
-    ctx.strokeStyle=wc;ctx.lineWidth=wt==='dagger'?2.6:4;
-    ctx.beginPath();ctx.moveTo(hand.x+Math.cos(wa)*ts*.08,hand.y+Math.sin(wa)*ts*.08);ctx.lineTo(hand.x+Math.cos(wa)*len,hand.y+Math.sin(wa)*len);ctx.stroke();
-    ctx.strokeStyle=shade(wc,-50);ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(hand.x+Math.cos(wa+.08)*ts*.1,hand.y+Math.sin(wa+.08)*ts*.1);ctx.lineTo(hand.x+Math.cos(wa+.08)*(len-ts*.04),hand.y+Math.sin(wa+.08)*(len-ts*.04));ctx.stroke();
-    if(wt==='magic'){const gx=hand.x+Math.cos(wa)*len,gy=hand.y+Math.sin(wa)*len;
-      glowHex(gx,gy,ts*.16,'#8fd0ff',.75);ctx.fillStyle='#bfe4ff';ctx.beginPath();ctx.arc(gx,gy,ts*.055+Math.sin(t*6)*ts*.012,0,6.283);ctx.fill();}
-    ctx.shadowBlur=0;
+    heldWeapon(hand.x,hand.y,wa,len,kind,wc,u,ts,t);
   }
   ctx.lineCap='butt';ctx.globalAlpha=1;
   ctx.font='800 '+Math.round(ts*.3)+'px Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.lineWidth=3;ctx.strokeStyle='#000';ctx.strokeText(P.name,px,py-ts*.56);ctx.fillStyle='#fff';ctx.fillText(P.name,px,py-ts*.56);
@@ -5300,7 +5362,7 @@ let last=0;
 function frame(ms){
   const dt=Math.min(.05,(ms-last)/1000||0);last=ms;
   if(screen==='game'&&G&&P&&!isPaused()){if(G.hs>0)G.hs-=dt;else update(dt*(G.slow>0?.5:1));if(G.slow>0)G.slow-=dt;}
-  draw(ms/1000);hud(ms);
+  draw(ms/1000);if(screen==='create')try{crPrevDraw(ms/1000);}catch(e){}hud(ms);
   requestAnimationFrame(frame);
 }
 resize();addEventListener('resize',resize);
