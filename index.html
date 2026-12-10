@@ -826,8 +826,19 @@ function placeTowns(){
     const L=LAY[tw.kind];
     L.b.forEach(l=>{const bx=tw.x+l[1],by=tw.y+l[2];tw.b.push({k:l[0],x:bx,y:by,w:3,h:2});
       for(let yy=by;yy<by+2;yy++)for(let xx=bx;xx<bx+3;xx++){F[yy*W+xx]=5;FS[yy*W+xx]=BLD_KEYS.indexOf(l[0]);}});
-    L.h.forEach(l=>{const bx=tw.x+l[0],by=tw.y+l[1];tw.h.push({x:bx,y:by,w:3,h:2,hi:tw.h.length,tid:tw.id});
-      for(let yy=by;yy<by+2;yy++)for(let xx=bx;xx<bx+3;xx++){F[yy*W+xx]=5;FS[yy*W+xx]=11;}});
+    L.h.forEach(l=>{
+      const kinds=HOUSE_KINDS[tw.kind]||HOUSE_KINDS.town;
+      const ty=kinds[Math.floor(rng()*kinds.length)],T=HOUSE_T[ty];
+      const bx=tw.x+l[0],by=tw.y+l[1];
+      const fits=(w,h)=>{for(let yy=by;yy<by+h;yy++)for(let xx=bx;xx<bx+w;xx++){
+        if(xx<1||yy<1||xx>=W-1||yy>=H-1)return false;
+        const i=yy*W+xx;if(F[i]!==0||B[i]!==BI.town)return false;}return true;};
+      let w=T.w,hh=T.h;
+      while(w>2&&!fits(w,hh))w--;
+      while(hh>2&&!fits(w,hh))hh--;
+      if(!fits(w,hh)){w=3;hh=2;}
+      tw.h.push({x:bx,y:by,w,h:hh,hi:tw.h.length,tid:tw.id,ty});
+      for(let yy=by;yy<by+hh;yy++)for(let xx=bx;xx<bx+w;xx++){F[yy*W+xx]=5;FS[yy*W+xx]=11;}});
     if(tw.kind==='castle'||tw.kind==='capital'){
       for(let dy=-6;dy<=6;dy++)for(let dx=-7;dx<=7;dx++){
         if(Math.abs(dx)!==7&&Math.abs(dy)!==6)continue;
@@ -1744,7 +1755,11 @@ function tabsFor(){
   if(UI.kind==='inn')return UI.home?[['cook','Кухня']]:[['rest','Отдых'],['cook','Кухня']];
   if(UI.kind==='estate')return [['houses','Дома'],['biz','Бизнес']];
   if(UI.kind==='cabaret')return [['bar','Бар'],['girls','Девушки']];
-  if(UI.kind==='home')return [['home','Дом'],['stash','Сундук'],['wife','Семья']];
+  if(UI.kind==='home'){const t2=[['home','Дом'],['stash','Сундук']];
+    const hk2=G.in&&G.in.hk,h2=hk2&&P.homes[hk2],T2=houseTypeOf(h2);
+    if(T2.lab)t2.push(['hlab','Лаборатория']);
+    if(T2.smith)t2.push(['hsmith','Кузница']);
+    t2.push(['wife','Семья']);return t2;}
   if(UI.kind==='court')return [['armor','Броня региона'],['scrolls','Редкие навыки'],['boss','Мировые боссы']];
   if(UI.kind==='moonh'||UI.kind==='beasth'||UI.kind==='dragonh')return [['rep','Фракция']];
   return null;
@@ -3444,15 +3459,29 @@ const hashL=(a,b)=>{let h=(a*374761393+b*668265263)>>>0;h=((h^(h>>>13))*12741261
 
 /* ----- Дома ----- */
 function houseForSale(tw,hi){return hi===0||(tw.id+hi)%2===0;}
-function housePrice(tw){return({village:700,town:1800,castle:4500}[tw.kind]||1800)+tw.tier*250;}
+/* ---------- Типы домов: размер, цена, функционал ---------- */
+const HOUSE_T={
+ hut:{n:'Лачуга',w:2,h:2,pr:400,rest:0,d:'Крошечная, но своя: кровать и сундук.'},
+ house:{n:'Дом',w:3,h:2,pr:1600,rest:1,d:'Уютный дом: кровать, сундук, очаг.'},
+ manor:{n:'Особняк',w:4,h:3,pr:6500,rest:2,stash:6,d:'Просторный особняк: отличный отдых и большой сундук.'},
+ tower:{n:'Башня чародея',w:3,h:3,pr:11000,rest:2,lab:1,d:'Башня с лабораторией: варите зелья не выходя из дома.'},
+ forge:{n:'Дом с кузницей',w:4,h:3,pr:9500,rest:1,smith:1,d:'Своя кузница: ковка и улучшение снаряжения дома.'},
+ villa:{n:'Вилла',w:4,h:3,pr:19000,rest:3,stash:12,biz:1,d:'Роскошная вилла: великолепный отдых, огромный сундук, +10% к доходу бизнеса.'}
+};
+const HOUSE_KINDS={village:['hut','house','house'],town:['hut','house','manor','forge'],castle:['house','manor','tower','forge'],capital:['house','manor','manor','tower','forge','villa']};
+const HOUSE_ROOF={hut:'#8a7a5a',house:null,manor:'#7a5a8a',tower:'#5a6a8a',forge:'#5a4a42',villa:'#3a8a8a'};
+function houseTypeOf(h){return HOUSE_T[h&&h.ty]||HOUSE_T.house;}
+function housePrice(tw,hi){const x=tw.h&&tw.h[hi],T=houseTypeOf(x);return T.pr+tw.tier*250+(tw.kind==='capital'?800:0);}
 const HOME_UP=[600,1500,3500],HOME_MAX=3;
 const homeKeys=()=>Object.keys(P.homes);
 const homeTown=k=>towns[+k.split(':')[0]];
 function buyHouse(hi){
-  const tw=UI.town,k=tw.id+':'+hi,pr=housePrice(tw);
+  const tw=UI.town,k=tw.id+':'+hi,pr=housePrice(tw,hi);
   if(P.homes[k]||!houseForSale(tw,hi))return;
   if(P.gold<pr){toast('Не хватает золота');return;}
-  P.gold-=pr;P.homes[k]={lv:0};sfx('lvl');toast('Вы купили дом!');msg('Дом куплен: '+settleName(tw)+'. Внутри кровать, сундук и стол.','gold');
+  P.gold-=pr;const ty=(tw.h[hi]&&tw.h[hi].ty)||'house';
+  P.homes[k]={lv:0,ty};sfx('lvl');toast('Куплено: '+HOUSE_T[ty].n+'!');
+  msg('Куплен дом «'+HOUSE_T[ty].n+'» в '+settleName(tw)+'. '+HOUSE_T[ty].d,'gold');
 }
 function upHome(k){const h=P.homes[k];if(!h||h.lv>=HOME_MAX)return;const c=HOME_UP[h.lv];if(P.gold<c){toast('Не хватает золота');return;}P.gold-=c;h.lv++;sfx('craft');toast('Дом улучшен до уровня '+h.lv);}
 function homeRest(){
@@ -3460,11 +3489,11 @@ function homeRest(){
   const hk=G.in.hk,h=P.homes[hk];if(!h)return;
   P.hp=S.hp;P.en=S.en;P.resp=G.in.town.id;
   const ds=Math.floor(G.T/DAY)*DAY+7*DAY/24;G.T=ds<=G.T?ds+DAY:ds;
-  const sp=P.spouse&&P.spouse.home===hk,v=.04+.02*h.lv+(sp?.05:0);
+  const sp=P.spouse&&P.spouse.home===hk,T=houseTypeOf(h),v=.04+.02*h.lv+(sp?.05:0)+.03*(T.rest||0);
   P.buffs.atk={v,t:600};P.buffs.def={v,t:600};
   msg('Вы выспались дома'+(sp?' рядом с '+P.spouse.n:'')+'. Бонус к урону и защите +'+Math.round(v*100)+'% на 10 минут.','mint');toast('Вы отдохнули. Утро.');G.fadeT=.6;saveGame();
 }
-const stashCap=()=>{let m=0;for(const k in P.homes)m=Math.max(m,P.homes[k].lv);return 30+10*m;};
+const stashCap=()=>{let m=0,ex=0;for(const k in P.homes){m=Math.max(m,P.homes[k].lv);const T=HOUSE_T[P.homes[k].ty];if(T&&T.stash)ex+=T.stash;}return 30+10*m+ex;};
 function stashPut(i){
   const s=P.inv[i];if(!s)return;const it=IT[s.id];
   if(it.t==='gear'){if(P.stash.length>=stashCap()){toast('Сундук полон');return;}P.stash.push(P.inv.splice(i,1)[0]);return;}
@@ -3489,7 +3518,8 @@ const BIZ={
   mine:{n:'Рудник',e:'⛏️',price:2600,inc:190,fam:'mine',d:'Шахтёры добывают руду для вас.'}
 };
 const BIZ_MAX=5;
-function bizRate(k){const b=P.biz[k],d=BIZ[k];return d.inc*(1+.6*(b.lv-1))*(1+.012*famLv(d.fam))*(1+(P.spouse?.1:0));}
+const villaBiz=()=>{for(const k2 in P.homes){const T2=HOUSE_T[P.homes[k2].ty];if(T2&&T2.biz)return 1.1;}return 1;};
+function bizRate(k){const b=P.biz[k],d=BIZ[k];return d.inc*(1+.6*(b.lv-1))*(1+.012*famLv(d.fam))*(1+(P.spouse?.1:0))*villaBiz();}
 function bizPend(k){const b=P.biz[k];return Math.floor(Math.min(6,Math.max(0,(G.T-b.last)/DAY))*bizRate(k));}
 function bizUpCost(k){return Math.round(BIZ[k].price*.8*P.biz[k].lv);}
 function buyBiz(k){const d=BIZ[k];if(P.biz[k])return;if(P.gold<d.price){toast('Не хватает золота');return;}P.gold-=d.price;P.biz[k]={lv:1,last:G.T,tw:UI.town.id};sfx('lvl');toast('Вы открыли: '+d.n);msg('Новый бизнес: '+d.n+' в '+settleName(UI.town)+'. Доход копится до 6 дней, забирайте в конторе.','gold');}
@@ -3592,11 +3622,11 @@ function tLoveTalk(m){
 function tEstate(tab){
   const tw=UI.town;
   if(tab==='houses'){
-    let h=`<div class="row"><span class="chip gold">Золото: ${P.gold}</span><span class="chip">Цена здесь: ${housePrice(tw)} зол.</span></div><p class="mute" style="margin:0;font-size:13px">Свой дом: кровать (отдых бесплатно и с бонусом), сундук для вещей, место для семьи. Улучшать можно до ${HOME_MAX} уровня.</p>`;
+    let h=`<div class="row"><span class="chip gold">Золото: ${P.gold}</span></div><p class="mute" style="margin:0;font-size:12.5px">Дома различаются размером, ценой и удобствами: лачуга, дом, особняк, башня чародея, дом с кузницей, вилла.</p><p class="mute" style="margin:0;font-size:13px">Свой дом: кровать (отдых бесплатно и с бонусом), сундук для вещей, место для семьи. Улучшать можно до ${HOME_MAX} уровня.</p>`;
     if(!tw.h.length)h+='<p class="mute">В замке нет жилья на продажу. Ищите дома в городах и деревнях.</p>';
     tw.h.forEach((x,hi)=>{const k=tw.id+':'+hi,own=P.homes[k];
-      if(own)h+=line('Ваш дом, '+(hi+1),'Уровень '+own.lv+' из '+HOME_MAX,'<span class="tag g">Куплен</span>');
-      else if(houseForSale(tw,hi))h+=line('Дом на продажу, '+(hi+1),'Просторная комната, кровать и сундук','<button class="btn sm pri" data-a="L_buyhouse" data-v="'+hi+'" '+(P.gold>=housePrice(tw)?'':'disabled')+'>'+housePrice(tw)+' зол.</button>');
+      if(own)h+=line('Ваш «'+houseTypeOf(own).n+'»','Уровень '+own.lv+' из '+HOME_MAX,'<span class="tag g">Куплен</span>');
+      else if(houseForSale(tw,hi))h+=line('«'+houseTypeOf(tw.h[hi]).n+'» на продажу',''+houseTypeOf(tw.h[hi]).d,'<button class="btn sm pri" data-a="L_buyhouse" data-v="'+hi+'" '+(P.gold>=housePrice(tw,hi)?'':'disabled')+'>'+housePrice(tw,hi)+' зол.</button>');
       else h+=line('Дом '+(hi+1),'Здесь кто-то живёт','<span class="tag">Занят</span>');});
     return h;
   }
@@ -3611,11 +3641,12 @@ function tEstate(tab){
 function tHome(tab){
   if(!G.in)return '<p class="mute">Войдите в свой дом.</p>';
   const hk=G.in.hk,h=P.homes[hk];if(!h)return '<p class="mute">Это не ваш дом.</p>';
-  if(tab==='home'){
-    const up=h.lv>=HOME_MAX?'<span class="tag g">Максимум</span>':`<button class="btn sm ${P.gold>=HOME_UP[h.lv]?'pri':''}" data-a="L_uphome" data-v="${hk}" ${P.gold>=HOME_UP[h.lv]?'':'disabled'}>Улучшить ${HOME_UP[h.lv]}</button>`;
-    return `<div class="card"><h3>Ваш дом · ${settleName(G.in.town)}</h3><p>Уровень ${h.lv} из ${HOME_MAX}. Бонус сна: +${Math.round((.04+.02*h.lv)*100)}% к урону и защите. Сундук вмещает ${stashCap()} стопок.</p><div class="row">${up}</div></div>
+  if(tab==='hlab')return '<div class="row"><span class="chip">Лаборатория вашего дома</span></div>'+tRecipes('alch','all');
+  if(tab==='hsmith')return '<div class="row"><span class="chip">Кузница вашего дома</span></div>'+tRecipes('smith','weapon');
+  const T=houseTypeOf(h);
+  const up=h.lv>=HOME_MAX?'<span class="tag g">Максимум</span>':`<button class="btn sm ${P.gold>=HOME_UP[h.lv]?'pri':''}" data-a="L_uphome" data-v="${hk}" ${P.gold>=HOME_UP[h.lv]?'':'disabled'}>Улучшить ${HOME_UP[h.lv]}</button>`;
+  return `<div class="card"><h3>${T.n} · ${settleName(G.in.town)}</h3><p class="mute" style="font-size:13px">${T.d}</p><p>Уровень ${h.lv} из ${HOME_MAX}. Бонус сна: +${Math.round((.04+.02*h.lv+.03*(T.rest||0))*100)}% к урону и защите. Сундук вмещает ${stashCap()} стопок.</p><div class="row">${up}</div></div>
     <div class="card"><h3>Отдых</h3><p>Бесплатно: полное здоровье и энергия, утро следующего дня, точка возрождения.</p><div class="row"><button class="btn pri" data-a="L_homerest">Лечь спать</button></div></div>`;
-  }
   if(tab==='stash'){
     let o=`<div class="row"><span class="chip">Сундук: ${P.stash.length}/${stashCap()}</span></div><h3>В сундуке</h3>`;
     if(!P.stash.length)o+='<p class="mute" style="margin:0">Пусто.</p>';
@@ -3641,7 +3672,7 @@ function tCabaret(tab){
 function tLife(){
   let h=`<div class="row"><span class="chip gold">Золото: ${P.gold}</span><span class="chip">Выручка ждёт: ${bizTotal()}</span></div><h3>Дома</h3>`;
   const hk=homeKeys();if(!hk.length)h+='<p class="mute" style="margin:0">Нет. Дома продаются в конторе и в деревнях со знаком «Продаётся».</p>';
-  hk.forEach(k=>{h+=line('Дом: '+settleName(homeTown(k)),'Уровень '+P.homes[k].lv,P.spouse&&P.spouse.home===k?'<span class="tag g">Живёт жена</span>':'');});
+  hk.forEach(k=>{h+=line('«'+houseTypeOf(P.homes[k]).n+'»: '+settleName(homeTown(k)),'Уровень '+P.homes[k].lv,P.spouse&&P.spouse.home===k?'<span class="tag g">Живёт жена</span>':'');});
   h+='<h3>Бизнес</h3>';const bk=Object.keys(P.biz);if(!bk.length)h+='<p class="mute" style="margin:0">Пока нет. Загляните в контору.</p>';
   bk.forEach(k=>{h+=line(BIZ[k].e+' '+BIZ[k].n+' · ур. '+P.biz[k].lv,'Доход '+Math.round(bizRate(k))+' в день, накоплено '+bizPend(k),'');});
   h+='<h3>Семья</h3>';
@@ -5039,7 +5070,9 @@ function drawHouse(hs,ox,oy,ts,reg){
   ctx.fillStyle=sy.door;ctx.fillRect(x+w*.42,y+h*.62,w*.16,h*.38);
   ctx.fillStyle='rgba(255,230,140,.7)';ctx.fillRect(x+w*.12,y+h*.5,w*.14,h*.16);ctx.fillRect(x+w*.74,y+h*.5,w*.14,h*.16);
   bldDetails(reg,x,y,w,h,ts,t,'house',hs.x*3+hs.y);
-  roofShape(reg,x,y,w,h,ts,shade(sy.roof,reg==='viking'?-20:-30),t);
+  roofShape(reg,x,y,w,h,ts,shade(HOUSE_ROOF[hs.ty]||sy.roof,reg==='viking'?-20:-30),t);
+  if(hs.ty==='tower'){ctx.fillStyle='rgba(140,160,220,.8)';ctx.beginPath();ctx.arc(x+w*.5,y-h*.06,ts*.16,0,6.283);ctx.fill();ctx.fillStyle='rgba(255,230,150,'+(.4+.3*Math.sin(t*3+hs.x))+')';ctx.beginPath();ctx.arc(x+w*.5,y-h*.06,ts*.08,0,6.283);ctx.fill();}
+  if(hs.ty==='forge'){ctx.fillStyle='#5a4a42';ctx.fillRect(x+w*.72,y-h*.34,ts*.22,h*.4);ctx.fillStyle='rgba(90,90,90,'+(.25+.2*Math.sin(t*2+hs.y))+')';ctx.beginPath();ctx.arc(x+w*.78,y-h*.36,ts*.14,0,6.283);ctx.fill();}
   if(P&&P.homes&&hs.tid!=null){
     if(P.homes[hs.tid+':'+hs.hi]){canvasGlyph('heart',x+w*.5,y+h*.2,ts*.34,'#ff8fb0');glowHex(x+w*.5,y+h*.2,ts*.4,'#ff8fb0',.22);}
     else if(houseForSale({id:hs.tid},hs.hi)){ctx.fillStyle='#4a2f1b';ctx.fillRect(x+w*.04,y+h*.7,3,h*.3);ctx.fillStyle='#e6d3a0';rrect(x-ts*.06,y+h*.52,ts*.92,ts*.3,4);ctx.fill();ctx.strokeStyle='#4a2f1b';ctx.lineWidth=1.5;ctx.stroke();
