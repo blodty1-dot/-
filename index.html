@@ -319,6 +319,8 @@ const CLASSES=[
  {id:'msmith',br:'civ',t:2,from:'smith',fam:'smith',n:'Мастер-кузнец',d:'Открывает магматическую сталь и лучшие чертежи.',atk:'tool',w:'hammer',g:[18,4,2.2,2],sk:['smash','warcry','bash']},
  {id:'merchant',br:'civ',t:2,from:'trader',fam:'trade',n:'Купец',d:'Караваны, связи и выгода с каждой сделки.',atk:'tool',w:'hammer',g:[12,6,1.5,1],sk:['bribe','barrier']},
  {id:'malch',br:'civ',t:2,from:'alch',fam:'alch',n:'Мастер-алхимик',d:'Большие зелья и мощные эликсиры.',atk:'magic',w:'staff',g:[11,10,2.2,.7],sk:['bomb','frost']},
+ {id:'confectioner',br:'civ',t:2,from:'baker',fam:'cook',n:'Кондитер',d:'Торты, что лечат не хуже зелий.',atk:'tool',w:'hammer',g:[14,6,1.6,1.1],sk:['soup','heal']},
+ {id:'notary',br:'civ',t:2,from:'scribe',fam:'trade',n:'Нотариус',d:'Печати и бумаги: сделки идут гладко.',atk:'tool',w:'hammer',g:[12,7,1.3,.8],sk:['bribe','barrier']},
  {id:'chef',br:'civ',t:2,from:'cook',fam:'cook',n:'Шеф-повар',d:'Пир героя и рагу, которое возвращает с того света.',atk:'tool',w:'hammer',g:[15,6,1.7,1.3],sk:['soup','heal']},
  {id:'geo',br:'civ',t:2,from:'miner',fam:'mine',n:'Рудознатец',d:'Чует мифрил за сто шагов.',atk:'tool',w:'hammer',g:[18,4,2.6,1.8],sk:['smash','bomb']},
  {id:'druid',br:'civ',t:2,from:'herb',fam:'herb',n:'Друид',d:'Лес слушается его. Лечит и зовёт молнию.',atk:'magic',w:'staff',g:[13,10,1.8,1],sk:['heal','net','chain']},
@@ -400,6 +402,8 @@ CLASSES.push(
  {id:'diver',br:'civ',t:1,n:'Ныряльщик',d:'Достаёт со дна то, о чём другие не знают.',atk:'tool',w:'hammer',fam:'fish',g:[12,5,1.5,.9],sk:['net','harpoon']},
  {id:'prospector',br:'civ',t:1,n:'Старатель',d:'Ищет самоцветы там, где не ищут другие.',atk:'tool',w:'hammer',fam:'mine',g:[15,3,1.9,1.3],sk:['smash','gemburst']},
  {id:'peddler',br:'civ',t:1,n:'Разносчик',d:'Знает, что нужно людям до того, как они попросят.',atk:'tool',w:'hammer',fam:'trade',g:[11,5,1.2,.9],sk:['bribe','coinstorm']},
+ {id:'baker',br:'civ',t:1,n:'Пекарь',d:'Хлеб, пироги и сдоба. Деревня без него грустит.',atk:'tool',w:'hammer',fam:'cook',g:[12,5,1.2,1],sk:['soup']},
+ {id:'scribe',br:'civ',t:1,n:'Писарь',d:'Грамота, счета и договоры точнее меча.',atk:'tool',w:'hammer',fam:'trade',g:[10,6,1.1,.7],sk:['bribe']},
  // ступень 2
  {id:'weaponsmith',br:'civ',t:2,from:'armorer',fam:'smith',n:'Оружейник',d:'Клинки, что поют на ветру.',atk:'tool',w:'hammer',g:[18,4,2.3,2],sk:['smash','quake','warcry']},
  {id:'woodwarden',br:'civ',t:2,from:'carpenter',fam:'wood',n:'Хранитель леса',d:'Лес платит добром за уважение.',atk:'tool',w:'hammer',g:[17,5,2.1,1.6],sk:['rootgrasp','whirl','heal']},
@@ -511,7 +515,7 @@ for(const k in MON)MON[k].bio.forEach(b=>MON_BY_BIO[b].push(MON[k]));
 MON_BY_BIO.cave=[MON.shadowwraith,MON.cursedknight,MON.ancientconstruct,MON.banshee,MON.abyssknight];
 
 /* ---------- Города и гильдии ---------- */
-const BLD={guild:{n:'Гильдия',e:'🏛️',col:'#6b4fb0'},smith:{n:'Кузница',e:'⚒️',col:'#8a5a3a'},alch:{n:'Алхимик',e:'⚗️',col:'#2f7f77'},market:{n:'Рынок',e:'🏪',col:'#a8742c'},inn:{n:'Таверна',e:'🍺',col:'#7a3f4f'}};
+const BLD={guild:{n:'Гильдия',e:'🏛️',col:'#6b4fb0'},smith:{n:'Кузница',e:'⚒️',col:'#8a5a3a'},alch:{n:'Алхимик',e:'⚗️',col:'#2f7f77'},market:{n:'Рынок',e:'🏪',col:'#a8742c'},inn:{n:'Таверна',e:'🍺',col:'#7a3f4f'},wshop:{n:'Мастерская',e:'🛠️',col:'#b07830'}};
 const BLD_KEYS=['guild','smith','alch','market','inn'];
 const GUILDS={
  adv:{n:'Гильдия авантюристов',d:'Охота на монстров и вожаков. Ранги от F до S.',fee:0,perk:'+5% золота с монстров за ранг'},
@@ -572,7 +576,7 @@ const REG_ANCHOR={kingdom:[140,336],samurai:[550,336],viking:[336,100],sultan:[3
 BLD.court={n:'Дворец',e:'👑',col:'#8a6a1f'};
 BLD_KEYS.push('court');
 BLD.estate={n:'Контора',e:'🏠',col:'#3f7a5a'};BLD.cabaret={n:'Кабаре',e:'🌙',col:'#a8386f'};BLD.home={n:'Ваш дом',e:'🏡',col:'#3f7a5a'};
-BLD_KEYS.push('estate');BLD_KEYS.push('cabaret');
+BLD_KEYS.push('estate');BLD_KEYS.push('cabaret');BLD_KEYS.push('wshop');
 BLD.moonh={n:'Дом Лунной Ивы',e:'🌙',col:'#3d5a78'};BLD.beasth={n:'Клан Багрового Клыка',e:'🐺',col:'#8a3a2a'};BLD.dragonh={n:'Драконий Двор',e:'🐲',col:'#a86428'};
 BLD_KEYS.push('moonh');BLD_KEYS.push('beasth');BLD_KEYS.push('dragonh');
 
@@ -781,10 +785,10 @@ function reachable(sx,sy){
 }
 let REACH=null;
 const LAY={
- town:{b:[['guild',-6,-5],['smith',-1,-5],['alch',4,-5],['market',-6,3],['inn',4,3],['estate',-1,3],['cabaret',4,-1]],h:[[-6,-1]]},
- village:{b:[['guild',-6,-4],['inn',4,-4],['market',-1,2],['estate',4,1]],h:[[-1,-4],[-6,1]]},
- castle:{b:[['guild',-6,-5],['smith',4,-5],['court',-1,-4],['alch',-6,-1],['market',-6,3],['inn',4,3],['estate',-1,1],['cabaret',4,-1]],h:[]},
- capital:{b:[['guild',-6,-5],['smith',4,-5],['court',-1,-4],['alch',-6,-1],['market',-6,3],['inn',4,3],['estate',-1,1],['cabaret',4,-1],['moonh',-1,-1],['beasth',-1,4],['dragonh',4,1]],h:[[-6,1],[-1,-7]]}
+ town:{b:[['guild',-6,-5],['smith',-1,-5],['alch',4,-5],['market',-6,3],['inn',4,3],['estate',-1,3],['cabaret',4,-1],['wshop',1,3]],h:[[-6,-1]]},
+ village:{b:[['guild',-6,-4],['inn',4,-4],['market',-1,2],['estate',4,1],['wshop',1,2]],h:[[-1,-4],[-6,1]]},
+ castle:{b:[['guild',-6,-5],['smith',4,-5],['court',-1,-4],['alch',-6,-1],['market',-6,3],['inn',4,3],['estate',-1,1],['cabaret',4,-1],['wshop',1,-1]],h:[]},
+ capital:{b:[['guild',-6,-5],['smith',4,-5],['court',-1,-4],['alch',-6,-1],['market',-6,3],['inn',4,3],['estate',-1,1],['cabaret',4,-1],['moonh',-1,-1],['beasth',-1,4],['dragonh',4,1],['wshop',7,-5]],h:[[-6,1],[-1,-7]]}
 };
 function placeTowns(){
   const rng=mulberry(SEED+999);const cand=[];let first=null;
@@ -1009,7 +1013,47 @@ function autoArmor(){
   toast(n?'Надета лучшая экипировка':'Лучше ничего нет');
 }
 /* Ремесленные станции доступны только классам своей ветки */
-function stOK(st){return CL[P.cls].fam===STATION_FAM[st];}
+function wsOf(){if(!G.in||G.in.kind!=='wshop')return null;return (P.wshops||{})[G.in.town.id]||null;}
+function wsRank(r){return r>=160?3:r>=80?2:r>=30?1:0;}
+const WS_RANKS=['Подмастерье','Ремесленник','Мастер','Грандмастер'];
+function wsQ(){const w=wsOf();return w&&w.eq?Math.min(2,w.eq.anvil)*.04:0;}
+function wsFurn(){const w=wsOf();return w&&w.eq?w.eq.furnace:0;}
+function wsGrind(){let b=0;for(const k in P.wshops||{})b=Math.max(b,(P.wshops[k].eq&&P.wshops[k].eq.grind)||0);return b;}
+function wsHelp(){const w=wsOf();return !!(w&&w.jour>0);}
+function wsDaily(){
+  for(const k in P.wshops||{}){const w=P.wshops[k];
+    while(w.app>0&&Math.random()<.4){w.app--;w.jour++;toast('Подмастерье вырос в подрядчика!');}
+    if(w.jour>0)w.pen=Math.min(9999,w.pen+w.jour*(12+3*w.lv));
+    if(w.rep<160&&w.jour>0)w.rep=Math.min(160,w.rep+1);}
+}
+function wsGenOrders(){
+  const mats=['copper_ore','iron_ore','coal','hide','meat','herb','wood','fish','slime','bone','fang','moon','moss'];
+  const list={};
+  for(const tw of towns){const arr=[];for(let i=0;i<3;i++){const m=pick(mats),n=2+Math.floor(Math.random()*4);
+    arr.push({m,n,g:Math.round(IT[m].v*n*2.4+20),r:2+Math.floor(Math.random()*4)});}list[tw.id]=arr;}
+  G.wsO={day:dayN(),list};
+}
+function wsOrders(twId){if(!G.wsO||G.wsO.day!==dayN())wsGenOrders();return G.wsO.list[twId]||[];}
+function wsBuyEquip(w,eq){
+  const PR={furnace:[0,1200,3200],anvil:[900,2600,5600],grind:[1000,2800,6000]},cap=eq==='grind'?3:3;
+  const lv=w.eq[eq];if(lv>=cap)return;
+  const pr=PR[eq][lv];if(P.gold<pr){toast('Не хватает золота');return;}
+  P.gold-=pr;w.eq[eq]++;sfx('lvl');
+  toast('Оборудование улучшено: '+({furnace:'Горн',anvil:'Наковальня',grind:'Точило'})[eq]+' ур.'+w.eq[eq]);
+}
+function wsHire(w){
+  const max=2+wsRank(w.rep)*2;if(w.app+w.jour>=max){toast('Нужен ранг мастера выше, чтобы нанять больше людей');return;}
+  const pr=250+ (w.app+w.jour)*150;if(P.gold<pr){toast('Не хватает золота');return;}
+  P.gold-=pr;w.app++;sfx('coin');toast('Нанят подмастерье. Через несколько дней станет подрядчиком.');
+}
+function wsCollect(w){if(w.pen<=0){toast('Пока ничего не заработано');return;}P.gold+=w.pen;toast('Заработано: '+w.pen+' зол.');w.pen=0;sfx('coin');}
+function wsFulfill(w,i){
+  const o=wsOrders(G.in.town.id)[i];if(!o)return;
+  if(cnt(o.m)<o.n){toast('Не хватает: '+IT[o.m].n);return;}
+  take(o.m,o.n);P.gold+=o.g;w.rep=Math.min(160,w.rep+o.r);w.pen+=Math.round(o.g*.15);
+  sfx('coin');toast('Заказ выполнен: +'+o.g+' зол., +'+o.r+' репутации');
+}
+function stOK(st){if(st==='smith'&&wsHelp())return true;return CL[P.cls].fam===STATION_FAM[st];}
 function stNeed(st){return 'Здесь работает только класс ветки «'+FAM_N[STATION_FAM[st]]+'». Смените класс в городе (Меню → Классы).';}
 function recalc(){
   const c=CL[P.cls],lv=P.cl[P.cls].lv,r=RACE[P.race],rb=r.b,cb=c.b||{};
@@ -1030,6 +1074,7 @@ const defNow=()=>S.def*(1+bf('def'));
 function newPlayer(o){
   const c=CL[o.cls];
   const p={name:o.name,color:o.color,race:o.race,cls:o.cls,cl:{[o.cls]:{lv:1,xp:0}},x:0,y:0,hp:100,en:60,gold:60,inv:[],eq:{w:null,a:null,m:null},buffs:{},guilds:{},quests:[],fx:1,fy:0,kills:0,resp:0,done:0,rare:{known:[],eq:null},bossDone:{},bossKills:0,unl:{},party:[],st:{str:0,agi:0,vit:0,int:0,lck:0},homes:{},biz:{},stash:[],love:{},spouse:null};
+  p.wshops={};
   p.eq.w={id:'w_'+c.w+'_0',n:1,q:0};
   p.inv.push({id:'potion_s',n:3});p.inv.push({id:'roast',n:2});
   return p;
@@ -1195,8 +1240,10 @@ function craft(st,i){
   if(!canCraft(r)){toast('Не хватает материалов');return;}
   for(const k in r.need)take(k,r.need[k]);
   const it=IT[r.id];let q=0;
-  if(it.t==='gear')q=clamp(.012*famLv('smith')+(RACE[P.race].craft||0)+.02*gRank('craft')+rnd(0,.08),0,.9);
-  addItem(r.id,1,q);sfx('craft');addXp(r.xp,'fam',fam);qHook('craft',r.id,1);
+  if(it.t==='gear')q=clamp(.012*famLv('smith')+(RACE[P.race].craft||0)+.02*gRank('craft')+wsQ()+rnd(0,.08),0,.95);
+  let ext=wsFurn()>0&&Math.random()<.12*wsFurn()?1:0;
+  addItem(r.id,1+ext,q);sfx('craft');addXp(r.xp,'fam',fam);qHook('craft',r.id,1+ext);
+  if(wsOf())wsOf().rep=Math.min(160,wsOf().rep+1);
   msg('Создано: '+it.n+(q>.005?' +'+Math.round(q*100)+'%':''),'mint');
 }
 /* Ручная ковка: материалы списываются в начале, score 0..1 из мини-игры задаёт качество */
@@ -1204,15 +1251,15 @@ function forgeCraft(st,i,score,inf){
   const r=REC[st][i],fam=STATION_FAM[st],it=IT[r.id];
   if(inf&&inf.broke){addXp(Math.round(r.xp*.25),'fam',fam);
     msg(({smith:'Заготовка треснула и рассыпалась!',alch:'Котёл взорвался, состав испорчен!',cook:'Блюдо сгорело дотла!'})[st]+' Материалы потеряны.','rose');toast('Неудача: материалы потеряны');return 0;}
-  if(it.t!=='gear'){const n=1+(score>=.8?1:0)+(score>=.97&&Math.random()<.5?1:0);addItem(r.id,n,0);sfx('craft');addXp(Math.round(r.xp*(1+score*.6)),'fam',fam);qHook('craft',r.id,n);
+  if(it.t!=='gear'){const n=1+(score>=.8?1:0)+(score>=.97&&Math.random()<.5?1:0)+(wsFurn()>0&&Math.random()<.12*wsFurn()?1:0);addItem(r.id,n,0);sfx('craft');addXp(Math.round(r.xp*(1+score*.6)),'fam',fam);qHook('craft',r.id,n);
     msg('Готово: '+it.n+(n>1?' ×'+n:''),'mint');return 0;}
-  const q=clamp(.012*famLv('smith')+(RACE[P.race].craft||0)+.02*gRank('craft')+.04+score*.32,0,.95);
+  const q=clamp(.012*famLv('smith')+(RACE[P.race].craft||0)+.02*gRank('craft')+wsQ()+.04+score*.32,0,.95);
   addItem(r.id,1,q);sfx('craft');addXp(Math.round(r.xp*(1+score*.6)),'fam',fam);qHook('craft',r.id,1);
   msg('Откована вручную: '+it.n+' (+'+Math.round(q*100)+'%)','mint');return q;
 }
 /* ---------- Улучшение снаряжения ---------- */
 const UP_MAT=['copper_ing','iron_ing','steel_ing','mithril_ing','magma_ing','void_ing','star_ing','dragon_ing'];
-function upCap(){return Math.min(10,3+famLv('smith'));}
+function upCap(){return Math.min(10,3+famLv('smith')+Math.min(2,wsGrind()));}
 function upInfo(s){const it=IT[s.id],u=s.u||0,tier=clamp(it.tier||0,0,4);
   return{u,mat:UP_MAT[tier],n:2+u*2,gold:Math.round(it.v*.3*(u+1)),cap:upCap(),max:u>=10};}
 function upRef(ref){if(ref[0]==='e')return P.eq[ref.slice(2)];return P.inv[+ref.slice(2)];}
@@ -1290,7 +1337,7 @@ function loadGame(){
     G={seed:d.seed,lt:d.lt||{},in:null,npcs:[],bs:d.bs||{},T:d.T||0,qn:d.qn||0,dep:d.dep||{},boards:d.boards||{},mons:[],proj:[],zones:[],fx:[],fl:[],spawnT:0,saveT:0,gt:0,rifts:RIFTS};
     P=d.P;P.buffs={};if(d.disc){for(let i=0;i<DISC.length;i++)DISC[i]=d.disc[i]==='1'?1:0;redrawFog();}
     P.rare=P.rare||{known:[],eq:null};P.bossDone=P.bossDone||{};P.unl=P.unl||{};
-    P.eq=P.eq||{w:null,a:null,m:null};P.homes=P.homes||{};P.biz=P.biz||{};P.stash=P.stash||[];P.love=P.love||{};P.rep=P.rep||{};P.fr=P.fr||{};P.riftD=P.riftD||{};if(P.spouse===undefined)P.spouse=null;sanitizeSave();stDefault();fixWeapon();
+    P.eq=P.eq||{w:null,a:null,m:null};P.homes=P.homes||{};P.biz=P.biz||{};P.wshops=P.wshops||{};P.stash=P.stash||[];P.love=P.love||{};P.rep=P.rep||{};P.fr=P.fr||{};P.riftD=P.riftD||{};if(P.spouse===undefined)P.spouse=null;sanitizeSave();stDefault();fixWeapon();
     if(!d.v||d.v<2){P.quests=[];P.resp=0;const t0=towns[0];P.x=t0.x+.5;P.y=t0.y+.5;G.dep={};G.boards={};}
     if(d.v<4){ // мир стал больше: старые координаты и города не подходят
       const t0=towns[0],nh=Object.keys(P.homes).length+Object.keys(P.biz).length;P.quests=[];P.resp=0;P.x=t0.x+.5;P.y=t0.y+.5;G.dep={};G.boards={};G.lt={};
@@ -1744,7 +1791,7 @@ let UI={kind:null,tab:'hero',town:null,confirm:false};
 const MENU_TABS=[['hero','Герой'],['bag','Рюкзак'],['classes','Классы'],['quests','Задания'],['life','Жизнь'],['map','Карта'],['set','Настройки']];
 const isPaused=()=>UI.kind!==null;
 function openMenu(tab){UI={kind:'menu',tab:tab||(UI.kind==='menu'?UI.tab:'hero'),town:P.town,confirm:false};renderSheet();}
-function openStation(k,town){UI={kind:k,tab:{guild:'adv',smith:'smelt',alch:'all',market:'buy',inn:'rest',court:'armor',estate:'houses',cabaret:'bar',home:'home',moonh:'rep',beasth:'rep',dragonh:'rep'}[k],town,confirm:false};renderSheet();}
+function openStation(k,town){UI={kind:k,tab:{guild:'adv',smith:'smelt',alch:'all',market:'buy',inn:'rest',court:'armor',estate:'houses',cabaret:'bar',home:'home',moonh:'rep',beasth:'rep',dragonh:'rep',wshop:'hall'}[k],town,confirm:false};renderSheet();}
 function openIntro(){UI={kind:'intro',tab:'x',town:null};renderSheet();}
 function closeSheet(){UI.kind=null;$('#sheet').hidden=true;saveGame();}
 function tabsFor(){
@@ -1762,6 +1809,7 @@ function tabsFor(){
     t2.push(['wife','Семья']);return t2;}
   if(UI.kind==='court')return [['armor','Броня региона'],['scrolls','Редкие навыки'],['boss','Мировые боссы']];
   if(UI.kind==='moonh'||UI.kind==='beasth'||UI.kind==='dragonh')return [['rep','Фракция']];
+  if(UI.kind==='wshop')return P.wshops[UI.town.id]?[['hall','Зал'],['equip','Оборудование'],['staff','Люди'],['orders','Заказы']]:[['buy','Покупка']];
   return null;
 }
 function renderSheet(){
@@ -2181,7 +2229,7 @@ function glyphBody(k,col,gid){
 const CL_HUE={sword:6,bow:130,staff:268,dagger:300,fist:28,smith:22,trade:46,alch:172,cook:12,mine:205,herb:100,fish:195,wood:80};
 const FAM_GLYPH={smith:'hammer',trade:'coin',alch:'potion',cook:'food',mine:'ore',herb:'herb',fish:'fish',wood:'wood'};
 /* Иконка здания на канве: векторные глифы вместо эмодзи */
-const BLD_GLYPH={guild:'sword',smith:'hammer',alch:'potion',market:'coin',inn:'mug',court:'crown',estate:'house',cabaret:'heart',moonh:'gem',beasth:'bone',dragonh:'amulet'};
+const BLD_GLYPH={guild:'sword',smith:'hammer',wshop:'hammer',alch:'potion',market:'coin',inn:'mug',court:'crown',estate:'house',cabaret:'heart',moonh:'gem',beasth:'bone',dragonh:'amulet'};
 function canvasGlyph(k,x,y,s,col){const d=ICONS[k]||ICONS.gem;ctx.save();ctx.translate(x-s/2,y-s/2);ctx.scale(s/24,s/24);ctx.lineCap='round';ctx.lineJoin='round';
   (d.p||[]).forEach(q=>{const P2=new Path2D(q);ctx.strokeStyle='rgba(20,10,0,.8)';ctx.lineWidth=3.6;ctx.stroke(P2);ctx.strokeStyle=col;ctx.lineWidth=1.9;if(d.f){ctx.fillStyle=col;ctx.globalAlpha=.55;ctx.fill(P2);ctx.globalAlpha=1;}ctx.stroke(P2);});
   (d.c||[]).forEach(c=>{ctx.strokeStyle='rgba(20,10,0,.8)';ctx.lineWidth=3.6;ctx.beginPath();ctx.arc(c[0],c[1],c[2],0,6.283);ctx.stroke();ctx.strokeStyle=col;ctx.lineWidth=1.9;if(d.f){ctx.fillStyle=col;ctx.globalAlpha=.55;ctx.fill();ctx.globalAlpha=1;}ctx.stroke();});
@@ -2485,6 +2533,15 @@ function roomDef(kind,tw,ref,hi){
     O('maptable',10.4,4.8,2,1.4,{st:'court',tab:'boss',label:'Карта мировых боссов',e:'🗺️'});
     O('pillar',3.5,3.6,.7,.7,{});O('pillar',8.8,3.6,.7,.7,{});
     R('king',6.5,3.2,{st:'court',tab:'armor',actLabel:'Оружейная двора'});R('guard',4,2.3);R('guard',9,2.3);
+  }else if(kind==='wshop'){w=12;h=8;
+    O('furnace',.7,1.1,2.2,1.5,{st:'smith',tab:'smelt',label:'Горн: переплавка руды',e:'🔥'});
+    O('anvil',4.6,3.3,1.3,.9,{st:'smith',tab:'weapon',label:'Наковальня: ковка молотом',e:'🔨'});
+    O('grind',8.4,1.1,1.8,1.4,{st:'smith',tab:'upgrade',label:'Точило: улучшение снаряжения',e:'✨'});
+    O('counter',3.6,5.4,4.4,1,{st:'wshop',tab:'hall',label:'Управление мастерской',e:'🛠️'});
+    O('ingots',10.4,5.4,1.4,.8,{});O('barrel',.8,5.6,.8,.8,{});
+    R('smith',6.9,4.4,{st:'wshop',tab:'hall',actLabel:'К управляющему'});
+    const w2=P.wshops&&P.wshops[tw.id];
+    if(w2)for(let i=0;i<Math.min(3,w2.jour+w2.app);i++)R('villager',1.4+i*1.5,4.6+i*.4,{still:i===2,n:'Подмастерье'});
   }else if(kind==='estate'){w=10;h=7;
     O('estboard',.8,1.1,2.8,1.3,{st:'estate',tab:'houses',label:'Доска объявлений: дома',e:'🏠'});
     O('safe',7.4,1.1,1.6,1.3,{st:'estate',tab:'biz',label:'Касса: бизнес и выручка',e:'💼'});
@@ -3689,7 +3746,49 @@ function tStats(){
   h+=`<div class="row" style="margin-top:8px"><button class="btn sm" data-a="L_streset" ${stTotal()?'':'disabled'}>Сбросить (${stTotal()*15} зол.)</button></div>`;
   return h;
 }
-const LIFE_SHEET={estate:()=>tEstate(UI.tab),home:()=>tHome(UI.tab),cabaret:()=>tCabaret(UI.tab)};
+const LIFE_SHEET={estate:()=>tEstate(UI.tab),home:()=>tHome(UI.tab),cabaret:()=>tCabaret(UI.tab),wshop:()=>tWshop(UI.tab)};
+function tWshop(tab){
+  const tw=UI.town,w=P.wshops[tw.id];
+  if(!w){
+    const pr=4000+tw.tier*600;
+    return `<div class="card"><h3>Мастерская городка</h3><p class="mute" style="font-size:13px">Старая кузня с горном, наковальней и точилом. Купите её, чтобы стать мастером: своё оборудование, подмастерья, заказы горожан и ежедневный доход.</p>
+    <p>Цена: <b class="gold">${pr} зол.</b> Ваши люди будут ковать и обслуживать заказы, даже пока вы в походе, а подрядчики позволят ковать без класса кузнеца.</p>
+    <div class="row"><button class="btn pri" data-a="L_buywshop" ${P.gold>=pr?'':'disabled'}>Купить мастерскую — ${pr} зол.</button></div></div>`;
+  }
+  const rk=wsRank(w.rep),rkN=WS_RANKS[rk],nx=[30,80,160][rk];
+  if(tab==='hall'){
+    let h=`<div class="row"><span class="chip">${rkN}</span><span class="chip">Репутация: ${w.rep}${nx?' / '+nx:''}</span><span class="chip gold">Золото: ${P.gold}</span></div>
+    <p class="mute" style="margin:0;font-size:13px">Ваша мастерская в ${esc(settleName(tw))}. Уровень зала ${w.lv} из 4. Подрядчики у наковальни позволяют ковать без класса кузнеца, пока вы в мастерской.</p>
+    <div class="row"><span class="chip">К получению: ${w.pen} зол.</span><button class="btn pri" data-a="L_colws" ${w.pen>0?'':'disabled'}>Забрать выручку</button></div>
+    <p class="mute" style="margin:0;font-size:12.5px">Доход растёт с числом подрядчиков и уровнем зала. Репутация капает сама от работы людей и заказов; за 30 → Ремесленник, 80 → Мастер, 160 → Грандмастер. Каждый ранг +2 к лимиту найма.</p>`;
+    if(w.lv<4){const up=[0,1800,4200,9000][w.lv];
+      h+=`<div class="row"><button class="btn ${P.gold>=up?'pri':''}" data-a="L_upwshop" ${P.gold>=up?'':'disabled'}>Расширить зал — ${up} зол.</button></div>`;}
+    else h+='<p class="tag g">Зал расширен до максимума</p>';
+    return h;
+  }
+  if(tab==='equip'){
+    const EQ=[['furnace','Горн','Лишний слиток при переплавке и варке: +12% шанс за уровень'],['anvil','Наковальня','Лучшее качество ковки: +4% к качеству за уровень'],['grind','Точило','Предел улучшения снаряжения +1 за уровень (до +2)']];
+    let h='<p class="mute" style="margin:0;font-size:13px">Чем лучше оборудование, тем больше отдача от каждой работы. Максимум — уровень 3.</p>';
+    EQ.forEach(([k,n,d])=>{const lv=w.eq[k],pr=[900,2600,5600,0][lv];
+      h+=line(n+' · ур. '+lv,d,lv>=3?'<span class="tag g">Максимум</span>':`<button class="btn sm ${P.gold>=pr?'pri':''}" data-a="L_wseq" data-v="${k}" ${P.gold>=pr?'':'disabled'}>Улучшить ${pr}</button>`);});
+    return h;
+  }
+  if(tab==='staff'){
+    const max=2+rk*2,pr=250+(w.app+w.jour)*150;
+    let h=`<div class="row"><span class="chip">Подмастерья: ${w.app}</span><span class="chip">Подрядчики: ${w.jour}</span><span class="chip mute">Лимит: ${max}</span></div>
+    <p class="mute" style="margin:0;font-size:13px">Подмастерье учится несколько дней и сам становится подрядчиком. Каждый подрядчик приносит ~${12+3*w.lv} зол. в день и позволяет ковать в вашей мастерской без класса кузнеца.</p>
+    <div class="row"><button class="btn pri" data-a="L_wshire" ${(P.gold>=pr&&w.app+w.jour<max)?'':'disabled'}>Нанять подмастерье — ${pr} зол.</button></div>`;
+    if(w.app+w.jour>=max)h+=`<p class="mute" style="margin:0;font-size:12.5px">Следующий ранг (${['Ремесленник (30 реп.)','Мастер (80 реп.)','Грандмастер (160 реп.)'][rk]||'—'}) даст +2 к лимиту.</p>`;
+    return h;
+  }
+  const ords=wsOrders(tw.id);
+  let h='<p class="mute" style="margin:0;font-size:13px">Горожане приносят заказы каждый день. Материалы — из вашего рюкзака, плата — золотом и репутацией.</p>';
+  ords.forEach((o,i)=>{const have=cnt(o.m);
+    h+=line(IT[o.m].n+' ×'+o.n,'В рюкзаке: '+have+'/'+o.n+' · оплата '+o.g+' зол. · +'+o.r+' реп.',
+      `<button class="btn sm ${have>=o.n?'pri':''}" data-a="L_wsorder" data-v="${i}" ${have>=o.n?'':'disabled'}>Выполнить</button>`,o.m);});
+  return h;
+}
+function tWshopStub(){return '';}
 const travelCost=t=>Math.round(15+dist(P.x,P.y,t.x,t.y)*.9);
 function travelCard(){
   if(!P||G.in)return '';
@@ -3709,6 +3808,15 @@ function doTravel(id){
 const LIFE_ACT={L_travel:v=>doTravel(v),
   L_buyhouse:v=>buyHouse(+v),L_uphome:v=>upHome(v),L_homerest:()=>homeRest(),L_put:v=>stashPut(+v),L_take:v=>stashTake(+v),
   L_buybiz:v=>buyBiz(v),L_upbiz:v=>upBiz(v),L_collect:()=>collectBiz(),
+  L_buywshop:()=>{const tw=UI.town,pr=4000+tw.tier*600;if(P.gold<pr){toast('Не хватает золота');return;}
+    P.gold-=pr;P.wshops[tw.id]={lv:1,eq:{furnace:1,anvil:0,grind:0},app:0,jour:0,pen:0,rep:0};
+    sfx('lvl');toast('Вы владеете мастерской!');UI.tab='hall';},
+  L_upwshop:()=>{const w=P.wshops[UI.town.id];if(!w||w.lv>=4)return;const up=[0,1800,4200,9000][w.lv];
+    if(P.gold<up){toast('Не хватает золота');return;}P.gold-=up;w.lv++;sfx('lvl');toast('Зал мастерской расширен: ур.'+w.lv);},
+  L_wseq:v=>{const w=P.wshops[UI.town.id];if(w)wsBuyEquip(w,v);},
+  L_wshire:()=>{const w=P.wshops[UI.town.id];if(w)wsHire(w);},
+  L_colws:()=>{const w=P.wshops[UI.town.id];if(w)wsCollect(w);},
+  L_wsorder:v=>{const w=P.wshops[UI.town.id];if(w)wsFulfill(w,+v);},
   L_talk:()=>giftTalk(UI.npc),L_gift:v=>giftGive(UI.npc,v),L_drink:()=>giftDrink(UI.npc),L_date:()=>giftDate(UI.npc),L_propose:()=>giftPropose(UI.npc),L_breakfast:()=>wifeBreakfast(),
   L_divorce:()=>{UI.confirm=true;},L_divorce2:()=>{UI.confirm=false;divorce();},
   L_st:v=>{const [k,n]=v.split(':');stAdd(k,+n);},L_streset:()=>stReset(),L_auto:()=>autoArmor(),
@@ -4891,7 +4999,7 @@ function updatePlayer(dt){
   G.disT-=dt;if(G.disT<=0){G.disT=.5;if(!G.in)discover(P.x,P.y);}
 }
 function update(dt){
-  G.T+=dt;if(G.shake>0)G.shake-=dt;if(G.fadeT>0)G.fadeT-=dt;if(G.flash>0)G.flash-=dt;
+  G.T+=dt;if(G.wsDay!==dayN()){G.wsDay=dayN();wsDaily();}if(G.shake>0)G.shake-=dt;if(G.fadeT>0)G.fadeT-=dt;if(G.flash>0)G.flash-=dt;
   updatePlayer(dt);if(P.dead>0)return;
   if(G.in){updateInterior(dt);G.saveT+=dt;if(G.saveT>30){G.saveT=0;saveGame();}return;}
   G.tn=G.tn||{};
