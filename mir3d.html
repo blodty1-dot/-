@@ -830,8 +830,12 @@ function animChar(c,dt){
   P.torso.rotation.z=Math.sin(c.ph)*.05*mv;
   P.torso.rotation.x=mv*.11;c.root.rotation.x=0;
   P.head.rotation.y=Math.sin(a.t*.7)*.12*(1-mv);
-  c.root.position.y=c.baseY+(c.jumpY||0)+Math.abs(Math.sin(c.ph))*.05*mv;
-  P.torso.scale.y=1+Math.sin(a.t*2)*.015;
+  const tl=c.aimTilt||0;
+  P.head.rotation.x=tl*.5;
+  P.rArm.rotation.x+=tl*.42;P.lArm.rotation.x+=tl*.2;
+  P.torso.rotation.x+=tl*.15;
+  c.root.position.y=c.baseY+(c.jumpY||0)+Math.abs(Math.sin(c.ph))*.05*mv+Math.sin(a.t*2)*.012*(1-mv);
+  P.torso.scale.y=1+Math.sin(a.t*2)*.022;
  }else if(a.k==='swing'){
   const k=clamp(a.t/a.dur,0,1);
   let rx;
@@ -862,12 +866,24 @@ function animChar(c,dt){
   const k=clamp(a.t/a.dur,0,1);
   P.lArm.rotation.x=-1.5;P.rArm.rotation.x=k<.5?lerp(-1.5,-.6,k*2):lerp(-.6,-1.5,clamp((k-.5)/.3,0,1));
   P.torso.rotation.y=.15;
+  const tl2=c.aimTilt||0;
+  P.head.rotation.x=tl2*.5;P.lArm.rotation.x+=tl2*.25;
+  if(k>.5){
+   const rk=Math.sin(clamp((k-.5)/.42,0,1)*Math.PI)*.5;
+   P.rArm.rotation.x+=rk;
+   P.torso.rotation.x=-rk*.3;
+  }
   if(k>.5&&!a.hitDone){a.hitDone=true;if(a.onHit)a.onHit();}
   if(k>=1)a.k='idle';
  }else if(a.k==='cast'){
   const k=clamp(a.t/a.dur,0,1);
   P.lArm.rotation.x=-2.4;P.rArm.rotation.x=-2.4;
   P.lArm.rotation.z=.5;P.rArm.rotation.z=-.5;
+  P.head.rotation.x=(c.aimTilt||0)*.5;
+  if(k>.62){
+   const rk2=Math.sin(clamp((k-.62)/.38,0,1)*Math.PI)*.35;
+   P.lArm.rotation.x+=rk2;P.rArm.rotation.x+=rk2;
+  }
   if(!c.orb){
    c.orb=new THREE.Mesh(new THREE.SphereGeometry(.001,10,8),glowing(c.orbCol||'#8ad4ff'));
    scene.add(c.orb);
@@ -1837,6 +1853,8 @@ function updPlayer(dt){
   P.regen=(P.regen||0)+dt;
   if(P.regen>2){P.regen=0;P.hp=Math.min(P.maxHp,P.hp+2);}
  }
+ const aimTgt=plActive?clamp((camPitch-.62)*.9,-.6,.6):0;
+ P.aimTilt=(P.aimTilt||0)+(aimTgt-(P.aimTilt||0))*Math.min(1,dt*10);
  P.strT=Math.max(0,(P.strT||0)-dt);
  P.spdT=Math.max(0,(P.spdT||0)-dt);
 }
@@ -5921,7 +5939,7 @@ if(_sv&&_sv.name){
  b.onclick=()=>startFromSave(_sv);
 }
 window.addEventListener('beforeunload',()=>{if(started)saveGame();});
-window.__DBG=()=>({get P(){return P;},mons,npcs,get Q(){return Q;},useSkill,playerAttack,openDlg,dlgAct,saveGame,startFromSave,loadSave,spawnMon,dropItem,invAdd,toggleInv,animChar,setAnim,gainXp,hurtPlayer,rollDrop,updQuest,startFish,hookFish,get fish(){return fish;},toggleMount,get horse(){return horse;},treasure,hatchPet,get petS(){return petS;},enterDungeon,exitDungeon,get DUN(){return DUN;},dungeonLoot,caveUse,sailTo,get sail(){return sail;},get SHIPD(){return SHIP_DESTS;},get ship(){return ship;},openShipMenu,houseAct,get HOUSES(){return HOUSES3D;},bossCraft,get BREC(){return BREC;},get HUP(){return HUP;},invAction,damageMon,get pchest(){return pchest;},spawnIslands,denEgg,goDeeper,spawnDenMons,get DEN(){return DEN;},get dayN(){return dayN;},startArena,endArena,nextWave,openArenaMenu,get AR(){return AR;},get allies(){return allies;},rebuildWeapon,get avm(){return P&&P.avm;},updAmbient,toggleEmote,standUp,doJump,toggleDive,upDive,get dive(){return P&&P.dive;},get o2(){return P&&P.o2;},get UW(){return UW;},bizAct,openBiz,get BIZS(){return BIZS;},get IVM(){return IVM;},startInterview,custAct,updBiz,evolvePet,rebuildPet,petRide,petAct,openPetPanel,get petMount(){return petMount;},openGuild,guildAct,addGp,get ATLAS(){return ATLAS;},get GRANKS(){return GRANKS;},spawnBoss,upBoss,get WB(){return WB_DEFS;},get MATS(){return MATS;},curSkill,applySub,upCost,get SUBS(){return SUBS;},setSelC:(c)=>{selC=c;},get bloom(){return !!composer;},get cape(){return P&&P.cape;},get rainbow(){return rainbow;},get FLAGS(){return FLAGS3D;},get glitter(){return glitter;},updStar,get starEv(){return starEv;},setDay:(v)=>{dayT=v;},get lans(){return lans;},setPL:(v)=>{plActive=v;},aimDir,get plActive(){return plActive;}});
+window.__DBG=()=>({get P(){return P;},mons,npcs,get Q(){return Q;},useSkill,playerAttack,openDlg,dlgAct,saveGame,startFromSave,loadSave,spawnMon,dropItem,invAdd,toggleInv,animChar,setAnim,gainXp,hurtPlayer,rollDrop,updQuest,startFish,hookFish,get fish(){return fish;},toggleMount,get horse(){return horse;},treasure,hatchPet,get petS(){return petS;},enterDungeon,exitDungeon,get DUN(){return DUN;},dungeonLoot,caveUse,sailTo,get sail(){return sail;},get SHIPD(){return SHIP_DESTS;},get ship(){return ship;},openShipMenu,houseAct,get HOUSES(){return HOUSES3D;},bossCraft,get BREC(){return BREC;},get HUP(){return HUP;},invAction,damageMon,get pchest(){return pchest;},spawnIslands,denEgg,goDeeper,spawnDenMons,get DEN(){return DEN;},get dayN(){return dayN;},startArena,endArena,nextWave,openArenaMenu,get AR(){return AR;},get allies(){return allies;},rebuildWeapon,get avm(){return P&&P.avm;},updAmbient,toggleEmote,standUp,doJump,toggleDive,upDive,get dive(){return P&&P.dive;},get o2(){return P&&P.o2;},get UW(){return UW;},bizAct,openBiz,get BIZS(){return BIZS;},get IVM(){return IVM;},startInterview,custAct,updBiz,evolvePet,rebuildPet,petRide,petAct,openPetPanel,get petMount(){return petMount;},openGuild,guildAct,addGp,get ATLAS(){return ATLAS;},get GRANKS(){return GRANKS;},spawnBoss,upBoss,get WB(){return WB_DEFS;},get MATS(){return MATS;},curSkill,applySub,upCost,get SUBS(){return SUBS;},setSelC:(c)=>{selC=c;},get bloom(){return !!composer;},get cape(){return P&&P.cape;},get rainbow(){return rainbow;},get FLAGS(){return FLAGS3D;},get glitter(){return glitter;},updStar,get starEv(){return starEv;},setDay:(v)=>{dayT=v;},get lans(){return lans;},setPL:(v)=>{plActive=v;},aimDir,get plActive(){return plActive;},setPitch:(v)=>{camPitch=v;},get aimTilt(){return P&&P.aimTilt;}});
 window.__booted=true;
 </script>
 </body>
