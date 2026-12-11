@@ -70,7 +70,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0b1230;font-family:
 #joy{position:absolute;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.08);
  border:2px solid rgba(255,255,255,.2);display:none;pointer-events:none}
 #joy i{position:absolute;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.35);left:31px;top:31px}
-#cRow{flex-wrap:wrap}#cRow .opt{flex:1 1 30%}
+#cRow{flex-wrap:wrap}#cRow .opt{flex:1 1 30%}#cRow2{flex-wrap:wrap}#cRow2 .opt{flex:1 1 30%}
 #bInv{width:52px;height:52px;right:calc(36px + env(safe-area-inset-right));bottom:calc(122px + env(safe-area-inset-bottom));
  background:radial-gradient(circle at 32% 30%,#8a9aff,#3a3a9a);border:3px solid rgba(255,255,255,.3);font-size:22px}
 #bTalk{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(120px + env(safe-area-inset-bottom));padding:10px 18px;
@@ -178,6 +178,17 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0b1230;font-family:
    <div class="opt" data-c="necro"><span class="oi">💀</span><span class="on">Некромант</span></div>
    <div class="opt" data-c="dancer"><span class="oi">🤺</span><span class="on">Танцор клинков</span></div>
    <div class="opt" data-c="captain"><span class="oi">⚓</span><span class="on">Капитан</span></div>
+  </div>
+  <div class="mlabel">Мирные классы <small>(перк профессии вместо боевого пути)</small></div>
+  <div class="segrow" id="cRow2">
+   <div class="opt" data-c="csmith"><span class="oi">🔨</span><span class="on">Кузнец</span></div>
+   <div class="opt" data-c="ctrader"><span class="oi">💰</span><span class="on">Торговец</span></div>
+   <div class="opt" data-c="calch"><span class="oi">⚗️</span><span class="on">Алхимик</span></div>
+   <div class="opt" data-c="ccook"><span class="oi">🍳</span><span class="on">Повар</span></div>
+   <div class="opt" data-c="cminer"><span class="oi">⛏️</span><span class="on">Шахтёр</span></div>
+   <div class="opt" data-c="cherb"><span class="oi">🌿</span><span class="on">Травник</span></div>
+   <div class="opt" data-c="cfisher"><span class="oi">🎣</span><span class="on">Рыбак</span></div>
+   <div class="opt" data-c="clumber"><span class="oi">🪓</span><span class="on">Лесоруб</span></div>
   </div>
   <div class="mlabel">Раса</div>
   <div class="segrow" id="rRow">
@@ -981,7 +992,15 @@ const CLS={
  druid:{n:'Друид',ico:'🌿',hp:105,dmg:14,spd:4.5,weapon:'staff',skill:{n:'Дар леса',ico:'✨',cd:12,id:'heal'},orb:'#8aff9a'},
  necro:{n:'Некромант',ico:'💀',hp:95,dmg:19,spd:4.3,weapon:'staff',skill:{n:'Гнев тьмы',ico:'☄️',cd:10,id:'meteor'},orb:'#b06aff'},
  dancer:{n:'Танцор клинков',ico:'🤺',hp:105,dmg:16,spd:5.6,weapon:'dagger',skill:{n:'Тень',ico:'💨',cd:6,id:'dash'}},
- captain:{n:'Капитан',ico:'⚓',hp:150,dmg:14,spd:4.5,weapon:'sword',skill:{n:'Стена щитов',ico:'🛡️',cd:12,id:'guard'}}
+ captain:{n:'Капитан',ico:'⚓',hp:150,dmg:14,spd:4.5,weapon:'sword',skill:{n:'Стена щитов',ico:'🛡️',cd:12,id:'guard'}},
+ csmith:{n:'Кузнец',ico:'🔨',hp:130,dmg:13,spd:4.4,weapon:'sword',skill:{n:'Молот',ico:'🔨',cd:8,id:'sk_smith'},pk:{up:.7,armor:1.1}},
+ ctrader:{n:'Торговец',ico:'💰',hp:115,dmg:12,spd:4.6,weapon:'dagger',skill:{n:'Щит сделки',ico:'🛡️',cd:12,id:'sk_trader'},pk:{sell:1.25,gold:1.15}},
+ calch:{n:'Алхимик',ico:'⚗️',hp:100,dmg:15,spd:4.4,weapon:'staff',skill:{n:'Колба с огнём',ico:'💥',cd:9,id:'sk_alch'},orb:'#8aff9a',pk:{pot:1.5}},
+ ccook:{n:'Повар',ico:'🍳',hp:125,dmg:13,spd:4.5,weapon:'sword',skill:{n:'Похлёбка',ico:'🍲',cd:12,id:'sk_cook'},pk:{food:1.8}},
+ cminer:{n:'Шахтёр',ico:'⛏️',hp:140,dmg:12,spd:4.2,weapon:'axe',skill:{n:'Кирка',ico:'⛏️',cd:8,id:'sk_miner'},pk:{ore:.5}},
+ cherb:{n:'Травник',ico:'🌿',hp:105,dmg:12,spd:4.6,weapon:'staff',skill:{n:'Отвар',ico:'🌿',cd:12,id:'sk_herb'},orb:'#8aff9a',pk:{pot:1.2,herb:.5}},
+ cfisher:{n:'Рыбак',ico:'🎣',hp:110,dmg:12,spd:4.7,weapon:'bow',skill:{n:'Сеть',ico:'🕸️',cd:10,id:'sk_fisher'},pk:{fishspd:.55,goldfish:2}},
+ clumber:{n:'Лесоруб',ico:'🪓',hp:135,dmg:14,spd:4.5,weapon:'axe',skill:{n:'Валочный топор',ico:'🪓',cd:7,id:'sk_lumber'},pk:{pelt:.4,axe:1.25}}
 };
 let P=null;
 const PRACES={
@@ -1004,6 +1023,7 @@ function makePlayer(opts){
   yaw:0,baseYaw:0,moveAmt:0,baseY:0,ph:0,atkcd:0,skcd:0,inv:0,dead:false,
   anim:{k:'idle',t:0},orbCol:cls.orb||'#8ad4ff',
   bag:[],equip:{w:null,a:null},rage:0,guard:0,frz:0,wmesh:null,hsup:{},dmgb:0,slN:0,trN:0,bkills:0,pet:null,biz:null,hcust:null,gld:null,fact:null,frep:0,wife:null,aucItem:null,aucDay:-1};
+ P.pk=Object.assign({},cls.pk||{});
  P.baseY=root.position.y;
  rebuildWeapon();
 }
@@ -1278,7 +1298,7 @@ function killMon(m){
  setAnim(m,'die',.55);
  sfx.kill();
  if(P.gld&&!m.arena)addGp(m.boss?25:1);
- const lx=1+(P.lux||0)+(P.hsup&&P.hsup.troph?.05:0)+(P.gld?(P.gld.rk||0)*.02:0)+(P.fact==='trade'?.1:0);
+ const lx=(1+(P.lux||0)+(P.hsup&&P.hsup.troph?.05:0)+(P.gld?(P.gld.rk||0)*.02:0)+(P.fact==='trade'?.1:0))*((P.pk&&P.pk.gold)||1);
  if(P.fact)P.frep+=m.boss?5:1;
  if(!m.arena)dropCoins(m.root.position,[Math.round(m.gold[0]*lx),Math.round(m.gold[1]*lx)]);
  gainXp(m.xp);
@@ -1301,6 +1321,7 @@ function gainXp(x){
   P.maxHp+=14;P.hp=P.maxHp;P.dmg+=2;
   sfx.lvl();
   toast('⬆ Уровень '+P.lvl+'! Здоровье и урон выросли');
+  if(P.lvl===10&&!P.sub)toast('🎓 Доступен подкласс! Поговори с любым жителем');
   spawnP(P.root.position.clone().setY(P.root.position.y+1),'#ffd76a',20,1.6,2.6,3,.9);
  }
  updHud();
@@ -1310,9 +1331,9 @@ function playerAttack(){
  if(!P||P.atkcd>0||P.dead)return;
  if(P.anim.k!=='idle'&&P.anim.k!=='walk')return;
  const w=CLS[P.cls].weapon;
- if(w==='sword'){
+ if(w==='sword'||w==='dagger'||w==='axe'||w==='club'){
   P.atkcd=.55*(P.equip.w&&P.equip.w.u==='swift'?.85:1);
-  setAnim(P,'swing',.45,()=>{sfx.swing();hitCone(2.1,1.35,AP());});
+  setAnim(P,'swing',.45,()=>{sfx.swing();hitCone(2.1,1.35,Math.round(AP()*((P.pk&&P.pk.axe)||1)));});
  }else if(w==='bow'){
   P.atkcd=.65*(P.equip.w&&P.equip.w.u==='swift'?.85:1);
   setAnim(P,'shoot',.5,()=>{
@@ -1348,9 +1369,9 @@ function hitCone(range,halfAng,dmg){
 function useSkill(){
  if(!P||P.dead||P.skcd>0)return;
  if(P.anim.k!=='idle'&&P.anim.k!=='walk')return;
- const sk=CLS[P.cls].skill;
+ const sk=curSkill();
  P.skcd=sk.cd;
- SKILLS[sk.id].use();
+ sk.use();
  updBtns();
 }
 function hurtPlayer(dmg,from,att){
@@ -1407,7 +1428,7 @@ function updHud(){
 function updBtns(){
  if(!P)return;
  const b=$('bSk');
- b.firstChild.textContent=CLS[P.cls].skill.ico;
+ b.firstChild.textContent=curSkill().ico;
  if(P.skcd>0){b.classList.add('oncd');b.querySelector('.cd').textContent=Math.ceil(P.skcd);}
  else b.classList.remove('oncd');
 }
@@ -1949,8 +1970,8 @@ function itemVal(it){
  return MATS[it.id].v;
 }
 function wpnBonus(){const e=P&&P.equip&&P.equip.w;if(!e)return 0;const b=Math.round((WTYPES[e.w].b+e.tier*3)*RAR[e.m].m);return e.leg?Math.round(b*1.3):b;}
-function armorDef(){const e=P&&P.equip&&P.equip.a;if(!e)return 0;return Math.round(ARMOR[e.tier].def*(e.m===2?1.5:e.m===1?1.2:1)*(e.u==='titan'?1.5:1)*(e.leg?1.3:1));}
-const AP=()=>Math.round((P.dmg+wpnBonus()+(P.dmgb||0))*(P.rage>0?1.8:1)*(P.equip.w&&P.equip.w.u==='fire'?1.25:1)*(P.strT>0?1.3:1));
+function armorDef(){const e=P&&P.equip&&P.equip.a;if(!e)return 0;return Math.round(ARMOR[e.tier].def*(e.m===2?1.5:e.m===1?1.2:1)*(e.u==='titan'?1.5:1)*(e.leg?1.3:1)*((P&&P.pk&&P.pk.armor)||1));}
+const AP=()=>Math.round((P.dmg+wpnBonus()+(P.dmgb||0))*(P.rage>0?(P.rageM||1.8):1)*(P.equip.w&&P.equip.w.u==='fire'?1.25:1)*(P.strT>0?1.3:1));
 const ATIER_COL=['#b8a890','#8a6a4a','#a8a8b2','#d8d8e2','#8ad4e8','#e8c84a'];
 const AUNIQ_GLOW={fire:'#ff8a5a',ice:'#8ad4ff',vamp:'#ff5a6a',swift:'#b8e8ff',titan:'#ffd76a',thorns:'#8aff8a'};
 function buildArmorVis(){
@@ -2055,18 +2076,21 @@ function invAction(a){
   selInv=-1;
  }else if(a==='use'){
   if(it.k==='e'){
-   if(it.id==='str'){P.strT=60;toast('⚗️ Сила +30% на 60 сек');}
-   else{P.spdT=60;toast('⚗️ Скорость +30% на 60 сек');}
+   const el=(P.pk&&P.pk.elix)||1;
+   if(it.id==='str'){P.strT=60*el;toast('⚗️ Сила +30% на '+Math.round(60*el)+' сек');}
+   else{P.spdT=60*el;toast('⚗️ Скорость +30% на '+Math.round(60*el)+' сек');}
    P.bag.splice(selInv,1);selInv=-1;renderInv();updHud();return;
   }
-  const heal=it.id==='hp_s'?45:it.id==='hp_l'?110:it.k==='f'?(it.id==='goldfish'?60:30):0;
+  let heal=it.id==='hp_s'?45:it.id==='hp_l'?110:it.k==='f'?(it.id==='goldfish'?60:30):0;
+  if(it.k==='p')heal=Math.round(heal*((P.pk&&P.pk.pot)||1));
+  if(it.k==='f')heal=Math.round(heal*((P.pk&&P.pk.food)||1));
   P.hp=Math.min(P.maxHp,P.hp+heal);
   spawnP(P.root.position.clone().setY(P.root.position.y+1.2),'#8aff8a',10,1,1.6,3,.6);
   beep(500,.15,'sine',.05,200);
   P.bag.splice(selInv,1);selInv=-1;
   toast('+'+heal+' здоровья');
  }else if(a==='sell'){
-  P.gold+=itemVal(it);
+  P.gold+=Math.round(itemVal(it)*((P.pk&&P.pk.sell)||1));
   P.bag.splice(selInv,1);selInv=-1;
   sfx.coin();updHud();
  }
@@ -2096,6 +2120,10 @@ function rollDrop(m){
  else if(r<.195)dropItem({k:'a',tier:ri(0,tmax),m:rollRarity()},m.root.position);
  else if(r<.355)dropItem({k:'p',id:Math.random()<.75?'hp_s':'hp_l'},m.root.position);
  else if(r<.7)dropItem({k:'m',id:pick(['fang','goo','pelt','ore','herb'])},m.root.position);
+ const pk2=P.pk||{};
+ if(Math.random()<(pk2.ore||0))dropItem({k:'m',id:'ore'},m.root.position);
+ if(Math.random()<(pk2.herb||0))dropItem({k:'m',id:'herb'},m.root.position);
+ if(Math.random()<(pk2.pelt||0))dropItem({k:'m',id:'pelt'},m.root.position);
 }
 function updDrops(dt){
  for(let i=drops.length-1;i>=0;i--){
@@ -2212,6 +2240,223 @@ const SKILLS={
   sfx.swing();
  }}
 };
+/* ---------- фабрики эксклюзивных навыков (каждый подкласс — свой навык) ---------- */
+function _skAoe(n,ico,cd,mult,r,anim,col){return{n,ico,cd,use(){
+ setAnim(P,anim||'spin',.6,()=>{
+  sfx.swing();
+  spawnP(P.root.position.clone().setY(P.root.position.y+1),col||'#ffd76a',22,r,1.6,2,.8);
+  for(const m of mons){
+   if(m.dead)continue;
+   if(m.root.position.distanceTo(P.root.position)<r+m.r)damageMon(m,Math.round(AP()*mult),fromCenter(P.root.position,m));
+  }
+ });
+}};}
+function _skBurst(n,ico,cd,cnt,mult,col,spread,spd,aoe){return{n,ico,cd,use(){
+ setAnim(P,'cast',.5,()=>{
+  const fw=new THREE.Vector3(Math.sin(P.baseYaw),0,Math.cos(P.baseYaw));
+  for(let i=0;i<cnt;i++){
+   const d2=fw.clone();d2.x+=rnd(-(spread||.12),spread||.12);d2.z+=rnd(-(spread||.12),spread||.12);d2.y=0;d2.normalize();
+   shootBolt(P.root.position.clone().setY(P.root.position.y+1.2),d2,Math.round(AP()*mult),col,aoe||0,spd||14);
+  }
+  sfx.cast();
+ });
+}};}
+function _skHeal(n,ico,cd,frac,col){return{n,ico,cd,use(){
+ P.hp=Math.min(P.maxHp,P.hp+Math.round(P.maxHp*frac));
+ spawnP(P.root.position.clone().setY(P.root.position.y+1.2),col||'#a8ffb0',16,1.2,2,2.5,.8);
+ beep(520,.2,'sine',.05,240);
+ toast('✨ '+n);
+}};}
+function _skRage(n,ico,cd,mult,dur,col){return{n,ico,cd,use(){
+ P.rage=dur;P.rageM=mult;
+ spawnP(P.root.position.clone().setY(P.root.position.y+1),col||'#ff5a3a',18,1.4,2,2,.7);
+ beep(120,.3,'sawtooth',.06,80);
+ toast('🔥 '+n+': урон ×'+mult+' на '+dur+' сек');
+}};}
+function _skGuard(n,ico,cd,dur,col){return{n,ico,cd,use(){
+ P.guard=dur;
+ spawnP(P.root.position.clone().setY(P.root.position.y+1),col||'#8ab0ff',18,1.2,1.5,2,.7);
+ beep(300,.25,'sine',.05,-100);
+ toast('🛡️ '+n+' на '+dur+' сек');
+}};}
+function _skDash(n,ico,cd,mult,dist,col){return{n,ico,cd,use(){
+ const fw=new THREE.Vector3(Math.sin(P.baseYaw),0,Math.cos(P.baseYaw));
+ const from=P.root.position.clone();
+ P.root.position.addScaledVector(fw,dist);
+ P.root.position.y=P.baseY=terrainH(P.root.position.x,P.root.position.z);
+ spawnP(from,col||'#c8b0ff',14,1.6,1.2);
+ for(const m of mons){
+  if(m.dead)continue;
+  const to=m.root.position.clone().sub(from);to.y=0;
+  const t=clamp(to.dot(fw)/dist,0,1);
+  if(t>0&&to.clone().sub(fw.clone().multiplyScalar(t*dist)).length()<1.5)damageMon(m,Math.round(AP()*mult),fromCenter(P.root.position,m));
+ }
+ sfx.swing();
+}};}
+function _skFreeze(n,ico,cd,r,dur,col,dmg){return{n,ico,cd,use(){
+ setAnim(P,'cast',.5,()=>{
+  spawnP(P.root.position.clone().setY(P.root.position.y+.5),col||'#8ad4ff',26,r,2,2,.9);
+  for(const m of mons){
+   if(m.dead)continue;
+   if(m.root.position.distanceTo(P.root.position)<r+m.r){m.frz=dur;if(dmg)damageMon(m,Math.round(AP()*dmg),fromCenter(P.root.position,m));}
+  }
+  sfx.cast();
+  toast('❄️ '+n);
+ });
+}};}
+function _skComet(n,ico,cd,mult,r,col){return{n,ico,cd,use(){
+ setAnim(P,'cast',.7,()=>{
+  let best=null,bd=12;
+  for(const m of mons){if(m.dead)continue;const d=m.root.position.distanceTo(P.root.position);if(d<bd){bd=d;best=m;}}
+  const pos=best?best.root.position.clone():P.root.position.clone().addScaledVector(new THREE.Vector3(Math.sin(P.baseYaw),0,Math.cos(P.baseYaw)),4);
+  pos.y=terrainH(pos.x,pos.z);
+  spawnP(pos.clone().setY(pos.y+2),col||'#ff8a3a',30,r,2.4,3,1);
+  beep(90,.35,'sawtooth',.07,-40);
+  for(const m of mons){
+   if(m.dead)continue;
+   if(m.root.position.distanceTo(pos)<r+m.r)damageMon(m,Math.round(AP()*mult),fromCenter(pos,m));
+  }
+ });
+}};}
+/* ---------- 54 эксклюзивных навыка: 8 базовых мирных + 46 подклассов ---------- */
+Object.assign(SKILLS,{
+ sk_smith:_skAoe('Молот','🔨',8,1.8,2.8,'swing','#d8b04a'),
+ sk_trader:_skGuard('Щит сделки','🛡️',12,3,'#ffd76a'),
+ sk_alch:_skBurst('Колба с огнём','💥',9,3,1.5,'#8aff9a',.12,13,2),
+ sk_cook:_skHeal('Похлёбка','🍲',12,.5,'#ffd7a0'),
+ sk_miner:_skAoe('Кирка','⛏️',8,1.9,2.8,'swing','#b0c8d8'),
+ sk_herb:_skHeal('Отвар','🌿',12,.45,'#a8ffb0'),
+ sk_fisher:_skFreeze('Сеть','🕸️',10,5,2,'#8ad4ff',.5),
+ sk_lumber:_skAoe('Валочный топор','🪓',7,1.8,3,'swing','#d8a86a'),
+ sk_w_knight:_skGuard('Бастион','🏰',10,4,'#8ab0ff'),
+ sk_w_dest:_skAoe('Сокрушитель','💥',9,2.2,4,'spin','#ffb84a'),
+ sk_p_saint:_skHeal('Свет небес','🌟',12,.55,'#fff0b0'),
+ sk_p_crus:_skAoe('Кара креста','✝️',9,1.8,3.5,'spin','#ffe8a0'),
+ sk_b_blood:_skRage('Кровавый рейд','🩸',12,2.2,5,'#ff5a3a'),
+ sk_b_mad:_skAoe('Вихрь безумия','🌀',8,1.9,3.8,'spin','#ff8a5a'),
+ sk_m_arch:_skComet('Падение звезды','☄️',10,3,4,'#8ad4ff'),
+ sk_m_sorc:_skBurst('Тройная стрела магии','🔮',8,3,1.2,'#a8c8ff',.1,15),
+ sk_py_inf:_skAoe('Инферно','🌋',10,2.4,4.5,'spin','#ff8a3a'),
+ sk_py_storm:_skBurst('Огнештурм','🔥',9,5,1.1,'#ff7a3a',.16,14),
+ sk_cr_lord:_skFreeze('Ледяной владыка','👑',10,6,3,'#a8e8ff',.8),
+ sk_cr_ice:_skBurst('Ледострел','❄️',8,4,1.1,'#a8e8ff',.12,15),
+ sk_ar_sniper:_skBurst('Выстрел снайпера','🎯',9,1,3,'#ffd76a',0,22),
+ sk_ar_ranger:_skBurst('Залп стража','🏹',8,6,1,'#b8e8a0',.18,16),
+ sk_h_trap:_skFreeze('Ловчая сеть','🕸️',9,5,2,'#8ad4a0',.6),
+ sk_h_driver:_skAoe('Загонный удар','🐺',7,1.5,3,'swing','#c8d8a0'),
+ sk_r_shadow:_skDash('Тень-убийца','💨',7,2.8,7,'#b06aff'),
+ sk_r_blade:_skAoe('Клинок в ночи','🗡️',4,1.4,2.6,'swing','#c8b0ff'),
+ sk_mo_chi:_skRage('Поток ци','☯️',12,1.6,8,'#ffd7a0'),
+ sk_mo_titan:_skAoe('Кулак титана','👊',9,2,3.2,'spin','#ffb0a0'),
+ sk_sa_storm:_skAoe('Клинок бури','🌪️',7,2,3.6,'spin','#c8d8ff'),
+ sk_sa_duel:_skDash('Безупречный выпад','⚔️',7,2.2,6,'#e8d8ff'),
+ sk_d_heal:_skHeal('Дар рощи','🌳',12,.5,'#a8ffb0'),
+ sk_d_beast:_skComet('Гнев зверя','🐾',10,2.6,4,'#8aff9a'),
+ sk_n_lord:_skFreeze('Хватка могилы','💀',10,5,2.5,'#b06aff',1),
+ sk_n_reaper:_skComet('Коса жнеца','🌑',10,3.2,4,'#8a5ac8'),
+ sk_da_blade:_skAoe('Танец клинков','🤺',5,1.8,3.4,'spin','#ffd0e0'),
+ sk_da_waltz:_skDash('Вальс теней','💃',6,2,6,'#ffb0d8'),
+ sk_cap_adm:_skGuard('Сплошной строй','⚓',11,4.5,'#8ac8ff'),
+ sk_cap_gun:_skBurst('Бортовой залп','💥',9,6,1,'#ffb84a',.15,15,1.5),
+ sk_cs_weapon:_skAoe('Молот мастера','⚒️',8,1.8,3,'swing','#d8b04a'),
+ sk_cs_legend:_skComet('Наковальня судьбы','🔨',10,2.4,3.5,'#ffd76a'),
+ sk_ct_merchant:_skGuard('Деловая броня','💼',11,3,'#ffd76a'),
+ sk_ct_tycoon:_skBurst('Дождь монет','🪙',8,4,1.2,'#ffd24a',.14,14),
+ sk_ca_master:_skBurst('Кислотный плевок','🧪',8,4,1.2,'#a8ff5a',.12,14),
+ sk_ca_philo:_skComet('Философский камень','💎',10,2.2,3.5,'#c8a8ff'),
+ sk_ck_chef:_skHeal('Пир героя','🍽️',11,.6,'#ffd7a0'),
+ sk_ck_conf:_skAoe('Торт-бомба','🎂',8,1.6,3,'spin','#ffb0d8'),
+ sk_cm_geo:_skAoe('Удар рудознатца','⛏️',8,1.9,2.8,'swing','#b0c8d8'),
+ sk_cm_deep:_skComet('Шахтная бомба','💣',9,2,3,'#ffb84a'),
+ sk_ch_dr:_skHeal('Испросить лес','🌿',11,.45,'#a8ffb0'),
+ sk_ch_sham:_skFreeze('Корни-оковы','🌱',9,5,2.5,'#8ad48a',.5),
+ sk_cf_net:_skFreeze('Большая сеть','🕸️',9,5,2.5,'#8ad4ff',.4),
+ sk_cf_cook:_skHeal('Уха капитана','🐟',11,.4,'#8ad4ff'),
+ sk_cl_feller:_skAoe('Двуручный замах','🪓',7,2,3.4,'swing','#d8a86a'),
+ sk_cl_giant:_skAoe('Удар великана','🌲',9,2.4,4.2,'spin','#8ac88a')
+});
+/* ---------- подклассы: 2 на каждый класс, с 10 уровня ---------- */
+const SUBS=[
+ {id:'w_knight',from:'warrior',n:'Рыцарь',d:'Бастион: щит на 4 сек и крепкая броня',hp:1.18,dmg:1.06,sk:SKILLS.sk_w_knight},
+ {id:'w_dest',from:'warrior',n:'Разрушитель',d:'Сокрушитель: вихрь ×2.2 в радиусе 4',hp:1.08,dmg:1.14,sk:SKILLS.sk_w_dest},
+ {id:'p_saint',from:'paladin',n:'Святой',d:'Свет небес лечит больше половины здоровья',hp:1.2,dmg:1.05,sk:SKILLS.sk_p_saint},
+ {id:'p_crus',from:'paladin',n:'Крестоносец',d:'Кара креста: святой вихрь ×1.8',hp:1.12,dmg:1.12,sk:SKILLS.sk_p_crus},
+ {id:'b_blood',from:'berserk',n:'Кровавый рейд',d:'Ярость ×2.2 на 5 сек',hp:1.05,dmg:1.2,sk:SKILLS.sk_b_blood},
+ {id:'b_mad',from:'berserk',n:'Безумец',d:'Вихрь безумия ×1.9 в радиусе 3.8',hp:1.12,dmg:1.15,sk:SKILLS.sk_b_mad},
+ {id:'m_arch',from:'mage',n:'Архимаг',d:'Падение звезды: метеор ×3 по цели',hp:1.05,dmg:1.2,sk:SKILLS.sk_m_arch},
+ {id:'m_sorc',from:'mage',n:'Чародей',d:'Тройная стрела магии',hp:1.08,dmg:1.15,sk:SKILLS.sk_m_sorc},
+ {id:'py_inf',from:'pyro',n:'Инферно',d:'Огненный вихрь ×2.4 в радиусе 4.5',hp:1.02,dmg:1.22,sk:SKILLS.sk_py_inf},
+ {id:'py_storm',from:'pyro',n:'Огнештурм',d:'5 огненных снарядов веером',hp:1.04,dmg:1.18,sk:SKILLS.sk_py_storm},
+ {id:'cr_lord',from:'cryo',n:'Ледяной владыка',d:'Заморозка всех в радиусе 6 на 3 сек',hp:1.1,dmg:1.12,sk:SKILLS.sk_cr_lord},
+ {id:'cr_ice',from:'cryo',n:'Ледострел',d:'4 ледяных снаряда',hp:1.06,dmg:1.18,sk:SKILLS.sk_cr_ice},
+ {id:'ar_sniper',from:'archer',n:'Снайпер',d:'Один выстрел ×3 насквозь',hp:1.04,dmg:1.2,sk:SKILLS.sk_ar_sniper},
+ {id:'ar_ranger',from:'archer',n:'Лесной страж',d:'Залп из 6 стрел веером',hp:1.08,dmg:1.15,sk:SKILLS.sk_ar_ranger},
+ {id:'h_trap',from:'hunter',n:'Ловчий',d:'Ловчая сеть замедляет стаю',hp:1.1,dmg:1.12,sk:SKILLS.sk_h_trap},
+ {id:'h_driver',from:'hunter',n:'Загонщик',d:'Загонный удар по стае ×1.5',hp:1.08,dmg:1.15,sk:SKILLS.sk_h_driver},
+ {id:'r_shadow',from:'rogue',n:'Убийца теней',d:'Рывок сквозь врагов ×2.8',hp:1.02,dmg:1.22,sk:SKILLS.sk_r_shadow},
+ {id:'r_blade',from:'rogue',n:'Клинок в ночи',d:'Быстрый удар ×1.4 (откат 4 сек)',hp:1.06,dmg:1.15,sk:SKILLS.sk_r_blade},
+ {id:'mo_chi',from:'monk',n:'Мастер ци',d:'Поток ци: урон ×1.6 на 8 сек',hp:1.12,dmg:1.12,sk:SKILLS.sk_mo_chi},
+ {id:'mo_titan',from:'monk',n:'Кулак титана',d:'Кулак титана ×2 по кругу',hp:1.15,dmg:1.15,sk:SKILLS.sk_mo_titan},
+ {id:'sa_storm',from:'samurai',n:'Клинок бури',d:'Вихрь клинка ×2 в радиусе 3.6',hp:1.06,dmg:1.18,sk:SKILLS.sk_sa_storm},
+ {id:'sa_duel',from:'samurai',n:'Дуэлянт',d:'Безупречный выпад ×2.2',hp:1.05,dmg:1.2,sk:SKILLS.sk_sa_duel},
+ {id:'d_heal',from:'druid',n:'Друид-целитель',d:'Дар рощи: сильное лечение',hp:1.18,dmg:1.06,sk:SKILLS.sk_d_heal},
+ {id:'d_beast',from:'druid',n:'Повелитель зверей',d:'Гнев зверя: природный метеор ×2.6',hp:1.06,dmg:1.18,sk:SKILLS.sk_d_beast},
+ {id:'n_lord',from:'necro',n:'Повелитель мёртвых',d:'Хватка могилы: заморозка тьмой + урон',hp:1.1,dmg:1.15,sk:SKILLS.sk_n_lord},
+ {id:'n_reaper',from:'necro',n:'Жнец',d:'Коса жнеца: метеор пустоты ×3.2',hp:1.04,dmg:1.22,sk:SKILLS.sk_n_reaper},
+ {id:'da_blade',from:'dancer',n:'Мастер клинков',d:'Танец клинков ×1.8 (откат 5 сек)',hp:1.08,dmg:1.16,sk:SKILLS.sk_da_blade},
+ {id:'da_waltz',from:'dancer',n:'Вальс теней',d:'Вальс-рывок ×2 сквозь врагов',hp:1.06,dmg:1.2,sk:SKILLS.sk_da_waltz},
+ {id:'cap_adm',from:'captain',n:'Адмирал',d:'Сплошной строй: щит на 4.5 сек',hp:1.2,dmg:1.08,sk:SKILLS.sk_cap_adm},
+ {id:'cap_gun',from:'captain',n:'Артиллерист',d:'Бортовой залп: 6 взрывных ядер',hp:1.06,dmg:1.15,sk:SKILLS.sk_cap_gun},
+ {id:'cs_weapon',from:'csmith',n:'Оружейник',d:'Ковка дешевле на 45%, молот мастера',hp:1.1,dmg:1.1,sk:SKILLS.sk_cs_weapon,pk:{up:.55}},
+ {id:'cs_legend',from:'csmith',n:'Легендарный кузнец',d:'Ковка вдвое дешевле, броня +20%, наковальня судьбы',hp:1.12,dmg:1.12,sk:SKILLS.sk_cs_legend,pk:{up:.5,armor:1.2}},
+ {id:'ct_merchant',from:'ctrader',n:'Купец',d:'Продажа +50%, золото с врагов +25%',hp:1.1,dmg:1.08,sk:SKILLS.sk_ct_merchant,pk:{sell:1.5,gold:1.25}},
+ {id:'ct_tycoon',from:'ctrader',n:'Магнат',d:'Продажа +70%, золото +40%, дождь монет',hp:1.08,dmg:1.1,sk:SKILLS.sk_ct_tycoon,pk:{sell:1.7,gold:1.4}},
+ {id:'ca_master',from:'calch',n:'Мастер-алхимик',d:'Зелья лечат +75%, кислотный плевок',hp:1.08,dmg:1.12,sk:SKILLS.sk_ca_master,pk:{pot:1.75}},
+ {id:'ca_philo',from:'calch',n:'Философ камня',d:'Зелья ×2, эликсиры вдвое дольше, камень',hp:1.1,dmg:1.15,sk:SKILLS.sk_ca_philo,pk:{pot:2,elix:2}},
+ {id:'ck_chef',from:'ccook',n:'Шеф-повар',d:'Еда лечит +120%, пир героя',hp:1.15,dmg:1.08,sk:SKILLS.sk_ck_chef,pk:{food:2.2}},
+ {id:'ck_conf',from:'ccook',n:'Кондитер',d:'Еда лечит ×3, торт-бомба',hp:1.12,dmg:1.1,sk:SKILLS.sk_ck_conf,pk:{food:3}},
+ {id:'cm_geo',from:'cminer',n:'Рудознатец',d:'Руда падает в 1.7 раза чаще',hp:1.12,dmg:1.12,sk:SKILLS.sk_cm_geo,pk:{ore:.7}},
+ {id:'cm_deep',from:'cminer',n:'Гном-старатель',d:'Двойная руда почти с каждого, шахтная бомба',hp:1.15,dmg:1.15,sk:SKILLS.sk_cm_deep,pk:{ore:1}},
+ {id:'ch_dr',from:'cherb',n:'Друид трав',d:'Травы ×2.4, зелья +40%, исцеление лесом',hp:1.15,dmg:1.08,sk:SKILLS.sk_ch_dr,pk:{herb:.7,pot:1.4}},
+ {id:'ch_sham',from:'cherb',n:'Шаман',d:'Травы вдвое чаще, корни-оковы',hp:1.12,dmg:1.12,sk:SKILLS.sk_ch_sham,pk:{herb:1}},
+ {id:'cf_net',from:'cfisher',n:'Сетевик',d:'Клёв вдвое быстрее, большая сеть',hp:1.1,dmg:1.1,sk:SKILLS.sk_cf_net,pk:{fishspd:.4,goldfish:2}},
+ {id:'cf_cook',from:'cfisher',n:'Корабельный повар',d:'Золотая рыба втрое чаще, уха капитана',hp:1.12,dmg:1.1,sk:SKILLS.sk_cf_cook,pk:{goldfish:3,food:1.4}},
+ {id:'cl_feller',from:'clumber',n:'Вальщик',d:'Топор ×1.4, шкуры чаще, двуручный замах',hp:1.1,dmg:1.15,sk:SKILLS.sk_cl_feller,pk:{pelt:.6,axe:1.4}},
+ {id:'cl_giant',from:'clumber',n:'Дровосек-великан',d:'Топор ×1.6, шкуры почти с каждого, удар великана',hp:1.15,dmg:1.18,sk:SKILLS.sk_cl_giant,pk:{pelt:.8,axe:1.6}}
+];
+function curSkill(){
+ if(P&&P.subS)return P.subS;
+ const b=CLS[P.cls].skill;
+ return{n:b.n,ico:b.ico,cd:b.cd,use:SKILLS[b.id].use};
+}
+function subName(id){const x=SUBS.find(y=>y.id===id);return x?x.n:'';}
+function applySub(x){
+ if(P.sub){toast('Подкласс уже выбран: '+subName(P.sub));return;}
+ if(P.lvl<10){toast('Подкласс доступен с 10 уровня');return;}
+ P.sub=x.id;P.subS=x.sk;
+ P.maxHp=Math.round(P.maxHp*x.hp);P.hp=P.maxHp;
+ P.dmg=Math.round(P.dmg*x.dmg);
+ if(x.pk)P.pk=Object.assign(P.pk||{},x.pk);
+ toast('🎓 Подкласс: '+x.n+' — '+x.d);
+ spawnP(P.root.position.clone().setY(P.root.position.y+1),'#ffd76a',24,1.8,2.4,3,.9);
+ sfx.lvl();updHud();updBtns();
+}
+function openSubPanel(){
+ const opts=SUBS.filter(x=>x.from===P.cls);
+ let body='<div class="dhead"><span class="dico">🎓</span><div><b>Подклассы</b></div></div>';
+ if(P.sub){
+  const cur=SUBS.find(x=>x.id===P.sub);
+  body+='<div class="dtext">Твой подкласс: <b>'+cur.n+'</b> — '+cur.d+'</div>';
+ }else if(P.lvl<10)body+='<div class="dtext">Подкласс доступен с <b>10 уровня</b> (сейчас: '+P.lvl+'). Каждый класс — 2 пути с эксклюзивным навыком.</div>';
+ else body+='<div class="dtext">Выбери путь — он даст бонусы и <b>эксклюзивный навык</b> (выбор навсегда):</div>';
+ opts.forEach(x=>{
+  body+='<div class="qinfo"><b>'+x.n+'</b> — '+x.d+'<br><small>+'+Math.round((x.hp-1)*100)+'% HP, +'+Math.round((x.dmg-1)*100)+'% урона</small>'+(P.sub?'':'<br><button data-a="subtake_'+x.id+'">Выбрать «'+x.n+'»</button>')+'</div>';
+ });
+ $('dlgBody').innerHTML=body;
+ $('dlgBtns').innerHTML='<button data-a="bye">Закрыть</button>';
+ $('dlgBtns').querySelectorAll('button').forEach(b=>b.onclick=()=>dlgAct(dlgNpc,b.dataset.a));
+ $('dlg').style.display='flex';
+}
 /* ============================== НПС 4 РАС ============================== */
 const RACES={human:{n:'Человек',ico:'🧑',sc:1},elf:{n:'Эльф',ico:'🧝',sc:1.06},beast:{n:'Зверолюд',ico:'🦊',sc:.97},dragon:{n:'Драконид',ico:'🐲',sc:1.03}};
 const NPC_DEFS=[
@@ -2312,7 +2557,7 @@ function upCost(slot){
  const e=P.equip[slot];
  const t=e?e.tier:-1;
  if(t>=4)return 0;
- return 60*(t+1);
+ return Math.round(60*(t+1)*((P.pk&&P.pk.up)||1));
 }
 function openDlg(n){
  dlgNpc=n;
@@ -2367,6 +2612,7 @@ function openDlg(n){
   else btns+='<div class="qinfo">📜 '+Q.t+' — '+Q.got+'/'+Q.need+'</div>';
  }
  if(d.role==='vill'&&!P.wife)btns+=btn('propose','💍 Сделать предложение — 1500🪙 (нужен дом)');
+ btns+=btn('sub','🎓 '+(P.sub?'Подкласс: '+subName(P.sub):'Выбрать подкласс'));
  btns+=btn('gift','🎁 Подарить 10🪙 (симпатия ❤'+n.fr+'/5)');
  btns+=btn('bye','До встречи');
  $('dlgBody').innerHTML=body;
@@ -2389,6 +2635,12 @@ function dlgAct(n,a){
   const k=a.slice(4);
   if(P.fact)toast('Ты уже во фракции');
   else{P.fact=k;P.frep=0;toast('🏳 Ты вступил во фракцию! Убивай монстров — репутация растёт');}
+  openDlg(n);return;
+ }
+ if(a==='sub'){openSubPanel();return;}
+ if(a&&a.indexOf('subtake_')===0){
+  const x=SUBS.find(y=>y.id===a.slice(8));
+  if(x)applySub(x);
   openDlg(n);return;
  }
  if(a==='auc'){
@@ -2569,7 +2821,7 @@ function saveGame(){
   localStorage.setItem('mir3d1',JSON.stringify({
    name:P.name,gender:P.gender,cls:P.cls,race:P.race||'human',hair:P.hair,skin:P.skin,
    lvl:P.lvl,xp:P.xp,gold:P.gold,hp:P.hp,maxHp:P.maxHp,dmg:P.dmg,
-   bag:P.bag,equip:P.equip,pos:[P.root.position.x,P.root.position.z],q:Q,dayT,tr:treasure.opened?1:0,hs:HOUSES3D.map(h=>h.owned?1:0),ap:apprCount,hm:P.home||null,lu:P.lux||0,tr2:pchest.opened?1:0,pet:P.pet||null,hsup:P.hsup||{},dmgb:P.dmgb||0,slN:P.slN||0,trN:P.trN||0,bk:P.bkills||0,ab:P.abest||0,uwl:UW.chests.map(c=>c.open?1:0),bz:P.biz||null,hc:P.hcust||null,gd:P.gld||null,wf:P.wife||null,fact:P.fact||null,frep:P.frep||0,ad:P.aucDay,ai:P.aucItem||null,ro:RIFTS.map(r=>r.day)
+   bag:P.bag,equip:P.equip,pos:[P.root.position.x,P.root.position.z],q:Q,dayT,tr:treasure.opened?1:0,hs:HOUSES3D.map(h=>h.owned?1:0),ap:apprCount,hm:P.home||null,lu:P.lux||0,tr2:pchest.opened?1:0,pet:P.pet||null,hsup:P.hsup||{},dmgb:P.dmgb||0,slN:P.slN||0,trN:P.trN||0,bk:P.bkills||0,ab:P.abest||0,uwl:UW.chests.map(c=>c.open?1:0),bz:P.biz||null,hc:P.hcust||null,gd:P.gld||null,wf:P.wife||null,fact:P.fact||null,frep:P.frep||0,ad:P.aucDay,ai:P.aucItem||null,ro:RIFTS.map(r=>r.day),sub:P.sub||null
   }));
  }catch(e){}
 }
@@ -2606,6 +2858,7 @@ function startFromSave(sv){
  }
  if(sv.wf){P.wife=sv.wf;spawnWife();}
  if(sv.fact)P.fact=sv.fact;
+ if(sv.sub){const sx=SUBS.find(y=>y.id===sv.sub);if(sx){P.sub=sx.id;P.subS=sx.sk;if(sx.pk)P.pk=Object.assign(P.pk||{},sx.pk);}}
  P.frep=sv.frep||0;
  P.aucDay=sv.ad!==undefined?sv.ad:-1;
  P.aucItem=sv.ai||null;
@@ -2623,7 +2876,7 @@ function startFromSave(sv){
  started=true;
  $('menu').style.display='none';
  $('hud').style.display='block';
- $('bSk').firstChild.textContent=CLS[P.cls].skill.ico;
+ $('bSk').firstChild.textContent=curSkill().ico;
  updHud();updQuest();
  toast('С возвращением, '+P.name+'!');
 }
@@ -4841,7 +5094,7 @@ function checkFish(){
 }
 function startFish(){
  if(!fish.near||fish.active)return;
- fish.active=true;fish.t=0;fish.spd=rnd(1.3,2.3);fish.timeout=6;
+ fish.active=true;fish.t=0;fish.spd=rnd(1.3,2.3)*((P.pk&&P.pk.fishspd)||1);fish.timeout=6;
  $('fishui').style.display='block';
  toast('🎣 Жми «Подсечь», когда маркер в зелёной зоне!');
 }
@@ -4850,7 +5103,7 @@ function hookFish(){
  const pos=(Math.sin(fish.t)+1)/2;
  fish.active=false;$('fishui').style.display='none';
  if(Math.abs(pos-.5)<.09){
-  const gold=Math.random()<.1;
+  const gold=Math.random()<.1*Math.min(3,(P.pk&&P.pk.goldfish)||1);
   const it={k:'f',id:gold?'goldfish':'fish'};
   if(invAdd(it)){toast(gold?'✨ Золотая рыба! Редкий улов!':'🐟 Улов: речная рыба');gainXp(12);}
   spawnP(P.root.position.clone().setY(P.root.position.y+1),'#8ad4ff',10,1,1.5);
@@ -5352,6 +5605,12 @@ $('cRow').querySelectorAll('.opt').forEach(el=>{
   el.classList.add('sel');selC=el.dataset.c;
  };
 });
+$('cRow2').querySelectorAll('.opt').forEach(el=>{
+ el.onclick=()=>{
+  $('cRow2').querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));
+  el.classList.add('sel');selC=el.dataset.c;
+ };
+});
 $('rRow').querySelectorAll('.opt').forEach(el=>{
  el.onclick=()=>{
   $('rRow').querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));
@@ -5370,7 +5629,7 @@ $('mstart').onclick=()=>{
  started=true;
  $('menu').style.display='none';
  $('hud').style.display='block';
- $('bSk').firstChild.textContent=CLS[P.cls].skill.ico;
+ $('bSk').firstChild.textContent=curSkill().ico;
  updHud();updQuest();
  toast('Добро пожаловать в Иной Мир, '+name+'!');
  saveGame();
@@ -5408,7 +5667,7 @@ if(_sv&&_sv.name){
  b.onclick=()=>startFromSave(_sv);
 }
 window.addEventListener('beforeunload',()=>{if(started)saveGame();});
-window.__DBG=()=>({get P(){return P;},mons,npcs,get Q(){return Q;},useSkill,playerAttack,openDlg,dlgAct,saveGame,startFromSave,loadSave,spawnMon,dropItem,invAdd,toggleInv,animChar,setAnim,gainXp,hurtPlayer,rollDrop,updQuest,startFish,hookFish,get fish(){return fish;},toggleMount,get horse(){return horse;},treasure,hatchPet,get petS(){return petS;},enterDungeon,exitDungeon,get DUN(){return DUN;},dungeonLoot,caveUse,sailTo,get sail(){return sail;},get SHIPD(){return SHIP_DESTS;},get ship(){return ship;},openShipMenu,houseAct,get HOUSES(){return HOUSES3D;},bossCraft,get BREC(){return BREC;},get HUP(){return HUP;},invAction,damageMon,get pchest(){return pchest;},spawnIslands,denEgg,goDeeper,spawnDenMons,get DEN(){return DEN;},get dayN(){return dayN;},startArena,endArena,nextWave,openArenaMenu,get AR(){return AR;},get allies(){return allies;},rebuildWeapon,get avm(){return P&&P.avm;},updAmbient,toggleEmote,standUp,doJump,toggleDive,upDive,get dive(){return P&&P.dive;},get o2(){return P&&P.o2;},get UW(){return UW;},bizAct,openBiz,get BIZS(){return BIZS;},get IVM(){return IVM;},startInterview,custAct,updBiz,evolvePet,rebuildPet,petRide,petAct,openPetPanel,get petMount(){return petMount;},openGuild,guildAct,addGp,get ATLAS(){return ATLAS;},get GRANKS(){return GRANKS;},spawnBoss,upBoss,get WB(){return WB_DEFS;},get MATS(){return MATS;}});
+window.__DBG=()=>({get P(){return P;},mons,npcs,get Q(){return Q;},useSkill,playerAttack,openDlg,dlgAct,saveGame,startFromSave,loadSave,spawnMon,dropItem,invAdd,toggleInv,animChar,setAnim,gainXp,hurtPlayer,rollDrop,updQuest,startFish,hookFish,get fish(){return fish;},toggleMount,get horse(){return horse;},treasure,hatchPet,get petS(){return petS;},enterDungeon,exitDungeon,get DUN(){return DUN;},dungeonLoot,caveUse,sailTo,get sail(){return sail;},get SHIPD(){return SHIP_DESTS;},get ship(){return ship;},openShipMenu,houseAct,get HOUSES(){return HOUSES3D;},bossCraft,get BREC(){return BREC;},get HUP(){return HUP;},invAction,damageMon,get pchest(){return pchest;},spawnIslands,denEgg,goDeeper,spawnDenMons,get DEN(){return DEN;},get dayN(){return dayN;},startArena,endArena,nextWave,openArenaMenu,get AR(){return AR;},get allies(){return allies;},rebuildWeapon,get avm(){return P&&P.avm;},updAmbient,toggleEmote,standUp,doJump,toggleDive,upDive,get dive(){return P&&P.dive;},get o2(){return P&&P.o2;},get UW(){return UW;},bizAct,openBiz,get BIZS(){return BIZS;},get IVM(){return IVM;},startInterview,custAct,updBiz,evolvePet,rebuildPet,petRide,petAct,openPetPanel,get petMount(){return petMount;},openGuild,guildAct,addGp,get ATLAS(){return ATLAS;},get GRANKS(){return GRANKS;},spawnBoss,upBoss,get WB(){return WB_DEFS;},get MATS(){return MATS;},curSkill,applySub,upCost,get SUBS(){return SUBS;},setSelC:(c)=>{selC=c;}});
 window.__booted=true;
 </script>
 </body>
