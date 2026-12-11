@@ -718,7 +718,7 @@ function mkWolf(){
 }
 function spawnMon(kind,x,z,boost){
  const d=MOB[kind];
- const root=d.mk?d.mk():mkSlime();
+ const root=kind==='slime'?mkSlime():kind==='goblin'?mkGoblin():mkWolf();
  root.position.set(x,terrainH(x,z),z);
  scene.add(root);
  const m={kind,root,hp:Math.round(d.hp*(boost||1)*(1+P.lvl*.06)),maxHp:Math.round(d.hp*(boost||1)*(1+P.lvl*.06)),
@@ -1845,6 +1845,7 @@ if(_sv&&_sv.name){
  b.onclick=()=>startFromSave(_sv);
 }
 window.addEventListener('beforeunload',()=>{if(started)saveGame();});
+window.__DBG=()=>({get P(){return P;},mons,npcs,get Q(){return Q;},useSkill,playerAttack,openDlg,dlgAct,saveGame,startFromSave,loadSave,spawnMon,dropItem,invAdd,toggleInv,animChar,setAnim,gainXp,hurtPlayer,rollDrop,updQuest});
 window.__booted=true;
 </script>
 </body>
