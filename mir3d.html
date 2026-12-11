@@ -995,7 +995,7 @@ function makePlayer(opts){
   hp:Math.round(cls.hp*rc.hp),maxHp:Math.round(cls.hp*rc.hp),dmg:Math.round(cls.dmg*rc.dmg),spd:+(cls.spd*rc.spd).toFixed(2),lvl:1,xp:0,gold:0,
   yaw:0,baseYaw:0,moveAmt:0,baseY:0,ph:0,atkcd:0,skcd:0,inv:0,dead:false,
   anim:{k:'idle',t:0},orbCol:cls.orb||'#8ad4ff',
-  bag:[],equip:{w:null,a:null},rage:0,guard:0,frz:0,wmesh:null,hsup:{},dmgb:0,slN:0,trN:0,bkills:0,pet:null,biz:null,hcust:null,gld:null};
+  bag:[],equip:{w:null,a:null},rage:0,guard:0,frz:0,wmesh:null,hsup:{},dmgb:0,slN:0,trN:0,bkills:0,pet:null,biz:null,hcust:null,gld:null,fact:null,frep:0,wife:null,aucItem:null,aucDay:-1};
  P.baseY=root.position.y;
  rebuildWeapon();
 }
@@ -1244,6 +1244,7 @@ function updCoins(dt){
 /* ============================== БОЙ ============================== */
 function damageMon(m,dmg,dir){
  if(m.dead)return;
+ if(P.fact==='fang')dmg=Math.round(dmg*1.08);
  const crit=Math.random()<.1;
  if(crit)dmg=Math.round(dmg*2);
  m.hp-=dmg;
@@ -1261,7 +1262,8 @@ function killMon(m){
  setAnim(m,'die',.55);
  sfx.kill();
  if(P.gld&&!m.arena)addGp(m.boss?25:1);
- const lx=1+(P.lux||0)+(P.hsup&&P.hsup.troph?.05:0)+(P.gld?(P.gld.rk||0)*.02:0);
+ const lx=1+(P.lux||0)+(P.hsup&&P.hsup.troph?.05:0)+(P.gld?(P.gld.rk||0)*.02:0)+(P.fact==='trade'?.1:0);
+ if(P.fact)P.frep+=m.boss?5:1;
  if(!m.arena)dropCoins(m.root.position,[Math.round(m.gold[0]*lx),Math.round(m.gold[1]*lx)]);
  gainXp(m.xp);
  if(petS.root&&!m.arena){
@@ -1275,6 +1277,7 @@ function killMon(m){
  if(m.boss)onBossKill(m);else rollDrop(m);
 }
 function gainXp(x){
+ if(P.fact==='moon')x=Math.round(x*1.1);
  P.xp+=x;
  const need=xpNeed();
  if(P.xp>=need){
@@ -1555,8 +1558,11 @@ function updQuest(){
 const DAY_LEN=240;
 let dayT=.32,dayN=0;
 const cDay=new THREE.Color(0x87c8ff),cNight=new THREE.Color(0x0b1230),cDawn=new THREE.Color(0xff9a6a),skyC=new THREE.Color();
+function onNewDay(){
+ if(P.wife){P.gold+=40;toast('💍 '+P.wife.name+' принесла приданое: +40🪙');updHud();}
+}
 function updSky(dt){
- const oldD=dayT;dayT=(dayT+dt/DAY_LEN)%1;if(dayT<oldD)dayN++;
+ const oldD=dayT;dayT=(dayT+dt/DAY_LEN)%1;if(dayT<oldD){dayN++;onNewDay();}
  const ang=dayT*Math.PI*2;
  const sy=Math.sin(ang);
  const f=clamp((sy+.12)/.4,0,1);
@@ -2152,6 +2158,22 @@ const NPC_DEFS=[
 ];
 const npcs=[];
 let dlgNpc=null,nearNpcG=null;
+let wifeN=null;
+function homeHouse(){
+ if(P.home&&P.home.g)return P.home;
+ if(typeof P.home==='number'&&HOUSES3D[P.home])return HOUSES3D[P.home];
+ return HOUSES3D.find(h2=>h2.owned&&h2.home)||HOUSES3D.find(h2=>h2.owned)||HOUSES3D[0];
+}
+function spawnWife(){
+ if(wifeN||!P.wife)return;
+ const w=P.wife;
+ const root=buildHumanoid({gender:'f',race:'human',skin:w.skin,hair:w.hair,shirt:w.shirt,pants:'#e8e8f0'});
+ const h=homeHouse();
+ root.position.set(h.g.position.x+1.6,0,h.g.position.z+1.6);
+ scene.add(root);
+ wifeN={d:{name:w.name,race:'human',role:'wife',g:'f'},root,yaw:rnd(0,6.28),baseYaw:0,moveAmt:0,ph:rnd(0,6),baseY:0,anim:{k:'idle',t:0},wt:2,wx:root.position.x,wz:root.position.z,fr:5,hx:root.position.x,hz:root.position.z};
+ npcs.push(wifeN);
+}
 function spawnNpcs(){
  for(const d of NPC_DEFS){
   const root=buildHumanoid({gender:d.g,race:d.race,skin:d.skin,hair:d.hair,shirt:d.shirt,pants:d.g==='f'?'#5a4a6a':'#4a3a2a'});
@@ -2225,7 +2247,7 @@ function upCost(slot){
 function openDlg(n){
  dlgNpc=n;
  const d=n.d,R=RACES[d.race];
- const ROLE={trader:'Торговец',smith:'Кузнец',quest:'Староста',vill:'Житель',alch:'Алхимик',trader3:'Торговец'};
+ const ROLE={trader:'Торговец',trader2:'Торговец',trader3:'Торговец',smith:'Кузнец',quest:'Староста',vill:'Житель',alch:'Алхимик',wife:'Супруга'};
  let body='<div class="dhead"><span class="dico">'+R.ico+'</span><div><b>'+d.name+'</b><br><i>'+R.n+' · '+ROLE[d.role]+' · ❤'+n.fr+'/5</i></div></div>';
  body+='<div class="dtext">'+npcLine(n)+'</div>';
  const btn=(a,t)=>'<button data-a="'+a+'">'+t+'</button>';
@@ -2237,6 +2259,7 @@ function openDlg(n){
   const ep=d.role==='trader3'?350:400;
   btns+=btn('buy_egg','🥚 Яйцо питомца — '+ep+'🪙'+((n.eggDay===dayN&&n.eggStock===false)?' (нет сегодня)':''));
   btns+=btn('sellm','💰 Продать все материалы');
+  btns+=btn('auc','🏛 Аукцион — лот дня');
  }
  if(d.role==='smith'){
   const cw=upCost('w'),ca=upCost('a');
@@ -2252,6 +2275,9 @@ function openDlg(n){
   btns+=btn('ow','📜 Оружие НА ЗАКАЗ (4⛏️+2🦷+120🪙 — выбери тип)');
   btns+=btn('oa','📜 Броня НА ЗАКАЗ (4⛏️+2🟤+120🪙)');
   btns+=btn('bforge','🐉 ТРОФЕИ БОССОВ (древнее оружие)');
+  btns+=btn('legend_w','★ ЛЕГЕНДАРНОЕ ОРУЖИЕ (8⛏️+3🦷+500🪙)');
+  btns+=btn('legend_a','★ ЛЕГЕНДАРНАЯ БРОНЯ (8⛏️+3🟤+500🪙)');
+  btns+=btn('fmin','🔥 РУЧНАЯ КОВКА (4⛏️+2🦷 — качество от руки)');
  }
  if(d.role==='alch'){
   btns+=btn('brew_hp','🧪 Зелье лечения (2🌿 травы)');
@@ -2261,9 +2287,15 @@ function openDlg(n){
   btns+=btn('sellm','💰 Продать все материалы');
  }
  if(d.role==='quest'){
+  const FN={moon:['🌙 Луна','+10% опыт'],fang:['🗡 Клык','+8% урон'],trade:['💰 Торговый дом','+10% золото']};
+  if(!P.fact)for(const k in FN)btns+=btn('fac_'+k,'🏳 Вступить: '+FN[k][0]+' — '+FN[k][1]);
+  else btns+='<div class="qinfo">🏳 Фракция '+FN[P.fact][0]+' · репутация '+P.frep+'</div>';
+ }
+ if(d.role==='quest'){
   if(!Q.npc)btns+=btn('qtake','📜 Взять задание');
   else btns+='<div class="qinfo">📜 '+Q.t+' — '+Q.got+'/'+Q.need+'</div>';
  }
+ if(d.role==='vill'&&!P.wife)btns+=btn('propose','💍 Сделать предложение — 1500🪙 (нужен дом)');
  btns+=btn('gift','🎁 Подарить 10🪙 (симпатия ❤'+n.fr+'/5)');
  btns+=btn('bye','До встречи');
  $('dlgBody').innerHTML=body;
@@ -2280,6 +2312,40 @@ function dlgAct(n,a){
   toast('❤ '+n.d.name+': симпатия '+n.fr+'/5');
   if(n.fr===3){if(invAdd({k:'p',id:'hp_l'}))toast('🎁 Подарок: Большое зелье');}
   if(n.fr===5){const w={k:'w',w:CLS[P.cls].weapon,tier:2,m:1};if(invAdd(w))toast('🎁 Подарок: '+itemName(w));}
+  updHud();openDlg(n);return;
+ }
+ if(a&&a.indexOf('fac_')===0){
+  const k=a.slice(4);
+  if(P.fact)toast('Ты уже во фракции');
+  else{P.fact=k;P.frep=0;toast('🏳 Ты вступил во фракцию! Убивай монстров — репутация растёт');}
+  openDlg(n);return;
+ }
+ if(a==='auc'){
+  if(P.aucDay===dayN&&P.aucItem){
+   $('dlgBody').innerHTML='<div class="dhead"><span class="dico">🏛</span><div><b>Аукцион</b></div></div><div class="dtext">Лот дня: <b>'+itemName(P.aucItem)+'</b><br>Цена: '+aucPrice()+'🪙 (вместо '+itemVal(P.aucItem)+'🪙)</div>';
+   $('dlgBtns').innerHTML='<button data-a="aucbuy">Купить лот</button><button data-a="bye">Выйти</button>';
+   $('dlgBtns').querySelectorAll('button').forEach(b=>b.onclick=()=>dlgAct(n,b.dataset.a));
+   return;
+  }
+  const roll=Math.random()<.5?{k:'w',w:pick(WLIST),tier:2+Math.floor(Math.random()*3),m:1+Math.floor(Math.random()*3)}:{k:'a',tier:2+Math.floor(Math.random()*3),m:1+Math.floor(Math.random()*3)};
+  P.aucItem=roll;P.aucDay=dayN;
+  toast('🏛 Новый лот на аукционе!');
+  dlgAct(n,'auc');return;
+ }
+ if(a==='aucbuy'){
+  const pr=aucPrice();
+  if(P.gold<pr)toast('Мало золота');
+  else if(invAdd(P.aucItem)){P.gold-=pr;toast('Куплено: '+itemName(P.aucItem));P.aucItem=null;}
+  updHud();openDlg(n);return;
+ }
+ if(a==='propose'){
+  if(P.wife){toast('Ты уже женат на '+P.wife.name);return;}
+  if(!P.home){toast('Сначала нужен свой дом!');return;}
+  if(P.gold<1500){toast('Свадьба и кольца стоят 1500🪙');return;}
+  P.gold-=1500;
+  P.wife={name:n.d.name,skin:n.d.skin,hair:n.d.hair,shirt:'#f0f0f8'};
+  spawnWife();
+  toast('💍 Свадьба! '+n.d.name+' ждёт тебя дома. Каждый день +40🪙 приданого');
   updHud();openDlg(n);return;
  }
  if(a==='buy_s'){
@@ -2366,6 +2432,24 @@ function dlgAct(n,a){
   else{P.gold-=price;n.eggStock=false;if(invAdd({k:'pet',id:'egg'}))toast('🥚 Куплено яйцо! Вылупись из инвентаря');}
  }else if(a==='bforge'){
   openBossForge();return;
+ }else if(a==='legend_w'){
+  if(countMat('ore')<8||countMat('fang')<3||P.gold<500)toast('Нужно: 8⛏️ + 3🦷 + 500🪙');
+  else{
+   takeMat('ore',8);takeMat('fang',3);P.gold-=500;
+   const w={k:'w',w:pick(WLIST),tier:5,m:3,u:pick(['fire','ice','vamp','swift','titan','thorns'])};
+   if(invAdd(w)){toast('★ Легендарное оружие: '+itemName(w));sfx.lvl();}
+   updHud();
+  }
+ }else if(a==='legend_a'){
+  if(countMat('ore')<8||countMat('pelt')<3||P.gold<500)toast('Нужно: 8⛏️ + 3🟤 + 500🪙');
+  else{
+   takeMat('ore',8);takeMat('pelt',3);P.gold-=500;
+   const a3={k:'a',tier:5,m:3,u:pick(['vamp','titan','thorns','swift','fire','ice'])};
+   if(invAdd(a3)){toast('★ Легендарная броня: '+itemName(a3));sfx.lvl();}
+   updHud();
+  }
+ }else if(a==='fmin'){
+  openForgeMin();return;
  }else if(a==='ow'||a==='oa'){
   orderMode=a==='ow'?'w':'a';
   openOrder();
@@ -2400,7 +2484,7 @@ function saveGame(){
   localStorage.setItem('mir3d1',JSON.stringify({
    name:P.name,gender:P.gender,cls:P.cls,race:P.race||'human',hair:P.hair,skin:P.skin,
    lvl:P.lvl,xp:P.xp,gold:P.gold,hp:P.hp,maxHp:P.maxHp,dmg:P.dmg,
-   bag:P.bag,equip:P.equip,pos:[P.root.position.x,P.root.position.z],q:Q,dayT,tr:treasure.opened?1:0,hs:HOUSES3D.map(h=>h.owned?1:0),ap:apprCount,hm:P.home||null,lu:P.lux||0,tr2:pchest.opened?1:0,pet:P.pet||null,hsup:P.hsup||{},dmgb:P.dmgb||0,slN:P.slN||0,trN:P.trN||0,bk:P.bkills||0,ab:P.abest||0,uwl:UW.chests.map(c=>c.open?1:0),bz:P.biz||null,hc:P.hcust||null,gd:P.gld||null
+   bag:P.bag,equip:P.equip,pos:[P.root.position.x,P.root.position.z],q:Q,dayT,tr:treasure.opened?1:0,hs:HOUSES3D.map(h=>h.owned?1:0),ap:apprCount,hm:P.home||null,lu:P.lux||0,tr2:pchest.opened?1:0,pet:P.pet||null,hsup:P.hsup||{},dmgb:P.dmgb||0,slN:P.slN||0,trN:P.trN||0,bk:P.bkills||0,ab:P.abest||0,uwl:UW.chests.map(c=>c.open?1:0),bz:P.biz||null,hc:P.hcust||null,gd:P.gld||null,wf:P.wife||null,fact:P.fact||null,frep:P.frep||0,ad:P.aucDay,ai:P.aucItem||null,ro:RIFTS.map(r=>r.day)
   }));
  }catch(e){}
 }
@@ -2435,6 +2519,12 @@ function startFromSave(sv){
    (PB().staff[b.id]||[]).forEach(st=>spawnBizWorker(b,st));
   }
  }
+ if(sv.wf){P.wife=sv.wf;spawnWife();}
+ if(sv.fact)P.fact=sv.fact;
+ P.frep=sv.frep||0;
+ P.aucDay=sv.ad!==undefined?sv.ad:-1;
+ P.aucItem=sv.ai||null;
+ if(sv.ro)sv.ro.forEach((v,i)=>{if(RIFTS[i])RIFTS[i].day=v;});
  spawnNpcs();
  spawnBosses();
  spawnHorse();
@@ -2476,6 +2566,22 @@ for(const h of HOUSES3D){
  sign.position.set(sx2,terrainH(sx2,sz2),sz2);
  scene.add(sign);
 }
+const RIFTS=[];
+const RIFT_SPOTS=[[70,-70],[-110,30],[130,60],[-60,150],[190,-40]];
+for(const[rx,rz]of RIFT_SPOTS){
+ if(terrainH(rx,rz)<-.2)continue;
+ const g=new THREE.Group();
+ const box=new THREE.Mesh(new THREE.BoxGeometry(.9,.55,.6),mat('#3a2a5a'));
+ box.position.y=.28;box.castShadow=true;g.add(box);
+ const lid=new THREE.Mesh(new THREE.BoxGeometry(.9,.18,.6),mat('#5a3a8a'));
+ lid.position.y=.62;g.add(lid);
+ const gem=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),glowing('#b06aff'));
+ gem.position.y=.85;g.add(gem);
+ const li=new THREE.PointLight(0xb06aff,1,8,2);li.position.y=1;g.add(li);
+ g.position.set(rx,terrainH(rx,rz),rz);
+ scene.add(g);
+ RIFTS.push({x:rx,z:rz,g,day:-1});
+}
 function checkHouse(){
  nearHouse=null;let best=3.4;
  for(const h of HOUSES3D){
@@ -2492,6 +2598,11 @@ function checkHouse(){
  }
  const td=Math.hypot(P.root.position.x-treasure.x,P.root.position.z-treasure.z);
  if(td<2.8&&!nearHouse)nearHouse={name:'Старый сундук',owned:true,treasure:true};
+ if(!nearHouse)for(const rf of RIFTS){
+  if(rf.day===dayN)continue;
+  const rd2=Math.hypot(P.root.position.x-rf.x,P.root.position.z-rf.z);
+  if(rd2<2.8){nearHouse={name:'💜 Сундук Разлома',owned:true,rift:rf};break;}
+ }
  const pd=Math.hypot(P.root.position.x-pchest.x,P.root.position.z-pchest.z);
  if(pd<2.8&&!nearHouse)nearHouse={name:'Пиратский сундук',owned:true,pchest:true};
  const b=$('bHouse');
@@ -2544,7 +2655,59 @@ function openHouse(h){
  $('dlgBtns').querySelectorAll('button').forEach(b=>b.onclick=()=>houseAct(h,b.dataset.a));
  $('dlg').style.display='flex';
 }
+const aucPrice=()=>P.aucItem?Math.max(10,Math.round(itemVal(P.aucItem)*.4)):0;
+let forgeInt=null;
+function openForgeMin(){
+ if(countMat('ore')<4||countMat('fang')<2){toast('Нужно: 4⛏️ руды + 2🦷 клыка');return;}
+ $('dlgBody').innerHTML='<div class="dhead"><span class="dico">🔥</span><div><b>Ручная ковка</b></div></div><div class="dtext">Бей молотом, когда маркер в центре полосы — тем лучше сталь!</div><div style="position:relative;height:26px;background:#3a2a1a;border-radius:6px;margin:8px 0"><div id="forgeMk" style="position:absolute;top:0;left:0;width:8px;height:26px;background:#ffd76a;border-radius:2px"></div><div style="position:absolute;left:46%;width:8%;top:0;height:100%;background:rgba(255,215,106,.25);border-radius:4px"></div></div>';
+ $('dlgBtns').innerHTML='<button data-a="fstrike">🔨 Удар!</button><button data-a="bye">Выйти</button>';
+ $('dlgBtns').querySelectorAll('button').forEach(b=>b.onclick=()=>forgeAct(b.dataset.a));
+ $('dlg').style.display='flex';
+ let t=0;
+ if(forgeInt)clearInterval(forgeInt);
+ forgeInt=setInterval(()=>{
+  t+=.05;
+  const mk=$('forgeMk');
+  if(mk)mk.style.left=(50+Math.sin(t*3)*46)+'%';
+ },50);
+}
+function forgeAct(a){
+ if(a==='bye'){if(forgeInt){clearInterval(forgeInt);forgeInt=null;}$('dlg').style.display='none';dlgNpc=null;return;}
+ if(a==='fstrike'){
+  const mk=$('forgeMk');
+  const pos=mk?parseFloat(mk.style.left||'0'):50;
+  const score=Math.max(0,1-Math.abs(pos-50)/46);
+  if(forgeInt){clearInterval(forgeInt);forgeInt=null;}
+  takeMat('ore',4);takeMat('fang',2);
+  const tier=Math.min(4,2+Math.round(score*2));
+  const w={k:'w',w:pick(WLIST),tier:tier,m:score>.85?3:score>.6?2:score>.35?1:0};
+  if(invAdd(w))toast('🔨 Ковка ('+Math.round(score*100)+'%): '+itemName(w));
+  sfx.lvl();
+  if(dlgNpc)openDlg(dlgNpc);
+ }
+}
 function houseAct(h,a){
+ if(h.rift){
+  const rf=h.rift;
+  if(rf.day===dayN){toast('Сундук пуст до завтра');return;}
+  rf.day=dayN;
+  const gold2=150+P.lvl*25;
+  P.gold+=gold2;
+  let got='+'+gold2+'🪙';
+  for(let i=0;i<2;i++){
+   const mt=pick(['fang','goo','pelt','ore','herb']);
+   if(invAdd({k:'m',id:mt}))got+=', '+mt;
+  }
+  if(Math.random()<.35){
+   const it={k:'w',w:pick(WLIST),tier:3,m:3};
+   if(invAdd(it))got+=' 🎁'+itemName(it);
+  }
+  $('dlg').style.display='none';dlgNpc=null;
+  toast('💜 Сундук Разлома: '+got);
+  spawnP(rf.g.position.clone().setY(rf.g.position.y+1),'#b06aff',24,2,2.4,3,1);
+  updHud();sfx.coin();
+  return;
+ }
  if(h.pchest){pchestAct(a);return;}
  if(h.treasure){treasureAct(a);return;}
  if(a==='hb'){$('dlg').style.display='none';return;}
@@ -4719,6 +4882,63 @@ function checkArena(){
 }
 /* ============================== ЦИКЛ ============================== */
 let last=performance.now(),started=false;
+const CARDIR=[46,52];
+const CAR={active:false,t:60,g:null,bandits:0};
+function updCaravan(dt){
+ if(!CAR.active){
+  CAR.t-=dt;
+  if(CAR.t<=0&&P.lvl>=3){
+   const g=new THREE.Group();
+   const cart=new THREE.Mesh(new THREE.BoxGeometry(1.3,.8,1.9),mat('#7a5a3a'));
+   cart.position.y=.9;cart.castShadow=true;g.add(cart);
+   for(const sx of[-.65,.65]){
+    const wh=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,.12,10),mat('#4a3524'));
+    wh.rotation.z=Math.PI/2;wh.position.set(sx,.4,.4);g.add(wh);
+    const wh2=wh.clone();wh2.position.z=-.6;g.add(wh2);
+   }
+   const crate=new THREE.Mesh(new THREE.BoxGeometry(.6,.5,.6),mat('#8a6a3a'));
+   crate.position.set(.2,1.5,.2);g.add(crate);
+   const lamp=new THREE.Mesh(new THREE.SphereGeometry(.1,6,6),glowing('#ffca6a'));
+   lamp.position.set(-.4,1.5,-.5);g.add(lamp);
+   let px2=P.root.position.x+30,pz2=P.root.position.z-30;
+   if(terrainH(px2,pz2)<-.2){px2=20;pz2=-30;}
+   g.position.set(px2,terrainH(px2,pz2),pz2);
+   scene.add(g);CAR.g=g;CAR.active=true;CAR.bandits=3;
+   for(let i=0;i<3;i++){
+    const bm=spawnMon(pick(['goblin','skel']),px2+rnd(-4,4),pz2+rnd(-4,4),1.3+P.lvl*.02);
+    bm.car=true;
+   }
+   toast('🛒 Караван в пути! Рядом разбойники — защити его!');
+  }
+  return;
+ }
+ const g=CAR.g;
+ if(!g){CAR.active=false;return;}
+ const dx2=CARDIR[0]-g.position.x,dz2=CARDIR[1]-g.position.z;
+ const dd2=Math.hypot(dx2,dz2);
+ if(dd2>2){
+  g.position.x+=dx2/dd2*2.4*dt;
+  g.position.z+=dz2/dd2*2.4*dt;
+  g.position.y=terrainH(g.position.x,g.position.z);
+  g.rotation.y=Math.atan2(dx2,dz2);
+ }
+ CAR.bandits=0;
+ for(const m2 of mons)if(m2.car&&!m2.dead)CAR.bandits++;
+ if(CAR.bandits===0){
+  const rw=280+P.lvl*15;
+  P.gold+=rw;
+  if(invAdd({k:'p',id:'hp_l'}))toast('🛒 Караван спасён! +'+rw+'🪙 и Большое зелье');
+  else toast('🛒 Караван спасён! +'+rw+'🪙');
+  CAR.active=false;CAR.t=rnd(150,240);
+  scene.remove(g);CAR.g=null;
+  updHud();
+ }else if(dd2<=2){
+  CAR.active=false;CAR.t=rnd(150,240);
+  toast('🛒 Караван уехал... разбойники остались');
+  scene.remove(g);CAR.g=null;
+  for(const m2 of mons)if(m2.car)m2.car=false;
+ }
+}
 function loop(){
  requestAnimationFrame(loop);
  const now=performance.now();
@@ -4754,6 +4974,7 @@ function loop(){
  updAppr(dt);
  updBiz(dt);
  updShips3d(dt);
+ updCaravan(dt);
  let bb=null;
  for(const b of bosses){if(!b.dead&&b.root.position.distanceTo(P.root.position)<30){bb=b;break;}}
  if(bb){$('bossbar').style.display='block';$('bossname').textContent='👹 '+bb.boss.n;$('bossbar').querySelector('i').style.width=(bb.hp/bb.maxHp*100)+'%';}
