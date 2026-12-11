@@ -46,9 +46,10 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0b1230;font-family:
 #hname{font-size:14px;font-weight:700;margin-bottom:5px}
 .bar{height:14px;border-radius:7px;background:rgba(0,0,0,.5);overflow:hidden;position:relative;margin-bottom:4px}
 .bar i{display:block;height:100%;border-radius:7px;transition:width .2s}
-#hpbar i{background:linear-gradient(90deg,#ff5a6a,#ff8a7a)}
+#hpbar i{background:linear-gradient(90deg,#e83a4a,#ff7a8a,#ffb0a0);transition:width .25s ease,background .3s}
+.bar i{transition:width .25s ease}
 #hpbar span,#xpbar span{position:absolute;inset:0;font-size:10px;text-align:center;line-height:14px;color:#fff;text-shadow:0 1px 2px #000}
-#xpbar{height:8px}#xpbar i{background:linear-gradient(90deg,#ffd76a,#ffb84a)}
+#xpbar{height:8px}#xpbar i{background:linear-gradient(90deg,#ffe89a,#ffb84a,#ff9a4a);transition:width .25s ease}
 #hstats{font-size:12px;color:#c8d0f0;margin-top:4px}
 #mmapwrap{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;background:rgba(10,14,34,.62);
  border:1px solid rgba(140,160,255,.2);border-radius:14px;padding:8px;text-align:center}
@@ -125,6 +126,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0b1230;font-family:
 #bDive{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(120px + env(safe-area-inset-bottom));padding:10px 18px;border:none;border-radius:20px;background:rgba(20,60,120,.85);color:#fff;font-size:16px;font-weight:700;cursor:pointer;display:none}
 #bPet{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom));padding:10px 18px;border:none;border-radius:20px;background:rgba(80,40,20,.85);color:#fff;font-size:16px;font-weight:700;cursor:pointer;display:none}
 #waterOv{position:absolute;inset:0;background:rgba(20,70,150,.32);display:none;pointer-events:none;z-index:5}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(8,10,28,.42) 100%);z-index:4}
 #o2wrap{position:absolute;top:calc(64px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:150px;height:9px;background:rgba(0,0,0,.5);border-radius:5px;display:none;z-index:6}
 #o2bar{display:block;height:100%;background:linear-gradient(90deg,#2a8ad4,#5ac9ff);border-radius:5px;width:100%}
 #fishui{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(300px + env(safe-area-inset-bottom));text-align:center;display:none}
@@ -237,6 +239,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0b1230;font-family:
  <button id="bFs">🖥</button>
  <div id="o2wrap"><i id="o2bar"></i></div>
  <div id="waterOv"></div>
+<div id="vig"></div>
  <div id="fishui"><div class="fbar"><i></i><b id="fmark" style="left:0%"></b></div><button id="bHook">🎣 Подсечь!</button></div>
 </div>
 
@@ -258,7 +261,7 @@ window.__booted=false;
 setTimeout(function(){if(!window.__booted){var e=document.getElementById('err');e.style.display='flex';}},9000);
 </script>
 <script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
 </script>
 <script type="module">
 import * as THREE from 'three';
@@ -313,6 +316,23 @@ scene.fog=new THREE.Fog(0x87c8ff,55,175);
 const camera=new THREE.PerspectiveCamera(55,1,.1,420);
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
+let composer=null,bloomPass=null;
+try{
+ const [{EffectComposer},{RenderPass},{UnrealBloomPass},{OutputPass}]=await Promise.all([
+  import('three/addons/postprocessing/EffectComposer.js'),
+  import('three/addons/postprocessing/RenderPass.js'),
+  import('three/addons/postprocessing/UnrealBloomPass.js'),
+  import('three/addons/postprocessing/OutputPass.js')
+ ]);
+ composer=new EffectComposer(renderer);
+ composer.addPass(new RenderPass(scene,camera));
+ bloomPass=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.45,.8,.88);
+ composer.addPass(bloomPass);
+ composer.addPass(new OutputPass());
+ composer.setSize(innerWidth,innerHeight);
+}catch(e){composer=null;}
+addEventListener('resize',()=>{if(composer)composer.setSize(innerWidth,innerHeight);});
+function renderFrame(){if(composer)composer.render();else renderer.render(scene,camera);}
 
 const hemi=new THREE.HemisphereLight(0xbfe3ff,0x5a7a4a,.9);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff2d8,1.15);
@@ -454,7 +474,7 @@ const rockBump=makeCanvasTex((c,w,h)=>{
  ground.receiveShadow=true;
  scene.add(ground);
  const water=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600),
-  new THREE.MeshStandardMaterial({color:0x49b0e8,map:waterTex,transparent:true,opacity:.85,roughness:.08,metalness:.25}));
+  new THREE.MeshStandardMaterial({color:0x3ea2e0,map:waterTex,transparent:true,opacity:.74,roughness:.04,metalness:.55}));
  water.rotation.x=-Math.PI/2;water.position.y=WATER_Y;
  scene.add(water);
  const skyTex=makeCanvasTex((c,w,h)=>{
@@ -1010,6 +1030,7 @@ const PRACES={
  dragon:{n:'Драконид',hp:1.2,dmg:1.05,spd:.95}
 };
 const RACE_EYE={human:'#3a7ac9',elf:'#4ac98a',beast:'#d4a24a',dragon:'#ffb43a'};
+const CAPE_COL=c=>(c==='mage'||c==='pyro'||c==='cryo'||c==='necro')?'#5a3a9a':(c==='paladin'||c==='captain')?'#2a4a8a':(c==='csmith'||c==='cminer')?'#6a5a4a':'#a02a3a';
 function makePlayer(opts){
  const cls=CLS[opts.cls];
  const rc=PRACES[opts.race||'human'];
@@ -1024,6 +1045,12 @@ function makePlayer(opts){
   anim:{k:'idle',t:0},orbCol:cls.orb||'#8ad4ff',
   bag:[],equip:{w:null,a:null},rage:0,guard:0,frz:0,wmesh:null,hsup:{},dmgb:0,slN:0,trN:0,bkills:0,pet:null,biz:null,hcust:null,gld:null,fact:null,frep:0,wife:null,aucItem:null,aucDay:-1};
  P.pk=Object.assign({},cls.pk||{});
+ const capeG=new THREE.Group();
+ const cape=new THREE.Mesh(new THREE.BoxGeometry(.52,.78,.05),mat(CAPE_COL(opts.cls),.85));
+ cape.position.y=-.4;cape.castShadow=true;capeG.add(cape);
+ const ctp=root.userData.parts&&root.userData.parts.torso;
+ if(ctp){capeG.position.set(0,.3,-.17);ctp.add(capeG);}
+ P.cape=capeG;
  P.baseY=root.position.y;
  rebuildWeapon();
 }
@@ -1621,6 +1648,7 @@ function updSky(dt){
  sun.target.position.copy(P.root.position);
  const night=f<.35;
  isNight=night;skyF=f;
+ if(bloomPass)bloomPass.strength=night?.72:.45;
  const sdx=Math.cos(ang),sdy=Math.max(sy,.06),sdz=.42;
  const sl=Math.hypot(sdx,sdy,sdz);
  sunDisc.position.set(P.root.position.x+sdx/sl*160,sdy/sl*160,P.root.position.z+sdz/sl*160);
@@ -5513,11 +5541,13 @@ function loop(){
  const now=performance.now();
  let dt=Math.min((now-last)/1000,.05);
  last=now;
- if(!started){renderer.render(scene,camera);return;}
+ if(!started){renderFrame();return;}
  updPlayer(dt);
  for(let i=mons.length-1;i>=0;i--)upMon(mons[i],dt);
  for(const m of mons)animWrap(m,dt);
  animChar(P,dt);
+ if(P.cape)P.cape.rotation.x=.14+(P.moveAmt||0)*.55+Math.sin(now*.004)*.05;
+ if(P.moveAmt>.6&&Math.random()<.12)spawnP(P.root.position.clone().setY(P.root.position.y+.08),'#c8b898',1,.45,.7,1,.4);
  if(P.orb)P.orb.scale.multiplyScalar(1);
  updProjs(dt);
  updP(dt);
@@ -5567,9 +5597,12 @@ function loop(){
  camera.position.set(cx,cy,cz);
  camera.lookAt(t.x,t.y+1.5,t.z);
  /* вода слегка дышит */
- window.__water.position.y=WATER_Y+Math.sin(now*.0008)*.04;
- if(window.__water.material.map)window.__water.material.map.offset.x=(window.__water.material.map.offset.x||0)+dt*.02;
- renderer.render(scene,camera);
+ window.__water.position.y=WATER_Y+Math.sin(now*.0008)*.055;
+ if(window.__water.material.map){
+  window.__water.material.map.offset.x=(window.__water.material.map.offset.x||0)+dt*.022;
+  window.__water.material.map.offset.y=(window.__water.material.map.offset.y||0)+dt*.014;
+ }
+ renderFrame();
 }
 loop();
 
@@ -5667,7 +5700,7 @@ if(_sv&&_sv.name){
  b.onclick=()=>startFromSave(_sv);
 }
 window.addEventListener('beforeunload',()=>{if(started)saveGame();});
-window.__DBG=()=>({get P(){return P;},mons,npcs,get Q(){return Q;},useSkill,playerAttack,openDlg,dlgAct,saveGame,startFromSave,loadSave,spawnMon,dropItem,invAdd,toggleInv,animChar,setAnim,gainXp,hurtPlayer,rollDrop,updQuest,startFish,hookFish,get fish(){return fish;},toggleMount,get horse(){return horse;},treasure,hatchPet,get petS(){return petS;},enterDungeon,exitDungeon,get DUN(){return DUN;},dungeonLoot,caveUse,sailTo,get sail(){return sail;},get SHIPD(){return SHIP_DESTS;},get ship(){return ship;},openShipMenu,houseAct,get HOUSES(){return HOUSES3D;},bossCraft,get BREC(){return BREC;},get HUP(){return HUP;},invAction,damageMon,get pchest(){return pchest;},spawnIslands,denEgg,goDeeper,spawnDenMons,get DEN(){return DEN;},get dayN(){return dayN;},startArena,endArena,nextWave,openArenaMenu,get AR(){return AR;},get allies(){return allies;},rebuildWeapon,get avm(){return P&&P.avm;},updAmbient,toggleEmote,standUp,doJump,toggleDive,upDive,get dive(){return P&&P.dive;},get o2(){return P&&P.o2;},get UW(){return UW;},bizAct,openBiz,get BIZS(){return BIZS;},get IVM(){return IVM;},startInterview,custAct,updBiz,evolvePet,rebuildPet,petRide,petAct,openPetPanel,get petMount(){return petMount;},openGuild,guildAct,addGp,get ATLAS(){return ATLAS;},get GRANKS(){return GRANKS;},spawnBoss,upBoss,get WB(){return WB_DEFS;},get MATS(){return MATS;},curSkill,applySub,upCost,get SUBS(){return SUBS;},setSelC:(c)=>{selC=c;}});
+window.__DBG=()=>({get P(){return P;},mons,npcs,get Q(){return Q;},useSkill,playerAttack,openDlg,dlgAct,saveGame,startFromSave,loadSave,spawnMon,dropItem,invAdd,toggleInv,animChar,setAnim,gainXp,hurtPlayer,rollDrop,updQuest,startFish,hookFish,get fish(){return fish;},toggleMount,get horse(){return horse;},treasure,hatchPet,get petS(){return petS;},enterDungeon,exitDungeon,get DUN(){return DUN;},dungeonLoot,caveUse,sailTo,get sail(){return sail;},get SHIPD(){return SHIP_DESTS;},get ship(){return ship;},openShipMenu,houseAct,get HOUSES(){return HOUSES3D;},bossCraft,get BREC(){return BREC;},get HUP(){return HUP;},invAction,damageMon,get pchest(){return pchest;},spawnIslands,denEgg,goDeeper,spawnDenMons,get DEN(){return DEN;},get dayN(){return dayN;},startArena,endArena,nextWave,openArenaMenu,get AR(){return AR;},get allies(){return allies;},rebuildWeapon,get avm(){return P&&P.avm;},updAmbient,toggleEmote,standUp,doJump,toggleDive,upDive,get dive(){return P&&P.dive;},get o2(){return P&&P.o2;},get UW(){return UW;},bizAct,openBiz,get BIZS(){return BIZS;},get IVM(){return IVM;},startInterview,custAct,updBiz,evolvePet,rebuildPet,petRide,petAct,openPetPanel,get petMount(){return petMount;},openGuild,guildAct,addGp,get ATLAS(){return ATLAS;},get GRANKS(){return GRANKS;},spawnBoss,upBoss,get WB(){return WB_DEFS;},get MATS(){return MATS;},curSkill,applySub,upCost,get SUBS(){return SUBS;},setSelC:(c)=>{selC=c;},get bloom(){return !!composer;},get cape(){return P&&P.cape;}});
 window.__booted=true;
 </script>
 </body>
