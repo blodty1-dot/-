@@ -820,7 +820,7 @@ function makePlayer(opts){
   hp:cls.hp,maxHp:cls.hp,dmg:cls.dmg,spd:cls.spd,lvl:1,xp:0,gold:0,
   yaw:0,baseYaw:0,moveAmt:0,baseY:0,ph:0,atkcd:0,skcd:0,inv:0,dead:false,
   anim:{k:'idle',t:0},orbCol:cls.orb||'#8ad4ff',
-  bag:[],equip:{w:null,a:null},rage:0,guard:0,frz:0,wmesh:null,hsup:{},dmgb:0,slN:0,trN:0,bkills:0,pet:null};
+  bag:[],equip:{w:null,a:null},rage:0,guard:0,frz:0,wmesh:null,hsup:{},dmgb:0,slN:0,trN:0,bkills:0,pet:null,biz:null,hcust:null};
  P.baseY=root.position.y;
  rebuildWeapon();
 }
@@ -2168,7 +2168,7 @@ function saveGame(){
   localStorage.setItem('mir3d1',JSON.stringify({
    name:P.name,gender:P.gender,cls:P.cls,hair:P.hair,skin:P.skin,
    lvl:P.lvl,xp:P.xp,gold:P.gold,hp:P.hp,maxHp:P.maxHp,dmg:P.dmg,
-   bag:P.bag,equip:P.equip,pos:[P.root.position.x,P.root.position.z],q:Q,dayT,tr:treasure.opened?1:0,hs:HOUSES3D.map(h=>h.owned?1:0),ap:apprCount,hm:P.home||null,lu:P.lux||0,tr2:pchest.opened?1:0,pet:P.pet||null,hsup:P.hsup||{},dmgb:P.dmgb||0,slN:P.slN||0,trN:P.trN||0,bk:P.bkills||0,ab:P.abest||0,uwl:UW.chests.map(c=>c.open?1:0)
+   bag:P.bag,equip:P.equip,pos:[P.root.position.x,P.root.position.z],q:Q,dayT,tr:treasure.opened?1:0,hs:HOUSES3D.map(h=>h.owned?1:0),ap:apprCount,hm:P.home||null,lu:P.lux||0,tr2:pchest.opened?1:0,pet:P.pet||null,hsup:P.hsup||{},dmgb:P.dmgb||0,slN:P.slN||0,trN:P.trN||0,bk:P.bkills||0,ab:P.abest||0,uwl:UW.chests.map(c=>c.open?1:0),bz:P.biz||null,hc:P.hcust||null
   }));
  }catch(e){}
 }
@@ -2191,6 +2191,17 @@ function startFromSave(sv){
  P.home=sv.hm||null;P.lux=sv.lu||0;treasure.opened=!!sv.tr;
  P.hsup=sv.hsup||{};P.dmgb=sv.dmgb||0;P.slN=sv.slN||0;P.trN=sv.trN||0;P.bkills=sv.bk||0;pchest.opened=!!sv.tr2;P.abest=sv.ab||0;
  if(sv.uwl)sv.uwl.forEach((v,i)=>{if(v&&UW.chests[i]){UW.chests[i].open=true;UW.chests[i].g.children[1].rotation.x=.9;}});
+ if(sv.hc){P.hcust=sv.hc;for(const h of HOUSES3D)applyHouseCust(h);}
+ if(sv.bz){
+  P.biz=sv.bz;PB();
+  for(const b of BIZS){
+   if(PB().owned[b.id]){
+    b.owned=true;
+    for(const w2 of b.g.children)if(w2.material&&w2.material.emissive)w2.material.emissiveIntensity=.9;
+   }
+   (PB().staff[b.id]||[]).forEach(st=>spawnBizWorker(b,st));
+  }
+ }
  spawnNpcs();
  spawnBosses();
  spawnHorse();
@@ -2234,6 +2245,10 @@ function checkHouse(){
   const d=Math.hypot(P.root.position.x-h.g.position.x,P.root.position.z-h.g.position.z);
   if(d<best){best=d;nearHouse=h;}
  }
+ for(const b of BIZS){
+  const d=Math.hypot(P.root.position.x-b.g.position.x,P.root.position.z-b.g.position.z);
+  if(d<best){best=d;nearHouse={name:b.name,owned:b.owned,price:b.price,biz:b};}
+ }
  const td=Math.hypot(P.root.position.x-treasure.x,P.root.position.z-treasure.z);
  if(td<2.8&&!nearHouse)nearHouse={name:'Старый сундук',owned:true,treasure:true};
  const pd=Math.hypot(P.root.position.x-pchest.x,P.root.position.z-pchest.z);
@@ -2245,6 +2260,7 @@ function checkHouse(){
  }else b.style.display='none';
 }
 function openHouse(h){
+ if(h.biz){openBiz(h.biz);return;}
  if(h.pchest){
   const btn=(a,t)=>'<button data-a="'+a+'">'+t+'</button>';
   $('dlgBody').innerHTML='<div class="dhead"><span class="dico">🏴‍☠️</span><div><b>Пиратский сундук</b></div></div><div class="dtext">'+(pchest.opened?'Пусто. Пираты ничего не оставили.':'Заперт пиратский замок... но кто из вас двоих страшнее?')+'</div>';
@@ -2269,6 +2285,10 @@ function openHouse(h){
  if(!h.owned)btns+=btn('buy','💰 Купить за '+h.price+'🪙');
  else{
   btns+=btn('sleep','🛏 Отдохнуть до утра');
+  btns+=btn('cwc','🎨 Цвет стен — 150🪙');
+  btns+=btn('crc','🎨 Цвет крыши — 150🪙');
+  if(!hcustObj(h).fence)btns+=btn('dfen','🪵 Забор — 200🪙');
+  if(!hcustObj(h).flow)btns+=btn('dflw','🌸 Клумба — 150🪙');
   for(const hk in HUP)if(!P.hsup[hk])btns+=btn('up_'+hk,'⭐ '+HUP[hk].ico+' '+HUP[hk].n+' — '+HUP[hk].price+'🪙');
   if(P.hsup.dummy)btns+=btn('train',P.trN<P.slN?'🏋 Тренироваться (урон +'+(P.dmgb||0)+' → +'+Math.min(5,(P.dmgb||0)+1)+')':'🏋 Тренировка: приходи после сна');
   if(h.chest){
@@ -2286,6 +2306,7 @@ function houseAct(h,a){
  if(h.pchest){pchestAct(a);return;}
  if(h.treasure){treasureAct(a);return;}
  if(a==='hb'){$('dlg').style.display='none';return;}
+ if(a==='cwc'||a==='crc'||a==='dfen'||a==='dflw'){custAct(h,a);return;}
  if(a==='buy'){
   if(P.gold<h.price)toast('Мало золота: нужно '+h.price+'🪙');
   else{
@@ -2303,6 +2324,7 @@ function houseAct(h,a){
   sfx.lvl();
   if(P.hsup.slp){P.strT=120;gainXp(25);toast('⭐ Выспался как король: +25 опыта, урон +30% на 2 мин');}
   else toast('🛏 Вы выспались. Утро, полное здоровье!');
+  if(P.biz&&P.biz.owned&&P.biz.owned.rest){gainXp(20);toast('🍽 Завтрак в таверне: +20 опыта');}
   if(P.hsup.garden){let n=0;for(let i=0;i<3;i++)if(invAdd({k:'m',id:'herb'}))n++;if(n)toast('🌿 Сад: собрано травы '+n);}
   updHud();
  }else if(a==='train'){
@@ -2321,6 +2343,228 @@ function houseAct(h,a){
   toast(n?('📦 Забрано: '+n):'Сундук пуст');
  }
  updHud();
+}
+/* ============================== БИЗНЕСЫ И НАЙМ ============================== */
+const WALLPAL=['#c8a878','#9a9a92','#d8c8a8','#b88a6a','#8aa87a','#c9b8d8'];
+const ROOFPAL=['#8a5a3a','#4a5a7a','#7a3a6a','#a84a2a','#3a7a5a','#5a4a8a'];
+const BIZS=[
+ {id:'smith',name:'Кузница «Пылающий горн»',price:1200,pos:[10,-6],ry:2.6,s:.85,wall:'#7a5a4a',roof:'#a84a2a',perk:'При покупке: +2 к урону навсегда',maxStaff:2},
+ {id:'rest',name:'Таверна «Полная кружка»',price:1500,pos:[-12,-2],ry:-2.2,s:.9,wall:'#b8874a',roof:'#7a3a6a',perk:'Завтрак после сна: +20 опыта',maxStaff:3},
+ {id:'shop',name:'Лавка редкостей',price:1000,pos:[8,16],ry:1.2,s:.8,wall:'#8aa87a',roof:'#3a7a5a',perk:'При покупке: +10% золота с монстров',maxStaff:2}
+];
+for(const b of BIZS){
+ addHouse(b.pos[0],b.pos[1],b.ry,b.s,b.wall,b.roof);
+ b.g=W.houses[W.houses.length-1];
+ b.owned=false;b.workers=[];
+}
+function PB(){
+ if(!P.biz)P.biz={owned:{},staff:{smith:[],rest:[],shop:[]}};
+ if(!P.biz.owned)P.biz.owned={};
+ if(!P.biz.staff)P.biz.staff={smith:[],rest:[],shop:[]};
+ if(P.biz.dip===undefined)P.biz.dip=0;
+ return P.biz;
+}
+const IVNAMES=['Том','Анна','Борис','Марта','Федя','Грета','Иван','Лада','Оскар','Нина'];
+const IVQ=[
+ {q:'Клиент недоволен заказом и просит переделать. Что сделаешь?',a:[['Извинюсь и переделаю работу',1],['Откажусь — работа и так сделана',0]]},
+ {q:'Товарищ взял общий инструмент и не вернул. Твои действия?',a:[['Спокойно поговорю и попрошу вернуть',1],['Сразу нажалуюсь хозяину',0]]},
+ {q:'Смена кончилась, но осталась гора дел. Что будешь делать?',a:[['Помогу доделать — работа важнее',1],['Уйду домой, это не моя забота',0]]},
+ {q:'Как проверишь качество своей работы перед сдачей?',a:[['Осмотрю всё внимательно два раза',1],['Сдам как есть — и так сойдёт',0]]},
+ {q:'Товар закончился, а хозяин в отъезде. Что сделаешь?',a:[['Запишу и сообщу хозяину, займусь другим делом',1],['Закрою лавку и пойду гулять',0]]},
+ {q:'Клиент просит сделать быстро, но некачественно. Согласишься?',a:[['Нет — сделаю хорошо, чуть дольше',1],['Да — лишь бы деньги вперёд',0]]}
+];
+const IVM={biz:null,qi:0,score:0,cand:null};
+function spawnBizWorker(b,stars){
+ const root=buildHumanoid({gender:Math.random()<.5?'m':'f',skin:pick(SKINS),hair:pick(HAIRS),shirt:pick(['#4a6a8a','#8a4a5a','#5a8a4a','#8a6a3a']),pants:'#3a3a4a',race:pick(['human','human','elf','beast','dragon'])});
+ root.scale.setScalar(.9);
+ root.position.set(b.g.position.x+rnd(-2,2),0,b.g.position.z+rnd(1.5,3));
+ scene.add(root);
+ b.workers.push({root,stars,t:rnd(30,90),yaw:rnd(0,6.28),ph:rnd(0,6),wt:rnd(1,3),wx:root.position.x,wz:root.position.z,moveAmt:0,baseY:0,anim:{k:'idle',t:0},baseYaw:0});
+}
+function buyBiz(b){
+ if(b.owned)return;
+ if(P.gold<b.price){toast('Мало золота: нужно '+b.price+'🪙');return;}
+ P.gold-=b.price;
+ b.owned=true;PB().owned[b.id]=1;
+ for(const w2 of b.g.children)if(w2.material&&w2.material.emissive)w2.material.emissiveIntensity=.9;
+ if(b.id==='smith'){P.dmgb=Math.min(7,(P.dmgb||0)+2);toast('🔥 Кузница открыта! Урон +2 навсегда');}
+ else if(b.id==='rest')toast('🍺 Таверна открыта! Теперь после сна — завтрак: +20 опыта');
+ else{P.lux=(P.lux||0)+.1;toast('🛒 Лавка открыта! +10% золота с монстров');}
+ sfx.lvl();updHud();saveGame();
+ openBiz(b);
+}
+function startInterview(b){
+ const st=PB().staff[b.id]||[];
+ if(st.length>=b.maxStaff){toast('Штат полон');return;}
+ const qs=IVQ.slice().sort(()=>Math.random()-.5).slice(0,3);
+ IVM.biz=b;IVM.qi=0;IVM.score=0;
+ IVM.cand={n:pick(IVNAMES),race:pick(['человек','эльф','зверолюд','драконолюд']),qs};
+ showIvQ();
+}
+function showIvQ(){
+ const b=IVM.biz,c=IVM.cand;
+ if(!b||!c)return;
+ if(IVM.qi>=c.qs.length){endInterview();return;}
+ const q=c.qs[IVM.qi];
+ $('dlgBody').innerHTML='<div class="dhead"><span class="dico">📝</span><div><b>Собеседование: '+c.n+'</b><br><i>'+c.race+'</i></div></div><div class="dtext">Вопрос '+(IVM.qi+1)+' из '+c.qs.length+': '+q.q+'</div>';
+ $('dlgBtns').innerHTML='<button data-a="iv0">➡ '+q.a[0][0]+'</button><button data-a="iv1">➡ '+q.a[1][0]+'</button><button data-a="ivb">✖ Прервать</button>';
+ $('dlgBtns').querySelectorAll('button').forEach(bb=>bb.onclick=()=>{if(IVM.biz)bizAct(IVM.biz,bb.dataset.a);});
+ $('dlg').style.display='flex';
+}
+function endInterview(){
+ const b=IVM.biz,c=IVM.cand;
+ if(!b||!c)return;
+ if(IVM.score===0){
+  toast('😔 '+c.n+' не прошёл собеседование');
+ }else{
+  const stars=Math.min(5,1+IVM.score+(PB().dip?1:0));
+  PB().staff[b.id].push(stars);
+  spawnBizWorker(b,stars);
+  toast('✅ '+c.n+' нанят! Качество: '+'⭐'.repeat(stars));
+  sfx.lvl();saveGame();
+ }
+ IVM.biz=null;IVM.cand=null;
+ $('dlg').style.display='none';
+}
+function bizAct(b,a){
+ if(a==='bb'){$('dlg').style.display='none';return;}
+ if(a==='buy'){buyBiz(b);return;}
+ if(a==='hire'){startInterview(b);return;}
+ if(a==='dip'){
+  if(PB().dip){toast('Диплом уже есть');return;}
+  if(P.gold<500){toast('Нужно 500🪙');return;}
+  P.gold-=500;PB().dip=1;
+  toast('🎓 Диплом гильдии! Работники на звезду сильнее, доход +20%');
+  sfx.lvl();updHud();saveGame();openBiz(b);return;
+ }
+ if(a==='ivb'){IVM.biz=null;IVM.cand=null;$('dlg').style.display='none';return;}
+ if(a==='iv0'||a==='iv1'){
+  if(!IVM.cand)return;
+  const q=IVM.cand.qs[IVM.qi];
+  IVM.score+=q.a[+a.slice(2)][1];
+  IVM.qi++;
+  showIvQ();return;
+ }
+}
+function openBiz(b){
+ const btn=(a,t)=>'<button data-a="'+a+'">'+t+'</button>';
+ let body='<div class="dhead"><span class="dico">🏪</span><div><b>'+b.name+'</b><br><i>'+(b.owned?'Ваш бизнес':'Продаётся — '+b.price+'🪙')+'</i></div></div>';
+ let btns='';
+ if(!b.owned){
+  body+='<div class="dtext">'+b.perk+'. Наймите работников через собеседование — они будут приносить золото.</div>';
+  btns+=btn('buy','💰 Купить помещение за '+b.price+'🪙');
+ }else{
+  const st=PB().staff[b.id]||[];
+  body+='<div class="qinfo">👥 Штат: '+st.length+'/'+b.maxStaff+(st.length?' — '+st.map(s=>'⭐'.repeat(s)).join(' '):' (пусто)')+'</div>';
+  body+='<div class="dtext">'+b.perk+(PB().dip?' · 🎓 Диплом: доход +20%':'')+'</div>';
+  if(st.length<b.maxStaff)btns+=btn('hire','📝 Провести собеседование');
+  if(!PB().dip)btns+=btn('dip','🎓 Купить диплом гильдии — 500🪙');
+ }
+ btns+=btn('bb','Выйти');
+ $('dlgBody').innerHTML=body;
+ $('dlgBtns').innerHTML=btns;
+ $('dlgBtns').querySelectorAll('button').forEach(bb=>bb.onclick=()=>bizAct(b,bb.dataset.a));
+ $('dlg').style.display='flex';
+}
+function updBiz(dt){
+ if(!P||!started)return;
+ for(const b of BIZS){
+  if(!b.owned)continue;
+  for(const w of b.workers){
+   w.t-=dt;
+   if(w.t<=0){
+    w.t=90;
+    const g=Math.round((12+P.lvl*3)*w.stars*(PB().dip?1.2:1));
+    P.gold+=g;sfx.coin();
+    toast('💼 '+b.name+': работник принёс +'+g+'🪙');
+    updHud();
+   }
+   w.wt-=dt;
+   if(w.wt<=0){w.wt=rnd(2,5);w.wx=b.g.position.x+rnd(-2.5,2.5);w.wz=b.g.position.z+rnd(1,3.5);}
+   const dir=tmpV.set(w.wx-w.root.position.x,0,w.wz-w.root.position.z);
+   if(dir.length()>.3){
+    dir.normalize();
+    w.root.position.addScaledVector(dir,1.1*dt);
+    w.moveAmt=.4;
+    const ty=Math.atan2(dir.x,dir.z);
+    let dy=ty-w.yaw;
+    while(dy>Math.PI)dy-=Math.PI*2;
+    while(dy<-Math.PI)dy+=Math.PI*2;
+    w.yaw+=dy*Math.min(1,dt*6);
+   }else w.moveAmt=0;
+   w.baseY=terrainH(w.root.position.x,w.root.position.z);
+   w.root.rotation.y=w.yaw;w.baseYaw=w.yaw;
+   animChar(w,dt);
+  }
+ }
+}
+/* ---- кастомизация дома ---- */
+function hcustObj(h){
+ if(!P.hcust)P.hcust={};
+ if(!P.hcust[h.name])P.hcust[h.name]={};
+ return P.hcust[h.name];
+}
+function buildFence(h){
+ const g=new THREE.Group();
+ for(let i=0;i<12;i++){
+  const a=i/12*6.283,r=3.1*h.s;
+  const p=new THREE.Mesh(new THREE.BoxGeometry(.12,.55,.12),mat('#6a4a2e',.8));
+  p.position.set(Math.cos(a)*r,.28,Math.sin(a)*r);
+  g.add(p);
+ }
+ g.position.set(h.g.position.x,terrainH(h.g.position.x,h.g.position.z),h.g.position.z);
+ scene.add(g);
+}
+function buildFlowers(h){
+ const g=new THREE.Group();
+ for(let i=0;i<8;i++){
+  const a=i/8*6.283+.3,r=2.6*h.s;
+  const fl=new THREE.Group();
+  const st=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.25,4),mat('#4a8a3a',.9));
+  st.position.y=.12;fl.add(st);
+  const pt=new THREE.Mesh(new THREE.SphereGeometry(.06,6,5),glowing(pick(['#ff8ab8','#ffd76a','#ff6a5a','#f8f8ff'])));
+  pt.position.y=.28;fl.add(pt);
+  fl.position.set(Math.cos(a)*r,0,Math.sin(a)*r);
+  g.add(fl);
+ }
+ g.position.set(h.g.position.x,terrainH(h.g.position.x,h.g.position.z),h.g.position.z);
+ scene.add(g);
+}
+function applyHouseCust(h){
+ if(!P.hcust)return;
+ const c=P.hcust[h.name];
+ if(!c)return;
+ if(c.wc!==undefined)h.g.children[0].material.color.set(WALLPAL[c.wc%WALLPAL.length]);
+ if(c.rc!==undefined)h.g.children[1].material.color.set(ROOFPAL[c.rc%ROOFPAL.length]);
+ if(c.fence&&!h.fenceG){buildFence(h);h.fenceG=1;}
+ if(c.flow&&!h.flowG){buildFlowers(h);h.flowG=1;}
+}
+function custAct(h,a){
+ const c=hcustObj(h);
+ if(a==='cwc'){
+  if(P.gold<150){toast('Нужно 150🪙');return;}
+  P.gold-=150;
+  c.wc=((c.wc===undefined?-1:c.wc)+1)%WALLPAL.length;
+  h.g.children[0].material.color.set(WALLPAL[c.wc]);
+  toast('🎨 Новый цвет стен!');sfx.coin();
+ }else if(a==='crc'){
+  if(P.gold<150){toast('Нужно 150🪙');return;}
+  P.gold-=150;
+  c.rc=((c.rc===undefined?-1:c.rc)+1)%ROOFPAL.length;
+  h.g.children[1].material.color.set(ROOFPAL[c.rc]);
+  toast('🎨 Новый цвет крыши!');sfx.coin();
+ }else if(a==='dfen'){
+  if(c.fence){toast('Забор уже стоит');return;}
+  if(P.gold<200){toast('Нужно 200🪙');return;}
+  P.gold-=200;c.fence=1;buildFence(h);
+  toast('🪵 Забор построен!');sfx.coin();
+ }else if(a==='dflw'){
+  if(c.flow){toast('Клумба уже есть');return;}
+  if(P.gold<150){toast('Нужно 150🪙');return;}
+  P.gold-=150;c.flow=1;buildFlowers(h);
+  toast('🌸 Клумба разбита!');sfx.coin();
+ }
+ updHud();saveGame();openHouse(h);
 }
 /* ============================== КУЗНИЦА ============================== */
 {
@@ -3913,6 +4157,7 @@ function loop(){
  updHorse(dt);
  updFishUI(dt);
  updAppr(dt);
+ updBiz(dt);
  updShips3d(dt);
  let bb=null;
  for(const b of bosses){if(!b.dead&&b.root.position.distanceTo(P.root.position)<30){bb=b;break;}}
@@ -4009,7 +4254,7 @@ if(_sv&&_sv.name){
  b.onclick=()=>startFromSave(_sv);
 }
 window.addEventListener('beforeunload',()=>{if(started)saveGame();});
-window.__DBG=()=>({get P(){return P;},mons,npcs,get Q(){return Q;},useSkill,playerAttack,openDlg,dlgAct,saveGame,startFromSave,loadSave,spawnMon,dropItem,invAdd,toggleInv,animChar,setAnim,gainXp,hurtPlayer,rollDrop,updQuest,startFish,hookFish,get fish(){return fish;},toggleMount,get horse(){return horse;},treasure,hatchPet,get petS(){return petS;},enterDungeon,exitDungeon,get DUN(){return DUN;},dungeonLoot,caveUse,sailTo,get sail(){return sail;},get SHIPD(){return SHIP_DESTS;},get ship(){return ship;},openShipMenu,houseAct,get HOUSES(){return HOUSES3D;},bossCraft,get BREC(){return BREC;},get HUP(){return HUP;},invAction,damageMon,get pchest(){return pchest;},spawnIslands,denEgg,goDeeper,spawnDenMons,get DEN(){return DEN;},get dayN(){return dayN;},startArena,endArena,nextWave,openArenaMenu,get AR(){return AR;},get allies(){return allies;},rebuildWeapon,get avm(){return P&&P.avm;},updAmbient,toggleEmote,standUp,doJump,toggleDive,upDive,get dive(){return P&&P.dive;},get o2(){return P&&P.o2;},get UW(){return UW;}});
+window.__DBG=()=>({get P(){return P;},mons,npcs,get Q(){return Q;},useSkill,playerAttack,openDlg,dlgAct,saveGame,startFromSave,loadSave,spawnMon,dropItem,invAdd,toggleInv,animChar,setAnim,gainXp,hurtPlayer,rollDrop,updQuest,startFish,hookFish,get fish(){return fish;},toggleMount,get horse(){return horse;},treasure,hatchPet,get petS(){return petS;},enterDungeon,exitDungeon,get DUN(){return DUN;},dungeonLoot,caveUse,sailTo,get sail(){return sail;},get SHIPD(){return SHIP_DESTS;},get ship(){return ship;},openShipMenu,houseAct,get HOUSES(){return HOUSES3D;},bossCraft,get BREC(){return BREC;},get HUP(){return HUP;},invAction,damageMon,get pchest(){return pchest;},spawnIslands,denEgg,goDeeper,spawnDenMons,get DEN(){return DEN;},get dayN(){return dayN;},startArena,endArena,nextWave,openArenaMenu,get AR(){return AR;},get allies(){return allies;},rebuildWeapon,get avm(){return P&&P.avm;},updAmbient,toggleEmote,standUp,doJump,toggleDive,upDive,get dive(){return P&&P.dive;},get o2(){return P&&P.o2;},get UW(){return UW;},bizAct,openBiz,get BIZS(){return BIZS;},get IVM(){return IVM;},startInterview,custAct,updBiz});
 window.__booted=true;
 </script>
 </body>
