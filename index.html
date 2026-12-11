@@ -1134,7 +1134,7 @@ const gearName=s=>(IT[s.id].leg?'★ ':'')+IT[s.id].n+(s.u?' [+'+s.u+']':'')+(s.
 function gearDesc(s){const it=IT[s.id],q=1+(s.q||0)+.1*(s.u||0),a=[];
   if(it.atk)a.push('урон '+Math.round(it.atk*q));if(it.def)a.push('защита '+Math.round(it.def*q));if(it.hp)a.push('ЗДР +'+Math.round(it.hp*(it.slot==='a'?q:1)));
   if(it.crit)a.push('крит +'+Math.round(it.crit*100)+'%');if(it.spd)a.push('скорость +'+it.spd);if(it.en)a.push('энергия +'+it.en);if(it.luck)a.push('удача +'+Math.round(it.luck*100)+'%');
-  if(it.cat)a.push('тип: '+WCAT[it.cat].n);if(it.leg)a.push('★ легендарное');if(it.lim)a.push('ω лимитированное · только с '+WB[it.lim].n+', навык «'+(LWSK[it.lim]?LWSK[it.lim].n:'')+'»');if(it.rar)a.push('✦ редкое (+30% урона)');return a.join(', ');}
+  if(it.cat)a.push('тип: '+WCAT[it.cat].n);if(it.leg)a.push('★ легендарное');if(it.lim)a.push('ω лимитированное · только с '+WB[it.lim].n+(it.slot==='w'?', навык «'+(LWSK[it.lim]?LWSK[it.lim].n:'')+'»':' · броня'));if(it.rar)a.push('✦ редкое (+30% урона)');return a.join(', ');}
 
 function useItem(idx){
   const s=P.inv[idx];if(!s)return false;const it=IT[s.id];if(it.t==='gear'){equip(idx);return true;}if(it.t==='scroll')return learnRare(it);if(it.t!=='con')return false;
@@ -4635,6 +4635,12 @@ for(const bid of WB_IDS){const b=WB[bid],ex=LWSTAT[bid]||{};
     IT[id]={id,n:'ω '+LWN[bid]+' · '+WCAT[c].n,t:'gear',slot:'w',cat:c,tier:7,lim:bid,
       atk:Math.round((b.ax?150:112)+b.L*(b.ax?1.35:1.15)),crit:ex.crit||0,spd:ex.spd||0,en:ex.en||0,hp:ex.hp||0,def:ex.def||0,luck:ex.luck||0,v:b.ax?42000:16000};}
 }
+const LAN={wb1:'Панцирь Брогха',wb2:'Иней Ксилары',wb3:'Скол Гор-Мока',wb4:'Хитин Нефры',wb5:'Чешуя Ссарката',wb6:'Окалина Игнарха',wb7:'Саван Нокса',wb8:'Латы Валгора',ax1:'Морока Хидрагора',ax2:'Эгида Кроноса',ax3:'Ореол Азраэля',ax4:'Вуаль Нуллиуса'};
+const LAST={wb1:{hp:420},wb2:{hp:260,spd:.4},wb3:{def:10,hp:380},wb4:{hp:240,crit:.08,luck:.15},wb5:{hp:300,en:15,luck:.2},wb6:{hp:340,atk:20},wb7:{hp:280,spd:.7,crit:.1},wb8:{hp:420,atk:14},ax1:{hp:700,luck:.25},ax2:{def:6,hp:520,spd:.5},ax3:{hp:600,en:30},ax4:{hp:650,crit:.1,spd:.4,luck:.3}};
+for(const bid of WB_IDS){const b=WB[bid],ex=LAST[bid];
+  IT['la_'+bid]={id:'la_'+bid,n:'ω '+LAN[bid]+' · броня',t:'gear',slot:'a',tier:7,lim:bid,
+    def:Math.round(10+b.L*(b.ax?.75:.55))+(ex.def||0),hp:Math.round(200+b.L*(b.ax?9:6))+(ex.hp||0),
+    atk:ex.atk||0,crit:ex.crit||0,spd:ex.spd||0,en:ex.en||0,luck:ex.luck||0,v:b.ax?36000:14000};}
 const LWSK={
  wb1:{n:'Топот Брогха',cd:14,en:25,t:'nova',m:4.5,r:4,stun:1.5,d:'Топот: ×4.5 урона вокруг и оглушение 1.5 с'},
  wb2:{n:'Кокон льда',cd:13,en:22,t:'nova',m:4,r:3.6,slow:2.5,d:'Ледяной взрыв: ×4 урона и замедление врагов'},
@@ -4749,7 +4755,8 @@ killBoss=function(m){
   for(const o of G.mons)if(o.bossOf===m.reg)o.dead=true;
   addXp(b.xp,'quest');
   if(first||Math.random()<(b.ax?.45:.35)){addItem(b.item,1,rnd(0,.1));got.push(IT[b.item].n);}
-  if(first||Math.random()<(b.ax?.4:.3)){const wi='lw_'+m.reg+'_'+wCat();addItem(wi,1,rnd(.2,.45));got.push('ω '+IT[wi].n);toast('ω Лимитированное оружие: '+IT[wi].n+'!');}
+  if(Math.random()<.1){const wi='lw_'+m.reg+'_'+wCat();addItem(wi,1,rnd(.2,.45));got.push('ω '+IT[wi].n);toast('ω Лимитированное оружие: '+IT[wi].n+'!');}
+  if(Math.random()<.1){const ai='la_'+m.reg;addItem(ai,1,rnd(.2,.45));got.push('ω '+IT[ai].n);toast('ω Лимитированная броня: '+IT[ai].n+'!');}
   if(b.ax){const wc=CL[P.cls].w==='hammer'||CL[P.cls].fam?'hammer':CL[P.cls].w;if(first||Math.random()<.3){addItem('wm_'+wc,1,rnd(0,.1));got.push(IT['wm_'+wc].n);}}
   for(const [id,p,n] of [['magma_ing',.9,b.ax?6:3],['mithril_ing',.9,b.ax?8:4],['ember',1,6],['potion_l',.8,3]])if(Math.random()<p){addItem(id,n);got.push(IT[id].n+' ×'+n);}
   G.shake=.8;sfx('lvl');toast((b.ax?'Высший босс повержен: ':'Мировой босс повержен: ')+b.n);msg('Добыча: '+got.join(', '),'gold');
@@ -4761,7 +4768,7 @@ function wbList(t){
   for(const id of WB_IDS){const b=WB[id],st=G.bs[id],dead=st&&st.dead,L=LAIR[id];if(!L)continue;
     h+=`<div class="card"><h3>${b.e} ${b.n}</h3><p>${b.lair}: ${rareHint(id,t)} от этого города.</p>
     <div class="row"><span class="tag ${dead?'':'r'}">${dead?'Отдыхает ещё '+Math.max(1,Math.ceil((st.t-G.T)/(DAY/24)))+' игровых ч.':'Ждёт в логове'}</span><span class="tag ${heroLv()>=b.L?'g':'r'}">Рек. уровень ${b.L}</span>${b.ax?'<span class="tag m">Высший</span>':''}${P.bossDone[id]?'<span class="tag g">Побеждён</span>':''}</div>
-    <p class="mute" style="margin:6px 0 0;font-size:12.5px">Награда: ${IT[b.item].n}${b.ax?', мифическое оружие':''}, ω лимитированное оружие, мифрил и магма.</p></div>`;}
+    <p class="mute" style="margin:6px 0 0;font-size:12.5px">Награда: ${IT[b.item].n}${b.ax?', мифическое оружие':''}, ω лимитированное оружие и броня (шанс ~10%), мифрил и магма.</p></div>`;}
   return h;
 }
 /* ---------- Новые обличья боссов ---------- */
@@ -5126,6 +5133,8 @@ function update(dt){
   G.tn=G.tn||{};
   if(P.town){P.visited=P.visited||{};P.visited[P.town.id]=1;}
   if(P.town){if(G.npcTown!==P.town.id){G.npcTown=P.town.id;G.npcs=G.tn[P.town.id]||(G.tn[P.town.id]=spawnTownNpcs(P.town));}updateNpcs(dt);}else if(G.npcs.length){G.npcs=[];G.npcTown=-1;}
+  {const ar=P.eq&&P.eq.a?IT[P.eq.a.id]:null;
+    if(ar&&ar.lim&&!P.town){G.auraT=(G.auraT||0)-dt;if(G.auraT<=0){G.auraT=.5;G.fx.push({type:'ring',x:P.x,y:P.y,r:.3,t:.6,mt:.6,col:WB[ar.lim].col});}}}
   updateBosses(dt);updateMons(dt);updateAdvs(dt);updateProj(dt);updateZones(dt);updateFx(dt);updEvents(dt);updStar(dt);
   G.saveT+=dt;if(G.saveT>30){G.saveT=0;saveGame();}
 }
