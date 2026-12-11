@@ -80,9 +80,11 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0b1230;font-family:
 #invPanel{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(5,8,20,.72);pointer-events:auto}
 .icard{width:min(480px,94vw);max-height:82vh;overflow-y:auto;background:rgba(12,16,38,.96);border:1px solid rgba(140,160,255,.3);border-radius:18px;padding:18px}
 .igrid{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
-.islot{width:66px;height:66px;border-radius:10px;background:rgba(60,70,130,.3);border:2px solid rgba(120,140,220,.25);
+.islot{position:relative;width:66px;height:66px;border-radius:10px;background:rgba(60,70,130,.3);border:2px solid rgba(120,140,220,.25);
  display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px;cursor:pointer}
 .islot b{font-size:9px;font-weight:400;color:#9aa8d8;max-width:62px;overflow:hidden;text-align:center;line-height:1.1}
+.islot em{position:absolute;top:2px;right:4px;font-size:10px;color:#ffd76a;font-style:normal;font-weight:700;text-shadow:0 1px 2px #000}
+.islot .tst{position:absolute;bottom:3px;left:0;right:0;font-size:8px;color:#ffd76a;line-height:1;text-align:center}
 .islot.sel{border-color:#ffd76a}
 .islot.r1{border-color:#5fd4e8}
 .islot.r2{border-color:#ffb84a;box-shadow:0 0 10px rgba(255,184,74,.45)}
@@ -127,6 +129,9 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0b1230;font-family:
 #bPet{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom));padding:10px 18px;border:none;border-radius:20px;background:rgba(80,40,20,.85);color:#fff;font-size:16px;font-weight:700;cursor:pointer;display:none}
 #waterOv{position:absolute;inset:0;background:rgba(20,70,150,.32);display:none;pointer-events:none;z-index:5}
 #vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(8,10,28,.42) 100%);z-index:4}
+#xh{position:absolute;left:50%;top:50%;width:20px;height:20px;transform:translate(-50%,-50%);pointer-events:none;z-index:6;display:none;filter:drop-shadow(0 0 3px rgba(0,0,0,.8))}
+#xh:before{content:'';position:absolute;left:9px;top:0;width:2px;height:6px;background:#fff;box-shadow:0 14px 0 #fff}
+#xh:after{content:'';position:absolute;top:9px;left:0;height:2px;width:6px;background:#fff;box-shadow:14px 0 0 #fff}
 #o2wrap{position:absolute;top:calc(64px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:150px;height:9px;background:rgba(0,0,0,.5);border-radius:5px;display:none;z-index:6}
 #o2bar{display:block;height:100%;background:linear-gradient(90deg,#2a8ad4,#5ac9ff);border-radius:5px;width:100%}
 #fishui{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(300px + env(safe-area-inset-bottom));text-align:center;display:none}
@@ -240,6 +245,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0b1230;font-family:
  <div id="o2wrap"><i id="o2bar"></i></div>
  <div id="waterOv"></div>
 <div id="vig"></div>
+<div id="xh"></div>
  <div id="fishui"><div class="fbar"><i></i><b id="fmark" style="left:0%"></b></div><button id="bHook">🎣 Подсечь!</button></div>
 </div>
 
@@ -1371,6 +1377,9 @@ function gainXp(x){
  updHud();
 }
 const xpNeed=()=>40+P.lvl*80;
+function aimDir(){
+ return new THREE.Vector3(-Math.sin(camYaw)*Math.cos(camPitch),-Math.sin(camPitch),-Math.cos(camYaw)*Math.cos(camPitch)).normalize();
+}
 function playerAttack(){
  if(!P||P.atkcd>0||P.dead)return;
  if(P.anim.k!=='idle'&&P.anim.k!=='walk')return;
@@ -1381,14 +1390,14 @@ function playerAttack(){
  }else if(w==='bow'){
   P.atkcd=.65*(P.equip.w&&P.equip.w.u==='swift'?.85:1);
   setAnim(P,'shoot',.5,()=>{
-   const dir=new THREE.Vector3(Math.sin(P.baseYaw),0,Math.cos(P.baseYaw));
+   const dir=aimDir();
    const from=getHandPos(P).addScaledVector(dir,.3).setY(getHandPos(P).y+.1);
    shootArrow(from,dir,Math.round(AP()*1.15));
   });
  }else{
   P.atkcd=.8*(P.equip.w&&P.equip.w.u==='swift'?.85:1);
   setAnim(P,'cast',.7,()=>{
-   const dir=new THREE.Vector3(Math.sin(P.baseYaw),0,Math.cos(P.baseYaw));
+   const dir=aimDir();
    shootBolt(getHandPos(P).add(dir.clone().multiplyScalar(.4)),dir,Math.round(AP()*1.2),'#8ad4ff',0,15);
   });
  }
@@ -1539,7 +1548,9 @@ let camYaw=.4,camPitch=.62,camDist=11;
 const keys={};
 addEventListener('keydown',e=>{
  keys[e.code]=true;
- if(e.code==='Space'){e.preventDefault();playerAttack();}
+ if(e.code==='Space'){e.preventDefault();doJump();}
+ if(e.code==='CapsLock'){e.preventDefault();doJump();}
+ if(e.code==='Enter'){e.preventDefault();playerAttack();}
  if(e.code==='KeyQ')useSkill();
  if(e.code==='KeyC')toggleEmote('sit');
  if(e.code==='KeyV')toggleEmote('lie');
@@ -1557,7 +1568,24 @@ $('bEmote').onclick=()=>{
 };
 $('bDive').onclick=()=>toggleDive();
 canvas.addEventListener('wheel',e=>{camDist=clamp(camDist+e.deltaY*.012,5,22);e.preventDefault();},{passive:false});
-/* мышь: вращение камеры */
+/* мышь: pointer lock как в TPS */
+let plActive=false;
+canvas.addEventListener('click',()=>{
+ if(plActive)return;
+ if(canvas.requestPointerLock){try{const r2=canvas.requestPointerLock();if(r2&&r2.catch)r2.catch(()=>{});}catch(e){}}
+});
+if(document.addEventListener)document.addEventListener('pointerlockchange',()=>{
+ plActive=document.pointerLockElement===canvas;
+ const xh=$('xh');if(xh)xh.style.display=plActive?'block':'none';
+ if(plActive)toast('🖱 Камера захвачена: мышь — обзор, ЛКМ — атака, Space — прыжок, Esc — выход');
+});
+addEventListener('mousemove',e=>{
+ if(!plActive)return;
+ camYaw-=(e.movementX||0)*.0026;
+ camPitch=clamp(camPitch+(e.movementY||0)*.0026,-.55,1.25);
+});
+canvas.addEventListener('mousedown',e=>{if(plActive&&e.button===0)playerAttack();});
+/* мышь: вращение камеры (drag) */
 let mDrag=null;
 canvas.addEventListener('pointerdown',e=>{
  if(e.pointerType==='touch')return;
@@ -1773,6 +1801,14 @@ function updPlayer(dt){
    P.yaw+=dy2*Math.min(1,dt*12);
    P.baseYaw=P.yaw;
   }
+ }
+ if(plActive){
+  const ty2=Math.atan2(-Math.sin(camYaw),-Math.cos(camYaw));
+  let dy3=ty2-P.yaw;
+  while(dy3>Math.PI)dy3-=Math.PI*2;
+  while(dy3<-Math.PI)dy3+=Math.PI*2;
+  P.yaw+=dy3*Math.min(1,dt*14);
+  P.baseYaw=P.yaw;
  }
  P.moveAmt=moving?Math.min(1,il):0;
  if(P.anim.k==='idle'&&P.moveAmt>.02)P.anim.k='walk';
@@ -2013,13 +2049,13 @@ function itemName(it){
  return MATS[it.id].n;
 }
 function itemIcon(it){
- if(it.k==='w')return it.w==='sword'?'⚔️':it.w==='staff'?'🔮':'🏹';
- if(it.k==='a')return '🛡️';
- if(it.k==='p')return '🧪';
- if(it.k==='pet')return it.id==='megaegg'?'✨':'🥚';
- if(it.k==='f')return '🐟';
- if(it.k==='e')return '⚗️';
- return MATICONS[it.id];
+ if(it.k==='w')return {sword:'⚔️',staff:'🔮',bow:'🏹',dagger:'🗡️',axe:'🪓',club:'🏏'}[it.w]||'⚔️';
+ if(it.k==='a')return it.tier>=3?'🛡️':'🧥';
+ if(it.k==='p')return it.id==='hp_l'?'🍷':'🧪';
+ if(it.k==='pet')return it.id==='megaegg'?'🌟':'🥚';
+ if(it.k==='f')return it.id==='goldfish'?'🐠':'🐟';
+ if(it.k==='e')return it.id==='str'?'💪':'💨';
+ return MATICONS[it.id]||'❔';
 }
 function itemVal(it){
  if(it.k==='w')return Math.round((12+it.tier*16)*RAR[it.m].m*(it.u?2:1));
@@ -2100,10 +2136,26 @@ function invAdd(it){
 let selInv=-1,invOpen=false;
 function renderInv(){
  const g=$('invGrid');g.innerHTML='';
+ const matCnt={};
+ P.bag.forEach(it=>{if(it.k==='m')matCnt[it.id]=(matCnt[it.id]||0)+1;});
+ const shown=[];
  P.bag.forEach((it,i)=>{
+  if(it.k==='m'){
+   if(matCnt[it.id]>0&&P.bag.findIndex(x=>x.k==='m'&&x.id===it.id)===i){
+    shown.push([it,i,matCnt[it.id]]);
+    matCnt[it.id]=0;
+   }
+   return;
+  }
+  shown.push([it,i,0]);
+ });
+ shown.forEach(si=>{
+  const it=si[0],i=si[1],cnt=si[2];
   const d=document.createElement('div');
   d.className='islot'+(i===selInv?' sel':'')+(it.m?' r'+it.m:'');
-  d.innerHTML='<span>'+itemIcon(it)+'</span><b>'+itemName(it)+'</b>';
+  d.innerHTML='<span>'+itemIcon(it)+'</span><b>'+itemName(it)+'</b>'
+   +(cnt>1?'<em>×'+cnt+'</em>':'')
+   +(it.tier?'<i class="tst">'+'★'.repeat(it.tier)+'</i>':'');
   d.onclick=()=>{selInv=i;renderInv();};
   g.appendChild(d);
  });
@@ -5869,7 +5921,7 @@ if(_sv&&_sv.name){
  b.onclick=()=>startFromSave(_sv);
 }
 window.addEventListener('beforeunload',()=>{if(started)saveGame();});
-window.__DBG=()=>({get P(){return P;},mons,npcs,get Q(){return Q;},useSkill,playerAttack,openDlg,dlgAct,saveGame,startFromSave,loadSave,spawnMon,dropItem,invAdd,toggleInv,animChar,setAnim,gainXp,hurtPlayer,rollDrop,updQuest,startFish,hookFish,get fish(){return fish;},toggleMount,get horse(){return horse;},treasure,hatchPet,get petS(){return petS;},enterDungeon,exitDungeon,get DUN(){return DUN;},dungeonLoot,caveUse,sailTo,get sail(){return sail;},get SHIPD(){return SHIP_DESTS;},get ship(){return ship;},openShipMenu,houseAct,get HOUSES(){return HOUSES3D;},bossCraft,get BREC(){return BREC;},get HUP(){return HUP;},invAction,damageMon,get pchest(){return pchest;},spawnIslands,denEgg,goDeeper,spawnDenMons,get DEN(){return DEN;},get dayN(){return dayN;},startArena,endArena,nextWave,openArenaMenu,get AR(){return AR;},get allies(){return allies;},rebuildWeapon,get avm(){return P&&P.avm;},updAmbient,toggleEmote,standUp,doJump,toggleDive,upDive,get dive(){return P&&P.dive;},get o2(){return P&&P.o2;},get UW(){return UW;},bizAct,openBiz,get BIZS(){return BIZS;},get IVM(){return IVM;},startInterview,custAct,updBiz,evolvePet,rebuildPet,petRide,petAct,openPetPanel,get petMount(){return petMount;},openGuild,guildAct,addGp,get ATLAS(){return ATLAS;},get GRANKS(){return GRANKS;},spawnBoss,upBoss,get WB(){return WB_DEFS;},get MATS(){return MATS;},curSkill,applySub,upCost,get SUBS(){return SUBS;},setSelC:(c)=>{selC=c;},get bloom(){return !!composer;},get cape(){return P&&P.cape;},get rainbow(){return rainbow;},get FLAGS(){return FLAGS3D;},get glitter(){return glitter;},updStar,get starEv(){return starEv;},setDay:(v)=>{dayT=v;},get lans(){return lans;}});
+window.__DBG=()=>({get P(){return P;},mons,npcs,get Q(){return Q;},useSkill,playerAttack,openDlg,dlgAct,saveGame,startFromSave,loadSave,spawnMon,dropItem,invAdd,toggleInv,animChar,setAnim,gainXp,hurtPlayer,rollDrop,updQuest,startFish,hookFish,get fish(){return fish;},toggleMount,get horse(){return horse;},treasure,hatchPet,get petS(){return petS;},enterDungeon,exitDungeon,get DUN(){return DUN;},dungeonLoot,caveUse,sailTo,get sail(){return sail;},get SHIPD(){return SHIP_DESTS;},get ship(){return ship;},openShipMenu,houseAct,get HOUSES(){return HOUSES3D;},bossCraft,get BREC(){return BREC;},get HUP(){return HUP;},invAction,damageMon,get pchest(){return pchest;},spawnIslands,denEgg,goDeeper,spawnDenMons,get DEN(){return DEN;},get dayN(){return dayN;},startArena,endArena,nextWave,openArenaMenu,get AR(){return AR;},get allies(){return allies;},rebuildWeapon,get avm(){return P&&P.avm;},updAmbient,toggleEmote,standUp,doJump,toggleDive,upDive,get dive(){return P&&P.dive;},get o2(){return P&&P.o2;},get UW(){return UW;},bizAct,openBiz,get BIZS(){return BIZS;},get IVM(){return IVM;},startInterview,custAct,updBiz,evolvePet,rebuildPet,petRide,petAct,openPetPanel,get petMount(){return petMount;},openGuild,guildAct,addGp,get ATLAS(){return ATLAS;},get GRANKS(){return GRANKS;},spawnBoss,upBoss,get WB(){return WB_DEFS;},get MATS(){return MATS;},curSkill,applySub,upCost,get SUBS(){return SUBS;},setSelC:(c)=>{selC=c;},get bloom(){return !!composer;},get cape(){return P&&P.cape;},get rainbow(){return rainbow;},get FLAGS(){return FLAGS3D;},get glitter(){return glitter;},updStar,get starEv(){return starEv;},setDay:(v)=>{dayT=v;},get lans(){return lans;},setPL:(v)=>{plActive=v;},aimDir,get plActive(){return plActive;}});
 window.__booted=true;
 </script>
 </body>
