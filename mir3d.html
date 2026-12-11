@@ -2327,7 +2327,7 @@ function dlgAct(n,a){
    $('dlgBtns').querySelectorAll('button').forEach(b=>b.onclick=()=>dlgAct(n,b.dataset.a));
    return;
   }
-  const roll=Math.random()<.5?{k:'w',w:pick(WLIST),tier:2+Math.floor(Math.random()*3),m:1+Math.floor(Math.random()*3)}:{k:'a',tier:2+Math.floor(Math.random()*3),m:1+Math.floor(Math.random()*3)};
+  const roll=Math.random()<.5?{k:'w',w:pick(WLIST),tier:2+Math.floor(Math.random()*3),m:1+Math.floor(Math.random()*2)}:{k:'a',tier:2+Math.floor(Math.random()*3),m:1+Math.floor(Math.random()*2)};
   P.aucItem=roll;P.aucDay=dayN;
   toast('🏛 Новый лот на аукционе!');
   dlgAct(n,'auc');return;
@@ -2436,7 +2436,7 @@ function dlgAct(n,a){
   if(countMat('ore')<8||countMat('fang')<3||P.gold<500)toast('Нужно: 8⛏️ + 3🦷 + 500🪙');
   else{
    takeMat('ore',8);takeMat('fang',3);P.gold-=500;
-   const w={k:'w',w:pick(WLIST),tier:5,m:3,u:pick(['fire','ice','vamp','swift','titan','thorns'])};
+   const w={k:'w',w:pick(WLIST),tier:5,m:2,u:pick(['fire','ice','vamp','swift','titan','thorns'])};
    if(invAdd(w)){toast('★ Легендарное оружие: '+itemName(w));sfx.lvl();}
    updHud();
   }
@@ -2444,7 +2444,7 @@ function dlgAct(n,a){
   if(countMat('ore')<8||countMat('pelt')<3||P.gold<500)toast('Нужно: 8⛏️ + 3🟤 + 500🪙');
   else{
    takeMat('ore',8);takeMat('pelt',3);P.gold-=500;
-   const a3={k:'a',tier:5,m:3,u:pick(['vamp','titan','thorns','swift','fire','ice'])};
+   const a3={k:'a',tier:5,m:2,u:pick(['vamp','titan','thorns','swift','fire','ice'])};
    if(invAdd(a3)){toast('★ Легендарная броня: '+itemName(a3));sfx.lvl();}
    updHud();
   }
@@ -2680,7 +2680,7 @@ function forgeAct(a){
   if(forgeInt){clearInterval(forgeInt);forgeInt=null;}
   takeMat('ore',4);takeMat('fang',2);
   const tier=Math.min(4,2+Math.round(score*2));
-  const w={k:'w',w:pick(WLIST),tier:tier,m:score>.85?3:score>.6?2:score>.35?1:0};
+  const w={k:'w',w:pick(WLIST),tier:tier,m:score>.6?2:score>.35?1:0};
   if(invAdd(w))toast('🔨 Ковка ('+Math.round(score*100)+'%): '+itemName(w));
   sfx.lvl();
   if(dlgNpc)openDlg(dlgNpc);
@@ -2699,7 +2699,7 @@ function houseAct(h,a){
    if(invAdd({k:'m',id:mt}))got+=', '+mt;
   }
   if(Math.random()<.35){
-   const it={k:'w',w:pick(WLIST),tier:3,m:3};
+   const it={k:'w',w:pick(WLIST),tier:3,m:2};
    if(invAdd(it))got+=' 🎁'+itemName(it);
   }
   $('dlg').style.display='none';dlgNpc=null;
