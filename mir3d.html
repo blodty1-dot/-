@@ -1057,8 +1057,41 @@ function spawnMon(kind,x,z,boost){
  mons.push(m);
  return m;
 }
+const CAMPS=[];
+const CAMP_SITES=[[60,60,'goblin'],[120,-40,'wolf'],[180,90,'spider'],[90,170,'goblin'],[-90,120,'skel'],[-150,-60,'wolf'],[-60,-170,'goblin'],[170,-120,'spider'],[210,20,'golem'],[-200,40,'skel'],[-30,210,'goblin'],[20,-210,'wolf']];
+function addCamp(x,z,kind){
+ const g=new THREE.Group();
+ const fire=new THREE.Group();
+ for(let i=0;i<4;i++){
+  const log=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.7,5),mat('#5a3a1e'));
+  log.rotation.z=Math.PI/2;log.rotation.y=i*.785;log.position.y=.07;fire.add(log);
+ }
+ const flame=new THREE.Mesh(new THREE.ConeGeometry(.22,.5,6),glowing('#ff9a3a'));
+ flame.position.y=.38;fire.add(flame);
+ const li=new THREE.PointLight(0xff9a3a,1.2,12,2);li.position.y=.9;fire.add(li);
+ g.add(fire);
+ for(let t=0;t<2;t++){
+  const tent=new THREE.Mesh(new THREE.ConeGeometry(1.1,1.4,4),mat(pick(['#8a6a4a','#7a5a3a','#6a6a7a'])));
+  const ta=rnd(0,6.28),tr=rnd(2.2,3.5);
+  tent.position.set(Math.cos(ta)*tr,.7,Math.sin(ta)*tr);
+  tent.rotation.y=rnd(0,6.28);tent.castShadow=true;g.add(tent);
+ }
+ g.position.set(x,terrainH(x,z),z);scene.add(g);
+ CAMPS.push({flame,li,ph:rnd(0,6.28)});
+ const boost=1+Math.min(P.lvl*.04,1.6);
+ const n=kind==='golem'?2:3+Math.floor(Math.random()*2);
+ for(let i=0;i<n;i++){
+  const a=rnd(0,6.283),rr=rnd(1.2,4.5);
+  const mx=x+Math.cos(a)*rr,mz=z+Math.sin(a)*rr;
+  if(terrainH(mx,mz)<-.3)continue;
+  spawnMon(kind,mx,mz,boost);
+ }
+}
 function spawnAll(){
  for(let i=0;i<30;i++)spawnOne();
+ if(!CAMPS.length)for(const[cx,cz,ck]of CAMP_SITES){
+  if(terrainH(cx,cz)>.2&&Math.hypot(cx,cz)>55)addCamp(cx,cz,ck);
+ }
  spawnIslands();
  spawnDenMons();
 }
@@ -3415,6 +3448,11 @@ function updAmbient(dt){
   b.g.children[1].rotation.z=-Math.sin(ambT*7+b.ph)*.4;
  }
  for(const tr of W.trees)tr.rotation.z=Math.sin(ambT*.9+(tr.userData.ph||0))*.012;
+ for(const cp of CAMPS){
+  cp.li.intensity=1.05+.3*Math.sin(ambT*11+cp.ph)+.12*Math.sin(ambT*23+cp.ph*2);
+  cp.flame.scale.y=1+.22*Math.sin(ambT*13+cp.ph);
+  cp.flame.scale.x=cp.flame.scale.z=1+.12*Math.sin(ambT*17+cp.ph);
+ }
 }
 /* ============================== ПОДВОДНЫЙ МИР ============================== */
 const UW={fish:[],eels:[],chests:[],bubT:0};
