@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Иной Мир">
+<meta name="theme-color" content="#0b1230">
+<link rel="manifest" href='data:application/manifest+json,{"name":"Иной Мир 3D","short_name":"Иной Мир","display":"fullscreen","orientation":"landscape","background_color":"%230b1230","theme_color":"%230b1230","start_url":"."}'>
 <title>Иной Мир 3D — Этап 1</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
@@ -112,6 +118,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0b1230;font-family:
 #bCave{bottom:calc(312px + env(safe-area-inset-bottom))}
 #bDen{bottom:calc(360px + env(safe-area-inset-bottom))}
 #bArena{bottom:calc(408px + env(safe-area-inset-bottom))}
+#bFs{position:absolute;top:calc(160px + env(safe-area-inset-top));right:12px;padding:8px 12px;border:1px solid rgba(140,160,255,.25);border-radius:12px;background:rgba(10,14,34,.62);color:#fff;font-size:16px;cursor:pointer;z-index:5}
 #bJump,#bEmote{position:absolute;left:50%;transform:translateX(-50%);padding:10px 18px;border:none;border-radius:20px;background:rgba(20,20,40,.75);color:#fff;font-size:18px;cursor:pointer}
 #bJump{bottom:calc(456px + env(safe-area-inset-bottom));left:calc(50% + 64px)}
 #bEmote{bottom:calc(456px + env(safe-area-inset-bottom))}
@@ -216,6 +223,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0b1230;font-family:
  <button id="bEmote">🧍</button>
  <button id="bDive">🤿 Нырнуть</button>
  <button id="bPet">🐾</button>
+ <button id="bFs">🖥</button>
  <div id="o2wrap"><i id="o2bar"></i></div>
  <div id="waterOv"></div>
  <div id="fishui"><div class="fbar"><i></i><b id="fmark" style="left:0%"></b></div><button id="bHook">🎣 Подсечь!</button></div>
@@ -5062,6 +5070,19 @@ $('mstart').onclick=()=>{
 $('bInv').addEventListener('pointerdown',e=>{e.preventDefault();toggleInv();});
 $('invClose').onclick=()=>toggleInv();
 $('bTalk').addEventListener('pointerdown',e=>{e.preventDefault();if(nearNpcG)openDlg(nearNpcG);});
+$('bFs').onclick=()=>{
+ try{
+  if(document.fullscreenElement||document.webkitFullscreenElement){
+   (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+   $('bFs').textContent='🖥';
+  }else{
+   const el=document.documentElement;
+   const fn=el.requestFullscreen||el.webkitRequestFullscreen;
+   if(fn){const r=fn.call(el);if(r&&r.catch)r.catch(()=>{});$('bFs').textContent='🗗';}
+   else toast('Полный экран недоступен — добавь игру на домашний экран');
+  }
+ }catch(e){}
+};
 $('bHouse').addEventListener('pointerdown',e=>{e.preventDefault();if(nearHouse)openHouse(nearHouse);});
 $('bFish').addEventListener('pointerdown',e=>{e.preventDefault();startFish();});
 $('bHook').addEventListener('pointerdown',e=>{e.preventDefault();hookFish();});
