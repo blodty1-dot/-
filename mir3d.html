@@ -105,12 +105,13 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0b1230;font-family:
  border:1px solid rgba(120,200,255,.4)}
 #bFish{bottom:calc(216px + env(safe-area-inset-bottom))}
 #bHorse{bottom:calc(264px + env(safe-area-inset-bottom))}
-#bShip,#bCave,#bDen{position:absolute;left:50%;transform:translateX(-50%);padding:10px 18px;border:none;border-radius:20px;
+#bShip,#bCave,#bDen,#bArena{position:absolute;left:50%;transform:translateX(-50%);padding:10px 18px;border:none;border-radius:20px;
  background:rgba(14,34,50,.88);color:#b8e8ff;font-size:14px;pointer-events:auto;display:none;cursor:pointer;z-index:11;
  border:1px solid rgba(120,200,255,.4)}
 #bShip{bottom:calc(312px + env(safe-area-inset-bottom))}
 #bCave{bottom:calc(312px + env(safe-area-inset-bottom))}
 #bDen{bottom:calc(360px + env(safe-area-inset-bottom))}
+#bArena{bottom:calc(408px + env(safe-area-inset-bottom))}
 #fishui{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(300px + env(safe-area-inset-bottom));text-align:center;display:none}
 .fbar{position:relative;width:230px;height:18px;border-radius:9px;background:#2a4a6a;border:2px solid rgba(255,255,255,.3);overflow:hidden;margin-bottom:8px}
 .fbar i{position:absolute;top:0;left:42.5%;width:15%;height:100%;background:rgba(90,220,120,.55)}
@@ -189,6 +190,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0b1230;font-family:
  <button id="bShip">⛵</button>
  <button id="bCave">🕳</button>
  <button id="bDen">🥚</button>
+ <button id="bArena">⚔️</button>
  <div id="fishui"><div class="fbar"><i></i><b id="fmark" style="left:0%"></b></div><button id="bHook">🎣 Подсечь!</button></div>
 </div>
 
@@ -928,10 +930,11 @@ function killMon(m){
  setAnim(m,'die',.55);
  sfx.kill();
  const lx=1+(P.lux||0)+(P.hsup&&P.hsup.troph?.05:0);
- dropCoins(m.root.position,[Math.round(m.gold[0]*lx),Math.round(m.gold[1]*lx)]);
+ if(!m.arena)dropCoins(m.root.position,[Math.round(m.gold[0]*lx),Math.round(m.gold[1]*lx)]);
  gainXp(m.xp);
  spawnP(m.root.position.clone().setY(m.root.position.y+m.h*.5),'#d0d0d0',10,1.4,1.6);
  if(Q){Q.got++;updQuest();}
+ if(m.arena)return;
  if(m.boss)onBossKill(m);else rollDrop(m);
 }
 function gainXp(x){
@@ -1018,12 +1021,15 @@ function hurtPlayer(dmg,from,att){
   P.gold=Math.floor(P.gold*.9);
   setTimeout(()=>{
    P.dead=false;P.hp=P.maxHp;
-   if(DUN.active)exitDungeon();
-   if(P.home)P.root.position.set(P.home.x,0,P.home.z);
-   else P.root.position.set(rnd(-2,2),0,6);
-   P.root.position.y=P.baseY=terrainH(P.root.position.x,P.root.position.z);
    P.root.rotation.x=0;P.anim={k:'idle',t:0};
    $('death').style.display='none';
+   if(AR.active)endArena(true);
+   else{
+    if(DUN.active)exitDungeon();
+    if(P.home)P.root.position.set(P.home.x,0,P.home.z);
+    else P.root.position.set(rnd(-2,2),0,6);
+    P.root.position.y=P.baseY=terrainH(P.root.position.x,P.root.position.z);
+   }
    updHud();
   },3000);
  }
@@ -1975,7 +1981,7 @@ function saveGame(){
   localStorage.setItem('mir3d1',JSON.stringify({
    name:P.name,gender:P.gender,cls:P.cls,hair:P.hair,skin:P.skin,
    lvl:P.lvl,xp:P.xp,gold:P.gold,hp:P.hp,maxHp:P.maxHp,dmg:P.dmg,
-   bag:P.bag,equip:P.equip,pos:[P.root.position.x,P.root.position.z],q:Q,dayT,tr:treasure.opened?1:0,hs:HOUSES3D.map(h=>h.owned?1:0),ap:apprCount,hm:P.home||null,lu:P.lux||0,tr2:pchest.opened?1:0,pet:P.pet||null,hsup:P.hsup||{},dmgb:P.dmgb||0,slN:P.slN||0,trN:P.trN||0,bk:P.bkills||0
+   bag:P.bag,equip:P.equip,pos:[P.root.position.x,P.root.position.z],q:Q,dayT,tr:treasure.opened?1:0,hs:HOUSES3D.map(h=>h.owned?1:0),ap:apprCount,hm:P.home||null,lu:P.lux||0,tr2:pchest.opened?1:0,pet:P.pet||null,hsup:P.hsup||{},dmgb:P.dmgb||0,slN:P.slN||0,trN:P.trN||0,bk:P.bkills||0,ab:P.abest||0
   }));
  }catch(e){}
 }
@@ -1996,7 +2002,7 @@ function startFromSave(sv){
  apprCount=sv.ap||0;
  for(let i=0;i<apprCount;i++)spawnApprentice();
  P.home=sv.hm||null;P.lux=sv.lu||0;treasure.opened=!!sv.tr;
- P.hsup=sv.hsup||{};P.dmgb=sv.dmgb||0;P.slN=sv.slN||0;P.trN=sv.trN||0;P.bkills=sv.bk||0;pchest.opened=!!sv.tr2;
+ P.hsup=sv.hsup||{};P.dmgb=sv.dmgb||0;P.slN=sv.slN||0;P.trN=sv.trN||0;P.bkills=sv.bk||0;pchest.opened=!!sv.tr2;P.abest=sv.ab||0;
  spawnNpcs();
  spawnBosses();
  spawnHorse();
@@ -3139,6 +3145,212 @@ function updWeather(dt){
  }
 }
 
+/* ============================== АРЕНА ВОЛН ============================== */
+const AGATE={x:-14,z:-18};
+{
+ const g=new THREE.Group();
+ for(const sx of[-1,1]){
+  const pil=new THREE.Mesh(new THREE.BoxGeometry(.5,3,.5),mat('#8a8a92',.9));
+  pil.position.set(sx*1.3,1.5,0);pil.castShadow=true;g.add(pil);
+ }
+ const top=new THREE.Mesh(new THREE.BoxGeometry(3.2,.5,.6),mat('#9a9aa2',.9));
+ top.position.y=3.1;top.castShadow=true;g.add(top);
+ for(const sx of[-1,1]){
+  const ban=new THREE.Mesh(new THREE.BoxGeometry(.5,.9,.06),glowing('#c94a4a'));
+  ban.position.set(sx*1.3,2.4,.31);g.add(ban);
+ }
+ const sign=new THREE.Mesh(new THREE.BoxGeometry(1.4,.4,.08),mat('#4a3a2a'));
+ sign.position.y=3.7;sign.castShadow=true;g.add(sign);
+ g.position.set(AGATE.x,terrainH(AGATE.x,AGATE.z),AGATE.z);
+ g.rotation.y=.6;
+ scene.add(g);
+}
+const ARX=700,ARZ=500;
+const AR={active:false,wave:0,mode:'solo',ret:null,pend:[],spawnT:0,rest:0};
+const allies=[];
+let arenaBuilt=false;
+function buildArena(){
+ if(arenaBuilt)return;
+ arenaBuilt=true;
+ const fy=terrainH(ARX,ARZ);
+ const fl=new THREE.Mesh(new THREE.CircleGeometry(22,28),mat('#c8b088',.9));
+ fl.rotation.x=-Math.PI/2;fl.position.set(ARX,fy+.02,ARZ);
+ fl.receiveShadow=true;scene.add(fl);
+ for(let i=0;i<30;i++){
+  if(i%9===0)continue;
+  const a=i/30*6.283,r=21;
+  const wall=new THREE.Mesh(new THREE.BoxGeometry(2.4,rnd(1.6,2.6),.8),mat('#7a7a82',.95));
+  wall.position.set(ARX+Math.cos(a)*r,fy+1,ARZ+Math.sin(a)*r);
+  wall.rotation.y=-a+Math.PI/2;
+  wall.castShadow=true;scene.add(wall);
+ }
+ for(let i=0;i<6;i++){
+  const a=i/6*6.283,r=17;
+  const tr=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,1.4,5),mat('#4a3520'));
+  tr.position.set(ARX+Math.cos(a)*r,fy+.9,ARZ+Math.sin(a)*r);scene.add(tr);
+  const fl2=new THREE.Mesh(new THREE.SphereGeometry(.15,8,8),glowing('#ff9a3a'));
+  fl2.position.set(ARX+Math.cos(a)*r,fy+1.7,ARZ+Math.sin(a)*r);scene.add(fl2);
+ }
+ const flag=new THREE.Mesh(new THREE.BoxGeometry(2.2,1.2,.06),glowing('#c94a4a'));
+ flag.position.set(ARX,fy+4.5,ARZ-20);scene.add(flag);
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.1,5,6),mat('#4a3520'));
+ pole.position.set(ARX,fy+2.5,ARZ-20);scene.add(pole);
+}
+function spawnAlly(i){
+ const root=buildHumanoid({gender:i?'f':'m',skin:i?'#e8c8a8':'#d8a878',hair:i?'#c86a2a':'#2a2a2e',shirt:'#8a2a2a',pants:'#3a3a4a'});
+ root.position.set(ARX-1.5+i*3,0,ARZ+15);
+ scene.add(root);
+ allies.push({root,cd:1+i*.5,ph:rnd(0,6),idx:i,anim:{k:'idle',t:0},moveAmt:0,baseY:0,yaw:0,baseYaw:0});
+}
+function updAllies(dt){
+ for(const a of allies){
+  a.ph+=dt;
+  const off=[[-1.8,.6],[1.8,.6]][a.idx];
+  const tx=P.root.position.x+Math.cos(P.yaw)*off[0]-Math.sin(P.yaw)*off[1];
+  const tz=P.root.position.z-Math.sin(P.yaw)*off[0]-Math.cos(P.yaw)*off[1];
+  const dx=tx-a.root.position.x,dz=tz-a.root.position.z;
+  const d=Math.hypot(dx,dz);
+  let moving=false;
+  if(d>1.1){
+   const sp=Math.min(d,7*dt);
+   a.root.position.x+=dx/d*sp;a.root.position.z+=dz/d*sp;
+   a.yaw=a.baseYaw=Math.atan2(dx,dz);
+   moving=true;
+  }
+  a.root.rotation.y=a.yaw;
+  a.baseY=terrainH(a.root.position.x,a.root.position.z);
+  a.moveAmt=moving?1:0;
+  a.cd-=dt;
+  if(a.cd<=0){
+   let best=9,tgt=null;
+   for(const m of mons){
+    if(m.dead)continue;
+    const dd=m.root.position.distanceTo(a.root.position);
+    if(dd<best){best=dd;tgt=m;}
+   }
+   if(tgt){
+    a.cd=1.3;
+    const tt=tgt;
+    setAnim(a,'swing',.45,()=>{
+     const dir=tt.root.position.clone().sub(a.root.position);dir.y=0;dir.normalize();
+     spawnP(tt.root.position.clone().setY(tt.root.position.y+tt.h*.6),'#ffd76a',4,.8,.8,3,.4);
+     damageMon(tt,Math.round((5+P.lvl*1.6)),dir);
+    });
+   }else a.cd=.5;
+  }
+  if(a.anim.k==='idle'&&moving)a.anim.k='walk';
+  if(a.anim.k==='walk'&&!moving&&a.anim.t>0)a.anim.k='idle';
+  animChar(a,dt);
+ }
+}
+function nextWave(){
+ AR.wave++;
+ const w=AR.wave;
+ const bossWave=w%4===0;
+ const n=Math.min(3+w,12);
+ AR.pend=[];
+ for(let i=0;i<n;i++){
+  const kinds=w<3?['slime','goblin','wolf']:w<6?['goblin','wolf','spider','skel']:['wolf','spider','skel','golem'];
+  const a=rnd(0,6.28),r=rnd(5,16);
+  AR.pend.push({k:pick(kinds),x:ARX+Math.cos(a)*r,z:ARZ+Math.sin(a)*r,b:1+w*.35});
+ }
+ if(bossWave){
+  const bk=pick(['golem','crab','serpent']);
+  AR.pend.push({k:bk,x:ARX,z:ARZ-8,b:(1+w*.35)*2.2});
+ }
+ AR.spawnT=0;AR.rest=2.5;
+ toast(bossWave?'⚔️ ВОЛНА '+w+' — БОСС!':'⚔️ Волна '+w+'!');
+}
+function updArena(dt){
+ if(!AR.active)return;
+ if(AR.pend.length>0){
+  AR.spawnT-=dt;
+  if(AR.spawnT<=0){
+   AR.spawnT=.35;
+   const q=AR.pend.shift();
+   const m=spawnMon(q.k,q.x,q.z,q.b);
+   m.arena=true;m.aggro=60;
+  }
+  return;
+ }
+ const alive=mons.some(m=>m.arena&&!m.dead);
+ if(!alive){
+  AR.rest-=dt;
+  if(AR.rest<=0)nextWave();
+ }
+}
+function startArena(team){
+ if(AR.active)return;
+ if(team){
+  if(P.gold<150){toast('Нужно 150🪙 за наёмников');return;}
+  P.gold-=150;
+ }
+ buildArena();
+ AR.active=true;AR.wave=0;AR.mode=team?'team':'solo';AR.ret={x:P.root.position.x,z:P.root.position.z};
+ AR.pend=[];AR.rest=1.5;
+ if(team){spawnAlly(0);spawnAlly(1);}
+ P.root.position.set(ARX,0,ARZ+18);
+ P.root.position.y=P.baseY=terrainH(ARX,ARZ);
+ $('dlg').style.display='none';
+ toast('⚔️ Волны начинаются! Награда — в конце, по числу волн');
+ updHud();
+}
+function endArena(died){
+ if(!AR.active)return;
+ const w=AR.wave;
+ AR.active=false;
+ for(let i=mons.length-1;i>=0;i--){
+  const m=mons[i];
+  if(m.arena){scene.remove(m.root);mons.splice(i,1);}
+ }
+ for(const a of allies)scene.remove(a.root);
+ allies.length=0;
+ const k=AR.mode==='team'?.75:1;
+ const gold=Math.round((50+w*45)*k),xp=Math.round((40+w*35)*k);
+ P.gold+=gold;gainXp(xp);
+ P.abest=Math.max(P.abest||0,w);
+ let itemTxt='— (дойди до волны 2)';
+ if(w>=2){
+  const tier=Math.min(5,Math.floor(w/3));
+  const m2=w>=9?2:w>=5?1:0;
+  const isW=w%2===1;
+  const it=isW?{k:'w',w:pick(WLIST),tier,m:m2}:{k:'a',tier,m:m2};
+  if(w>=4&&Math.random()<.5)it.u=pick(isW?['fire','ice','vamp','swift']:['titan','thorns','vamp']);
+  if(invAdd(it))itemTxt=itemName(it);
+ }
+ P.root.position.set(AR.ret.x,0,AR.ret.z);
+ P.root.position.y=P.baseY=terrainH(AR.ret.x,AR.ret.z);
+ sfx.lvl();
+ $('dlgBody').innerHTML='<div class="dhead"><span class="dico">⚔️</span><div><b>Арена: '+(died?'падение':'отступление')+' на волне '+w+'</b></div></div>'
+  +'<div class="dtext">🥇 Награда 1: '+gold+'🪙 и '+xp+' опыта<br>🥈 Награда 2: '+itemTxt+'<br>🏆 Рекорд: волна '+P.abest+'</div>';
+ $('dlgBtns').innerHTML='<button>К делу!</button>';
+ $('dlgBtns').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('dlg').style.display='none';});
+ $('dlg').style.display='flex';
+ updHud();saveGame();
+}
+function openArenaMenu(){
+ let btns='';
+ btns+='<button data-a="solo">⚔️ Соло — бесплатно</button>';
+ btns+='<button data-a="team">🛡 С командой (+2 наёмника) — 150🪙</button>';
+ btns+='<button data-a="abye">Выйти</button>';
+ $('dlgBody').innerHTML='<div class="dhead"><span class="dico">⚔️</span><div><b>Арена</b></div></div>'
+  +'<div class="dtext">Бесконечные волны: враги крепчают с каждой, каждый 4-й — босс. С монстров ничего не падает — вся награда в конце: 🥇 золото и опыт, 🥈 предмет. Дошёл до волны '+ (P.abest||0) +' — твой рекорд.</div>';
+ $('dlgBtns').innerHTML=btns;
+ $('dlgBtns').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  const a=b.dataset.a;
+  if(a==='abye'){$('dlg').style.display='none';return;}
+  startArena(a==='team');
+ });
+ $('dlg').style.display='flex';
+}
+function checkArena(){
+ const b=$('bArena');
+ if(sail.active){b.style.display='none';return;}
+ if(AR.active){b.style.display='block';b.textContent='🏃 Сдаться (волна '+AR.wave+')';return;}
+ const d=Math.hypot(P.root.position.x-AGATE.x,P.root.position.z-AGATE.z);
+ if(d<3.6){b.style.display='block';b.textContent='⚔️ Арена';}
+ else b.style.display='none';
+}
 /* ============================== ЦИКЛ ============================== */
 let last=performance.now(),started=false;
 function loop(){
@@ -3161,11 +3373,14 @@ function loop(){
  updSail(dt);
  shipBob(dt);
  updDen(dt);
+ updArena(dt);
+ updAllies(dt);
  checkTalk();
  checkHouse();
  checkShip();
  checkCave();
  checkDen();
+ checkArena();
  checkFish();
  checkHorse();
  updHorse(dt);
@@ -3175,6 +3390,7 @@ function loop(){
  let bb=null;
  for(const b of bosses){if(!b.dead&&b.root.position.distanceTo(P.root.position)<30){bb=b;break;}}
  if(bb){$('bossbar').style.display='block';$('bossname').textContent='👹 '+bb.boss.n;$('bossbar').querySelector('i').style.width=(bb.hp/bb.maxHp*100)+'%';}
+ else if(AR.active){$('bossbar').style.display='block';$('bossname').textContent='⚔️ АРЕНА · Волна '+AR.wave;$('bossbar').querySelector('i').style.width='100%';}
  else $('bossbar').style.display='none';
  updSky(dt);
  updWeather(dt);
@@ -3255,6 +3471,7 @@ $('bHorse').addEventListener('pointerdown',e=>{e.preventDefault();toggleMount();
 $('bShip').addEventListener('pointerdown',e=>{e.preventDefault();openShipMenu();});
 $('bCave').addEventListener('pointerdown',e=>{e.preventDefault();caveUse();});
 $('bDen').addEventListener('pointerdown',e=>{e.preventDefault();denEgg();});
+$('bArena').addEventListener('pointerdown',e=>{e.preventDefault();if(AR.active)endArena(false);else openArenaMenu();});
 const _sv=loadSave();
 if(_sv&&_sv.name){
  const b=$('mcont');
@@ -3263,7 +3480,7 @@ if(_sv&&_sv.name){
  b.onclick=()=>startFromSave(_sv);
 }
 window.addEventListener('beforeunload',()=>{if(started)saveGame();});
-window.__DBG=()=>({get P(){return P;},mons,npcs,get Q(){return Q;},useSkill,playerAttack,openDlg,dlgAct,saveGame,startFromSave,loadSave,spawnMon,dropItem,invAdd,toggleInv,animChar,setAnim,gainXp,hurtPlayer,rollDrop,updQuest,startFish,hookFish,get fish(){return fish;},toggleMount,get horse(){return horse;},treasure,hatchPet,get petS(){return petS;},enterDungeon,exitDungeon,get DUN(){return DUN;},dungeonLoot,caveUse,sailTo,get sail(){return sail;},get SHIPD(){return SHIP_DESTS;},get ship(){return ship;},openShipMenu,houseAct,get HOUSES(){return HOUSES3D;},bossCraft,get BREC(){return BREC;},get HUP(){return HUP;},invAction,damageMon,get pchest(){return pchest;},spawnIslands,denEgg,goDeeper,spawnDenMons,get DEN(){return DEN;},get dayN(){return dayN;}});
+window.__DBG=()=>({get P(){return P;},mons,npcs,get Q(){return Q;},useSkill,playerAttack,openDlg,dlgAct,saveGame,startFromSave,loadSave,spawnMon,dropItem,invAdd,toggleInv,animChar,setAnim,gainXp,hurtPlayer,rollDrop,updQuest,startFish,hookFish,get fish(){return fish;},toggleMount,get horse(){return horse;},treasure,hatchPet,get petS(){return petS;},enterDungeon,exitDungeon,get DUN(){return DUN;},dungeonLoot,caveUse,sailTo,get sail(){return sail;},get SHIPD(){return SHIP_DESTS;},get ship(){return ship;},openShipMenu,houseAct,get HOUSES(){return HOUSES3D;},bossCraft,get BREC(){return BREC;},get HUP(){return HUP;},invAction,damageMon,get pchest(){return pchest;},spawnIslands,denEgg,goDeeper,spawnDenMons,get DEN(){return DEN;},get dayN(){return dayN;},startArena,endArena,nextWave,openArenaMenu,get AR(){return AR;},get allies(){return allies;}});
 window.__booted=true;
 </script>
 </body>
