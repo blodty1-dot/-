@@ -64,6 +64,36 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0b1230;font-family:
 #joy{position:absolute;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.08);
  border:2px solid rgba(255,255,255,.2);display:none;pointer-events:none}
 #joy i{position:absolute;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.35);left:31px;top:31px}
+#cRow{flex-wrap:wrap}#cRow .opt{flex:1 1 30%}
+#bInv{width:52px;height:52px;right:calc(36px + env(safe-area-inset-right));bottom:calc(122px + env(safe-area-inset-bottom));
+ background:radial-gradient(circle at 32% 30%,#8a9aff,#3a3a9a);border:3px solid rgba(255,255,255,.3);font-size:22px}
+#bTalk{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(120px + env(safe-area-inset-bottom));padding:10px 18px;
+ border:none;border-radius:20px;background:rgba(20,26,60,.88);color:#ffe8b0;font-size:14px;pointer-events:auto;display:none;
+ border:1px solid rgba(255,215,106,.4);cursor:pointer;z-index:11}
+#invPanel{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(5,8,20,.72);pointer-events:auto}
+.icard{width:min(480px,94vw);max-height:82vh;overflow-y:auto;background:rgba(12,16,38,.96);border:1px solid rgba(140,160,255,.3);border-radius:18px;padding:18px}
+.igrid{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.islot{width:66px;height:66px;border-radius:10px;background:rgba(60,70,130,.3);border:2px solid rgba(120,140,220,.25);
+ display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px;cursor:pointer}
+.islot b{font-size:9px;font-weight:400;color:#9aa8d8;max-width:62px;overflow:hidden;text-align:center;line-height:1.1}
+.islot.sel{border-color:#ffd76a}
+.islot.r1{border-color:#5fd4e8}
+.islot.r2{border-color:#ffb84a;box-shadow:0 0 10px rgba(255,184,74,.45)}
+#invEq{font-size:12px;color:#c8d0f0;line-height:1.7}
+#invEq i{color:#8aff8a;font-style:normal}
+#invAct{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+#invAct button{flex:1;padding:10px;border:none;border-radius:10px;background:linear-gradient(90deg,#3a5ac9,#5a3ac9);color:#fff;font-size:13px;cursor:pointer;min-width:96px}
+#invAct i{color:#9aa8d8;font-size:12px}
+#dlg{position:fixed;left:0;right:0;bottom:0;z-index:45;display:none;justify-content:center;pointer-events:none}
+.dcard{width:min(520px,96vw);background:rgba(12,16,38,.97);border:1px solid rgba(140,160,255,.35);border-radius:18px 18px 0 0;padding:16px 18px 20px;pointer-events:auto}
+.dhead{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+.dico{font-size:34px}
+.dtext{color:#d8e0ff;font-size:14px;margin-bottom:10px}
+#dlgBtns{display:flex;flex-direction:column;gap:7px}
+#dlgBtns button{padding:11px;border:none;border-radius:10px;background:rgba(60,70,130,.5);color:#fff;font-size:13px;cursor:pointer;text-align:left}
+#dlgBtns button:hover{background:rgba(80,90,160,.6)}
+.qinfo{color:#ffd76a;font-size:12px;padding:6px 0}
+#mcont{display:none;width:100%;margin-top:10px;padding:13px;border:none;border-radius:14px;font-size:15px;font-weight:700;cursor:pointer;color:#fff;background:linear-gradient(90deg,#4a6ad9,#7a4ad9)}
 /* урон и хп-бары над монстрами */
 #fx{position:fixed;inset:0;pointer-events:none;z-index:9;overflow:hidden}
 .dmg{position:absolute;font-weight:800;font-size:18px;color:#ffd76a;text-shadow:0 2px 4px #000;transform:translate(-50%,-50%);white-space:nowrap}
@@ -95,9 +125,15 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0b1230;font-family:
   </div>
   <div class="mlabel">Класс</div>
   <div class="segrow" id="cRow">
-   <div class="opt sel" data-c="warrior"><span class="oi">⚔️</span><span class="on">Воин</span><div class="od">Меч, живучесть</div></div>
-   <div class="opt" data-c="mage"><span class="oi">🔮</span><span class="on">Маг</span><div class="od">Огонь, мощь</div></div>
-   <div class="opt" data-c="archer"><span class="oi">🏹</span><span class="on">Лучник</span><div class="od">Стрелы, скорость</div></div>
+   <div class="opt sel" data-c="warrior"><span class="oi">⚔️</span><span class="on">Воин</span></div>
+   <div class="opt" data-c="paladin"><span class="oi">🛡️</span><span class="on">Паладин</span></div>
+   <div class="opt" data-c="berserk"><span class="oi">🪓</span><span class="on">Берсерк</span></div>
+   <div class="opt" data-c="mage"><span class="oi">🔮</span><span class="on">Маг</span></div>
+   <div class="opt" data-c="pyro"><span class="oi">🌋</span><span class="on">Пиромант</span></div>
+   <div class="opt" data-c="cryo"><span class="oi">❄️</span><span class="on">Криомант</span></div>
+   <div class="opt" data-c="archer"><span class="oi">🏹</span><span class="on">Лучник</span></div>
+   <div class="opt" data-c="hunter"><span class="oi">🐺</span><span class="on">Охотник</span></div>
+   <div class="opt" data-c="rogue"><span class="oi">🗡️</span><span class="on">Ассасин</span></div>
   </div>
   <div class="mlabel">Цвет волос</div>
   <div class="sw" id="hairRow"></div>
@@ -106,6 +142,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0b1230;font-family:
   <div class="mlabel">Имя героя</div>
   <input id="mname" maxlength="14" placeholder="Введи имя..." value="Путник">
   <button id="mstart">▶ Начать приключение</button>
+  <button id="mcont"></button>
  </div>
 </div>
 
@@ -120,9 +157,19 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0b1230;font-family:
  <div id="quest">⚔️ Охота: убей монстров 0/8</div>
  <button class="abtn" id="bAtk">⚔️</button>
  <button class="abtn" id="bSk">🌀<span class="cd"></span></button>
+ <button class="abtn" id="bInv">🎒</button>
  <div id="joy"><i></i></div>
+ <button id="bTalk">💬</button>
 </div>
 
+<div id="invPanel"><div class="icard">
+ <div style="font-weight:800;font-size:18px;margin-bottom:6px">🎒 Инвентарь</div>
+ <div id="invEq"></div>
+ <div class="igrid" id="invGrid"></div>
+ <div id="invAct"><i>Выбери предмет</i></div>
+ <button id="invClose" style="margin-top:12px;width:100%;padding:11px;border:none;border-radius:10px;background:#3a3a6a;color:#fff;font-size:14px;cursor:pointer">Закрыть</button>
+</div></div>
+<div id="dlg"><div class="dcard"><div id="dlgBody"></div><div id="dlgBtns"></div></div></div>
 <div id="fx"></div>
 <div id="toast"></div>
 <div id="death"><h2>☠ Вы погибли</h2><p>Возрождение в деревне...</p></div>
@@ -429,6 +476,31 @@ function buildHumanoid(o){
   const fr=new THREE.Mesh(new THREE.BoxGeometry(.2,.06,.05),hairM);
   fr.position.set(0,.1,.13);head.add(fr);
  }
+ if(o.race==='elf'){
+  for(const sx of[-1,1]){
+   const ear=new THREE.Mesh(new THREE.ConeGeometry(.035,.15,5),skin);
+   ear.position.set(sx*.16,.04,0);ear.rotation.z=sx*-.95;
+   head.add(ear);
+  }
+ }else if(o.race==='beast'){
+  for(const sx of[-1,1]){
+   const ear=new THREE.Mesh(new THREE.ConeGeometry(.055,.14,5),hairM);
+   ear.position.set(sx*.1,headR+.05,0);ear.rotation.z=sx*-.3;
+   head.add(ear);
+  }
+  const tail=new THREE.Mesh(new THREE.CylinderGeometry(.03,.06,.55,6),hairM);
+  tail.position.set(0,hip-.02,-.17);tail.rotation.x=1;
+  g.add(tail);
+ }else if(o.race==='dragon'){
+  for(const sx of[-1,1]){
+   const horn=new THREE.Mesh(new THREE.ConeGeometry(.032,.13,5),mat('#e8e0d0',.5));
+   horn.position.set(sx*.07,headR+.04,0);horn.rotation.z=sx*-.45;
+   head.add(horn);
+  }
+  const tail=new THREE.Mesh(new THREE.ConeGeometry(.08,.75,7),skin);
+  tail.position.set(0,hip-.18,-.24);tail.rotation.x=1.9;
+  g.add(tail);
+ }
  g.add(head);parts.head=head;
  g.userData.parts=parts;
  return g;
@@ -553,26 +625,33 @@ function updP(dt){
 
 /* ============================== ИГРОК ============================== */
 const CLS={
- warrior:{n:'Воин',ico:'⚔️',hp:135,dmg:15,spd:4.6,weapon:'sword',skill:{n:'Вихрь клинков',cd:6,ico:'🌀'}},
- mage:{n:'Маг',ico:'🔮',hp:92,dmg:18,spd:4.3,weapon:'staff',skill:{n:'Огненный шар',cd:7,ico:'🔥'},orb:'#ff8a3a'},
- archer:{n:'Лучник',ico:'🏹',hp:108,dmg:13,spd:5.1,weapon:'bow',skill:{n:'Град стрел',cd:9,ico:'☄️'}}
+ warrior:{n:'Воин',ico:'⚔️',hp:135,dmg:15,spd:4.6,weapon:'sword',skill:{n:'Вихрь',ico:'🌀',cd:6,id:'whirl'}},
+ paladin:{n:'Паладин',ico:'🛡️',hp:155,dmg:13,spd:4.4,weapon:'sword',skill:{n:'Исцеление',ico:'✨',cd:12,id:'heal'}},
+ berserk:{n:'Берсерк',ico:'🪓',hp:120,dmg:17,spd:4.9,weapon:'sword',skill:{n:'Ярость',ico:'🔥',cd:14,id:'rage'}},
+ mage:{n:'Маг',ico:'🔮',hp:92,dmg:18,spd:4.3,weapon:'staff',skill:{n:'Огненный шар',ico:'💥',cd:7,id:'fireball'},orb:'#8ad4ff'},
+ pyro:{n:'Пиромант',ico:'🌋',hp:88,dmg:20,spd:4.2,weapon:'staff',skill:{n:'Метеор',ico:'☄️',cd:10,id:'meteor'},orb:'#ff8a3a'},
+ cryo:{n:'Криомант',ico:'❄️',hp:96,dmg:16,spd:4.4,weapon:'staff',skill:{n:'Ледяная нова',ico:'❄',cd:9,id:'nova'},orb:'#a8e8ff'},
+ archer:{n:'Лучник',ico:'🏹',hp:108,dmg:13,spd:5.1,weapon:'bow',skill:{n:'Град стрел',ico:'🌧️',cd:9,id:'rain'}},
+ hunter:{n:'Охотник',ico:'🐺',hp:112,dmg:14,spd:5.3,weapon:'bow',skill:{n:'Залп',ico:'🎯',cd:5,id:'multi'}},
+ rogue:{n:'Ассасин',ico:'🗡️',hp:100,dmg:16,spd:5.7,weapon:'sword',skill:{n:'Рывок',ico:'💨',cd:6,id:'dash'}}
 };
 let P=null;
 function makePlayer(opts){
  const cls=CLS[opts.cls];
  const root=buildHumanoid({gender:opts.gender,skin:opts.skin,hair:opts.hair,
-  shirt:opts.gender==='f'?(opts.cls==='mage'?'#8a4ac0':'#d45a7a'):(opts.cls==='mage'?'#4a3a9a':'#3a6ac9'),
-  pants:opts.cls==='mage'?'#2a2a4a':'#3a4a6a'});
- const w=buildWeapon(cls.weapon,ri(0,1));
- if(cls.weapon==='bow')attachBow(root,w);else attachR(root,w);
+  shirt:opts.gender==='f'?(opts.cls==='mage'||opts.cls==='pyro'||opts.cls==='cryo'?'#8a4ac0':'#d45a7a'):(opts.cls==='mage'||opts.cls==='pyro'||opts.cls==='cryo'?'#4a3a9a':'#3a6ac9'),
+  pants:opts.cls==='mage'||opts.cls==='pyro'||opts.cls==='cryo'?'#2a2a4a':'#3a4a6a'});
  root.position.set(0,terrainH(0,4),4);
  scene.add(root);
- P={root,cls:opts.cls,name:opts.name||'Путник',gender:opts.gender,
+ P={root,cls:opts.cls,name:opts.name||'Путник',gender:opts.gender,hair:opts.hair,skin:opts.skin,
   hp:cls.hp,maxHp:cls.hp,dmg:cls.dmg,spd:cls.spd,lvl:1,xp:0,gold:0,
-  yaw:0,baseYaw:0,moveAmt:0,baseY:0,ph:0,atkcd:0,skcd:0,
-  anim:{k:'idle',t:0},orbCol:cls.orb};
+  yaw:0,baseYaw:0,moveAmt:0,baseY:0,ph:0,atkcd:0,skcd:0,inv:0,dead:false,
+  anim:{k:'idle',t:0},orbCol:cls.orb||'#8ad4ff',
+  bag:[],equip:{w:null,a:null},rage:0,guard:0,frz:0,wmesh:null};
  P.baseY=root.position.y;
+ rebuildWeapon();
 }
+
 function attachR(root,w){
  const P2=root.userData.parts;
  w.position.set(0,-.58,.03);w.rotation.x=Math.PI*.06;
@@ -688,6 +767,7 @@ function shootBolt(from,dir,dmg,col,aoe,spd){
  m.position.copy(from);scene.add(m);
  projs.push({m,v:dir.clone().multiplyScalar(spd||14),life:2.4,dmg,grav:0,from:'p',aoe:aoe||0,col});
  sfx.cast();
+ return projs[projs.length-1];
 }
 function updProjs(dt){
  for(let i=projs.length-1;i>=0;i--){
@@ -782,8 +862,8 @@ function killMon(m){
  dropCoins(m.root.position,m.gold);
  gainXp(m.xp);
  spawnP(m.root.position.clone().setY(m.root.position.y+m.h*.5),'#d0d0d0',10,1.4,1.6);
- questKills++;
- updQuest();
+ if(Q){Q.got++;updQuest();}
+ rollDrop(m);
 }
 function gainXp(x){
  P.xp+=x;
@@ -799,26 +879,24 @@ function gainXp(x){
 }
 const xpNeed=()=>40+P.lvl*80;
 function playerAttack(){
- if(!P||P.atkcd>0||P.dead||P.anim.k!=='idle'&&P.anim.k!=='walk')return;
- const cls=P.cls;
- if(cls==='warrior'){
+ if(!P||P.atkcd>0||P.dead)return;
+ if(P.anim.k!=='idle'&&P.anim.k!=='walk')return;
+ const w=CLS[P.cls].weapon;
+ if(w==='sword'){
   P.atkcd=.55;
-  setAnim(P,'swing',.45,()=>{
-   sfx.swing();
-   hitCone(2.1,1.35,P.dmg);
-  });
- }else if(cls==='archer'){
+  setAnim(P,'swing',.45,()=>{sfx.swing();hitCone(2.1,1.35,AP());});
+ }else if(w==='bow'){
   P.atkcd=.65;
   setAnim(P,'shoot',.5,()=>{
    const dir=new THREE.Vector3(Math.sin(P.baseYaw),0,Math.cos(P.baseYaw));
    const from=getHandPos(P).addScaledVector(dir,.3).setY(getHandPos(P).y+.1);
-   shootArrow(from,dir,Math.round(P.dmg*1.15));
+   shootArrow(from,dir,Math.round(AP()*1.15));
   });
  }else{
   P.atkcd=.8;
   setAnim(P,'cast',.7,()=>{
    const dir=new THREE.Vector3(Math.sin(P.baseYaw),0,Math.cos(P.baseYaw));
-   shootBolt(getHandPos(P).add(dir.clone().multiplyScalar(.4)),dir,Math.round(P.dmg*1.2),'#8ad4ff',0,15);
+   shootBolt(getHandPos(P).add(dir.clone().multiplyScalar(.4)),dir,Math.round(AP()*1.2),'#8ad4ff',0,15);
   });
  }
  updBtns();
@@ -840,43 +918,17 @@ function hitCone(range,halfAng,dmg){
  return hitAny;
 }
 function useSkill(){
- if(!P||P.skcd>0||P.dead||(P.anim.k!=='idle'&&P.anim.k!=='walk'))return;
- const cls=P.cls;
- P.skcd=CLS[cls].skill.cd;
- if(cls==='warrior'){
-  setAnim(P,'spin',.75,()=>{
-   sfx.swing();
-   for(const m of mons){
-    if(m.dead)continue;
-    if(m.root.position.distanceTo(P.root.position)<2.7+m.r)damageMon(m,Math.round(P.dmg*1.6),fromCenter(P.root.position,m));
-   }
-  });
- }else if(cls==='mage'){
-  setAnim(P,'cast',.7,()=>{
-   const dir=new THREE.Vector3(Math.sin(P.baseYaw),0,Math.cos(P.baseYaw));
-   shootBolt(getHandPos(P).add(dir.clone().multiplyScalar(.4)),dir,Math.round(P.dmg*2),'#ff8a3a',2.6,11);
-  });
- }else{
-  setAnim(P,'shoot',.6,()=>{
-   sfx.arrow();
-   const fw=new THREE.Vector3(Math.sin(P.baseYaw),0,Math.cos(P.baseYaw));
-   const center=P.root.position.clone().addScaledVector(fw,7);
-   for(let i=0;i<12;i++){
-    const off=new THREE.Vector3(rnd(-2.6,2.6),0,rnd(-2.6,2.6));
-    const tp=center.clone().add(off);
-    const from=tp.clone().setY(tp.y+11);
-    const dir=tp.clone().sub(from).normalize();
-    setTimeout(()=>{
-     if(!P)return;
-     shootArrow(from,dir,Math.round(P.dmg*.9));
-    },i*90);
-   }
-  });
- }
+ if(!P||P.dead||P.skcd>0)return;
+ if(P.anim.k!=='idle'&&P.anim.k!=='walk')return;
+ const sk=CLS[P.cls].skill;
+ P.skcd=sk.cd;
+ SKILLS[sk.id].use();
  updBtns();
 }
 function hurtPlayer(dmg,from){
  if(P.dead||P.inv>0)return;
+ if(P.guard>0){spawnP(P.root.position.clone().setY(P.root.position.y+1),'#8ab0ff',4,.8,.8);return;}
+ dmg=Math.max(1,dmg-armorDef());
  P.hp-=dmg;
  P.inv=.5;
  dmgNum(P.root.position.x,P.root.position.y+2,dmg,'phit');
@@ -1046,16 +1098,18 @@ canvas.addEventListener('touchend',e=>{
 $('bAtk').addEventListener('pointerdown',e=>{e.preventDefault();playerAttack();});
 $('bSk').addEventListener('pointerdown',e=>{e.preventDefault();useSkill();});
 
-/* ============================== КВЕСТ ============================== */
-let questKills=0,questNeed=8,questN=1;
+/* ============================== КВЕСТЫ ============================== */
+let Q=null;
+const defaultQ=()=>({t:'⚔️ Охота: убей монстров',kind:'any',need:8,got:0,gold:50,xp:40,npc:false});
 function updQuest(){
- $('quest').textContent='⚔️ Охота: убей монстров '+Math.min(questKills,questNeed)+'/'+questNeed;
- if(questKills>=questNeed){
-  const rw=50+P.lvl*20;
-  P.gold+=rw;gainXp(40+questN*15);
+ if(!Q)Q=defaultQ();
+ $('quest').textContent=(Q.npc?Q.t:'⚔️ Охота: убей монстров')+' '+Math.min(Q.got,Q.need)+'/'+Q.need;
+ if(Q.got>=Q.need){
+  P.gold+=Q.gold;gainXp(Q.xp);
+  if(Q.item){const w={k:'w',w:CLS[P.cls].weapon,tier:1,m:rollRarity()};invAdd(w);toast('🎁 Награда: '+itemName(w));}
   sfx.quest();
-  toast('✅ Квест выполнен! +'+rw+' золота');
-  questN++;questNeed+=4;questKills=0;
+  toast('✅ Задание выполнено! +'+Q.gold+'🪙 +'+Q.xp+' опыта');
+  Q=defaultQ();
   updHud();
  }
 }
@@ -1161,6 +1215,8 @@ function updPlayer(dt){
  P.atkcd=Math.max(0,P.atkcd-dt);
  P.skcd=Math.max(0,P.skcd-dt);
  P.inv=Math.max(0,(P.inv||0)-dt);
+ P.rage=Math.max(0,(P.rage||0)-dt);
+ P.guard=Math.max(0,(P.guard||0)-dt);
 }
 function upMon(m,dt){
  if(m.dead){
@@ -1172,6 +1228,7 @@ function upMon(m,dt){
   }
   return;
  }
+ if(m.frz>0){m.frz-=dt;m.moveAmt=0;m.root.position.y=m.baseY;return;}
  const pd=m.root.position.distanceTo(P.root.position);
  m.acd=Math.max(0,m.acd-dt);
  let chasing=false;
@@ -1265,6 +1322,434 @@ function animWrap(e,dt){
  animMon(e,dt);
 }
 
+/* ============================== ПРЕДМЕТЫ И РЕДКОСТИ ============================== */
+const RAR=[{n:'',c:'#c8d0e0',m:1},{n:'✦ ',c:'#5fd4e8',m:1.35},{n:'ω ',c:'#ffb84a',m:1.8}];
+const WTYPES={sword:{n:'меч',b:6},staff:{n:'посох',b:7},bow:{n:'лук',b:5}};
+const WTIERS=['Ржавый','Стальной','Серебряный','Пламенный','Звёздный'];
+const ARMOR=[{n:'Тканевая',def:1},{n:'Кожаная',def:3},{n:'Кольчуга',def:5},{n:'Латы',def:8},{n:'Мифриловая',def:12}];
+const MATS={fang:{n:'Клык',v:5},goo:{n:'Слизь',v:3},pelt:{n:'Шкура',v:6},ore:{n:'Руда',v:7},herb:{n:'Трава',v:4}};
+const MATICONS={fang:'🦷',goo:'🟢',pelt:'🟤',ore:'⛏️',herb:'🌿'};
+function itemName(it){
+ if(it.k==='w')return RAR[it.m].n+WTIERS[it.tier].toLowerCase()+' '+WTYPES[it.w].n;
+ if(it.k==='a')return RAR[it.m].n+ARMOR[it.tier].n.toLowerCase()+' броня';
+ if(it.k==='p')return it.id==='hp_s'?'Зелье лечения':'Большое зелье';
+ return MATS[it.id].n;
+}
+function itemIcon(it){
+ if(it.k==='w')return it.w==='sword'?'⚔️':it.w==='staff'?'🔮':'🏹';
+ if(it.k==='a')return '🛡️';
+ if(it.k==='p')return '🧪';
+ return MATICONS[it.id];
+}
+function itemVal(it){
+ if(it.k==='w')return Math.round((12+it.tier*16)*RAR[it.m].m);
+ if(it.k==='a')return Math.round((10+it.tier*14)*RAR[it.m].m);
+ if(it.k==='p')return it.id==='hp_s'?7:16;
+ return MATS[it.id].v;
+}
+function wpnBonus(){const e=P&&P.equip&&P.equip.w;return e?Math.round((WTYPES[e.w].b+e.tier*3)*RAR[e.m].m):0;}
+function armorDef(){const e=P&&P.equip&&P.equip.a;return e?Math.round(ARMOR[e.tier].def*(e.m===2?1.5:e.m===1?1.2:1)):0;}
+const AP=()=>Math.round((P.dmg+wpnBonus())*(P.rage>0?1.8:1));
+function rebuildWeapon(){
+ if(P.wmesh&&P.wmesh.parent)P.wmesh.parent.remove(P.wmesh);
+ P.wmesh=null;
+ const kind=CLS[P.cls].weapon;
+ const e=P.equip.w;
+ const w=buildWeapon(kind,e?e.tier:0);
+ if(e&&e.m>0){
+  w.traverse(o=>{
+   if(o.material&&o.material.emissive){
+    o.material=o.material.clone();
+    o.material.emissive=new THREE.Color(RAR[e.m].c);
+    o.material.emissiveIntensity=.55;
+   }
+  });
+ }
+ if(kind==='bow')attachBow(P.root,w);else attachR(P.root,w);
+ P.wmesh=w;
+}
+/* ---------- инвентарь ---------- */
+const INV_MAX=24;
+function invAdd(it){
+ if(P.bag.length>=INV_MAX){toast('🎒 Инвентарь полон!');return false;}
+ P.bag.push(it);sfx.coin();return true;
+}
+let selInv=-1,invOpen=false;
+function renderInv(){
+ const g=$('invGrid');g.innerHTML='';
+ P.bag.forEach((it,i)=>{
+  const d=document.createElement('div');
+  d.className='islot'+(i===selInv?' sel':'')+(it.m?' r'+it.m:'');
+  d.innerHTML='<span>'+itemIcon(it)+'</span><b>'+itemName(it)+'</b>';
+  d.onclick=()=>{selInv=i;renderInv();};
+  g.appendChild(d);
+ });
+ const eq=P.equip;
+ $('invEq').innerHTML='⚔️ '+(eq.w?itemName(eq.w):'— кулаки —')+' <i>+'+wpnBonus()+' урона</i><br>🛡️ '+(eq.a?itemName(eq.a):'— нет —')+' <i>+'+armorDef()+' защиты</i>';
+ const it=P.bag[selInv];
+ const act=$('invAct');
+ if(!it){act.innerHTML='<i>Выбери предмет</i>';return;}
+ let btns='';
+ if(it.k==='w'||it.k==='a')btns+='<button data-a="eq">Надеть</button>';
+ if(it.k==='p')btns+='<button data-a="use">Выпить</button>';
+ btns+='<button data-a="sell">Продать ('+itemVal(it)+'🪙)</button>';
+ act.innerHTML=btns;
+ act.querySelectorAll('button').forEach(b=>b.onclick=()=>invAction(b.dataset.a));
+}
+function invAction(a){
+ const it=P.bag[selInv];
+ if(!it)return;
+ if(a==='eq'){
+  const slot=it.k==='w'?'w':'a';
+  const old=P.equip[slot];
+  P.equip[slot]=it;
+  P.bag.splice(selInv,1);
+  if(old)P.bag.push(old);
+  if(slot==='w')rebuildWeapon();
+  toast('Надето: '+itemName(it));
+  selInv=-1;
+ }else if(a==='use'){
+  const heal=it.id==='hp_s'?45:110;
+  P.hp=Math.min(P.maxHp,P.hp+heal);
+  spawnP(P.root.position.clone().setY(P.root.position.y+1.2),'#8aff8a',10,1,1.6,3,.6);
+  beep(500,.15,'sine',.05,200);
+  P.bag.splice(selInv,1);selInv=-1;
+  toast('+'+heal+' здоровья');
+ }else if(a==='sell'){
+  P.gold+=itemVal(it);
+  P.bag.splice(selInv,1);selInv=-1;
+  sfx.coin();updHud();
+ }
+ renderInv();updHud();
+}
+function toggleInv(){
+ invOpen=!invOpen;
+ $('invPanel').style.display=invOpen?'flex':'none';
+ if(invOpen)renderInv();
+}
+/* ---------- дроп с монстров ---------- */
+const drops=[];
+function dropItem(it,pos){
+ const col=it.k==='p'?'#ff6a8a':RAR[it.m].c;
+ const m=new THREE.Mesh(new THREE.OctahedronGeometry(.17,0),glowing(col));
+ m.position.set(pos.x+rnd(-.6,.6),pos.y+.5,pos.z+rnd(-.6,.6));
+ scene.add(m);
+ drops.push({it,m,life:45,ph:rnd(0,6)});
+}
+function rollRarity(){const r=Math.random();return r<.05?2:r<.2?1:0;}
+function rollDrop(m){
+ const d=Math.hypot(m.root.position.x,m.root.position.z);
+ const tmax=d>70?3:d>45?2:1;
+ const r=Math.random();
+ if(r<.1)dropItem({k:'w',w:pick(['sword','staff','bow']),tier:ri(0,tmax),m:rollRarity()},m.root.position);
+ else if(r<.18)dropItem({k:'a',tier:ri(0,tmax),m:rollRarity()},m.root.position);
+ else if(r<.34)dropItem({k:'p',id:Math.random()<.75?'hp_s':'hp_l'},m.root.position);
+ else if(r<.7)dropItem({k:'m',id:pick(['fang','goo','pelt','ore','herb'])},m.root.position);
+}
+function updDrops(dt){
+ for(let i=drops.length-1;i>=0;i--){
+  const d=drops[i];
+  d.life-=dt;d.ph+=dt*2.5;
+  const gy=Math.max(terrainH(d.m.position.x,d.m.position.z),WATER_Y+.1);
+  d.m.position.y=gy+.35+Math.sin(d.ph)*.08;
+  d.m.rotation.y+=dt*2;
+  if(P&&!P.dead&&d.m.position.distanceTo(P.root.position)<1.5){
+   if(invAdd(d.it)){
+    toast('📦 '+itemName(d.it));
+    spawnP(d.m.position,d.it.k==='p'?'#ff6a8a':RAR[d.it.m].c,6,.9,1.5);
+    scene.remove(d.m);drops.splice(i,1);
+   }
+   continue;
+  }
+  if(d.life<=0){scene.remove(d.m);drops.splice(i,1);}
+ }
+}
+/* ---------- навыки 9 классов ---------- */
+const SKILLS={
+ whirl:{use(){
+  setAnim(P,'spin',.75,()=>{
+   sfx.swing();
+   for(const m of mons){
+    if(m.dead)continue;
+    if(m.root.position.distanceTo(P.root.position)<2.7+m.r)damageMon(m,Math.round(AP()*1.6),fromCenter(P.root.position,m));
+   }
+  });
+ }},
+ heal:{use(){
+  P.hp=Math.min(P.maxHp,P.hp+Math.round(P.maxHp*.45));
+  spawnP(P.root.position.clone().setY(P.root.position.y+1.2),'#a8ffb0',16,1.2,2,2.5,.8);
+  beep(520,.2,'sine',.05,240);
+  toast('✨ Свет исцеляет раны');
+ }},
+ rage:{use(){
+  P.rage=6;
+  spawnP(P.root.position.clone().setY(P.root.position.y+1),'#ff5a3a',18,1.4,2,2,.7);
+  beep(120,.3,'sawtooth',.06,80);
+  toast('🔥 Ярость! Урон ×1.8 на 6 сек');
+ }},
+ guard:{use(){
+  P.guard=2.5;
+  spawnP(P.root.position.clone().setY(P.root.position.y+1),'#8ab0ff',18,1.2,1.5,2,.7);
+  beep(300,.25,'sine',.05,-100);
+  toast('🛡️ Барьер на 2.5 сек');
+ }},
+ fireball:{use(){
+  setAnim(P,'cast',.7,()=>{
+   const dir=new THREE.Vector3(Math.sin(P.baseYaw),0,Math.cos(P.baseYaw));
+   shootBolt(getHandPos(P).add(dir.clone().multiplyScalar(.4)),dir,Math.round(AP()*2),'#ff8a3a',2.6,11);
+  });
+ }},
+ meteor:{use(){
+  setAnim(P,'cast',.7,()=>{
+   const fw=new THREE.Vector3(Math.sin(P.baseYaw),0,Math.cos(P.baseYaw));
+   const tp=P.root.position.clone().addScaledVector(fw,8);
+   const from=tp.clone().setY(tp.y+13);
+   const dir=tp.clone().setY(tp.y).sub(from).normalize();
+   const pr=shootBolt(from,dir,Math.round(AP()*2.4),'#ff5a2a',3.4,17);
+   if(pr)pr.m.scale.setScalar(2.4);
+  });
+ }},
+ nova:{use(){
+  spawnP(P.root.position.clone().setY(P.root.position.y+1),'#8ad4ff',24,3.4,1.2,2,.8);
+  for(const m of mons){
+   if(m.dead)continue;
+   if(m.root.position.distanceTo(P.root.position)<4.5+m.r){
+    m.frz=3;
+    damageMon(m,Math.round(AP()*.9),fromCenter(P.root.position,m));
+   }
+  }
+  beep(600,.25,'sine',.05,-300);
+  toast('❄️ Враги заморожены!');
+ }},
+ rain:{use(){
+  setAnim(P,'shoot',.6,()=>{
+   sfx.arrow();
+   const fw=new THREE.Vector3(Math.sin(P.baseYaw),0,Math.cos(P.baseYaw));
+   const center=P.root.position.clone().addScaledVector(fw,7);
+   for(let i=0;i<12;i++){
+    const off=new THREE.Vector3(rnd(-2.6,2.6),0,rnd(-2.6,2.6));
+    const tp=center.clone().add(off);
+    const from=tp.clone().setY(tp.y+11);
+    const dir=tp.clone().sub(from).normalize();
+    setTimeout(()=>{if(P&&!P.dead)shootArrow(from,dir,Math.round(AP()*.9));},i*90);
+   }
+  });
+ }},
+ multi:{use(){
+  setAnim(P,'shoot',.5,()=>{
+   const fw=new THREE.Vector3(Math.sin(P.baseYaw),0,Math.cos(P.baseYaw));
+   const from=getHandPos(P).addScaledVector(fw,.3);
+   for(const a of[-.4,-.2,0,.2,.4]){
+    const d=fw.clone().applyAxisAngle(new THREE.Vector3(0,1,0),a);
+    shootArrow(from.clone(),d,Math.round(AP()*.85));
+   }
+  });
+ }},
+ dash:{use(){
+  const fw=new THREE.Vector3(Math.sin(P.baseYaw),0,Math.cos(P.baseYaw));
+  const from=P.root.position.clone();
+  P.root.position.addScaledVector(fw,5.5);
+  P.root.position.y=P.baseY=terrainH(P.root.position.x,P.root.position.z);
+  spawnP(from,'#c8b0ff',14,1.6,1.2);
+  for(const m of mons){
+   if(m.dead)continue;
+   const to=m.root.position.clone().sub(from);to.y=0;
+   const t=clamp(to.dot(fw)/5.5,0,1);
+   const cp=from.clone().addScaledVector(fw,5.5*t);
+   if(m.root.position.distanceTo(cp)<m.r+1)damageMon(m,Math.round(AP()*1.7),fw);
+  }
+  sfx.swing();
+ }}
+};
+/* ============================== НПС 4 РАС ============================== */
+const RACES={human:{n:'Человек',ico:'🧑',sc:1},elf:{n:'Эльф',ico:'🧝',sc:1.06},beast:{n:'Зверолюд',ico:'🦊',sc:.97},dragon:{n:'Драконид',ico:'🐲',sc:1.03}};
+const NPC_DEFS=[
+ {name:'Лиара',race:'elf',role:'trader',g:'f',hair:'#e8e8e8',skin:'#f2d8c0',shirt:'#4a9a7a'},
+ {name:'Борис',race:'human',role:'smith',g:'m',hair:'#5a3a1e',skin:'#e8b890',shirt:'#7a4a2a'},
+ {name:'Маара',race:'beast',role:'quest',g:'f',hair:'#c86a2a',skin:'#d89a5a',shirt:'#6a4a8a'},
+ {name:'Ксарн',race:'dragon',role:'quest',g:'m',hair:'#2a6a5a',skin:'#5a9a8a',shirt:'#3a5a4a'},
+ {name:'Тимка',race:'human',role:'vill',g:'m',hair:'#e8c85a',skin:'#f2c9a0',shirt:'#5a8ac9'},
+ {name:'Сильвана',race:'elf',role:'vill',g:'f',hair:'#c86aff',skin:'#f2e0d0',shirt:'#8a5ac9'},
+ {name:'Рыжик',race:'beast',role:'trader2',g:'m',hair:'#8a2a2a',skin:'#c98a5a',shirt:'#b07a3a'},
+ {name:'Игнис',race:'dragon',role:'vill',g:'f',hair:'#ff8a3a',skin:'#7ab89a',shirt:'#4a6a8a'}
+];
+const npcs=[];
+let dlgNpc=null,nearNpcG=null;
+function spawnNpcs(){
+ for(const d of NPC_DEFS){
+  const root=buildHumanoid({gender:d.g,race:d.race,skin:d.skin,hair:d.hair,shirt:d.shirt,pants:d.g==='f'?'#5a4a6a':'#4a3a2a'});
+  root.scale.setScalar(RACES[d.race].sc*(d.role==='smith'?1.08:1));
+  const ang=rnd(0,6.28),r=rnd(4,9);
+  root.position.set(Math.cos(ang)*r,0,Math.sin(ang)*r);
+  scene.add(root);
+  npcs.push({d,root,yaw:rnd(0,6.28),baseYaw:0,moveAmt:0,ph:rnd(0,6),baseY:0,anim:{k:'idle',t:0},wt:rnd(1,4),wx:root.position.x,wz:root.position.z,fr:0});
+ }
+}
+function updNpc(n,dt){
+ if(dlgNpc===n){n.moveAmt=0;animChar(n,dt);return;}
+ n.wt-=dt;
+ if(n.wt<=0){
+  n.wt=rnd(3,7);
+  const a=rnd(0,6.28),r=rnd(2,9);
+  n.wx=Math.cos(a)*r;n.wz=Math.sin(a)*r;
+ }
+ const dir=tmpV.set(n.wx-n.root.position.x,0,n.wz-n.root.position.z);
+ const dl=dir.length();
+ if(dl>.5){
+  dir.normalize();
+  n.root.position.addScaledVector(dir,1.6*dt);
+  n.moveAmt=.45;
+  const ty=Math.atan2(dir.x,dir.z);
+  let dy=ty-n.yaw;
+  while(dy>Math.PI)dy-=Math.PI*2;
+  while(dy<-Math.PI)dy+=Math.PI*2;
+  n.yaw+=dy*Math.min(1,dt*6);
+ }else n.moveAmt=0;
+ n.baseY=terrainH(n.root.position.x,n.root.position.z);
+ n.root.rotation.y=n.yaw;n.baseYaw=n.yaw;
+ animChar(n,dt);
+}
+function checkTalk(){
+ let best=2.4,nn=null;
+ for(const n of npcs){
+  const d=n.root.position.distanceTo(P.root.position);
+  if(d<best){best=d;nn=n;}
+ }
+ nearNpcG=nn;
+ const b=$('bTalk');
+ if(nn&&!dlgNpc){b.style.display='block';b.textContent='💬 '+nn.d.name;}
+ else b.style.display='none';
+}
+/* ---------- диалоги ---------- */
+function npcLine(n){
+ const L={
+  trader:['Лучшие зелья в деревне!','Свежие, ещё пахнут травами.','Для друзей — скидка!'],
+  trader2:['Редкие товары с юга!','Могу и выкупить твой хлам.'],
+  smith:['Мой молоток не знает усталости.','Принеси золото — сделаю оружие острее.','Пять сердец дружбы — и работаю вдвое дешевле духом!'],
+  quest:['Дороги кишат монстрами.','Нужен герой... это ты?','Деревня надеется на тебя.'],
+  vill:['Хороший сегодня день.','Говорят, в лесу завёлся матёрый волк...','Осторожнее за деревней!','Эльфы говорят, за озером красивые места.']
+ };
+ return pick(L[n.d.role]);
+}
+function upCost(slot){
+ const e=P.equip[slot];
+ const t=e?e.tier:-1;
+ if(t>=4)return 0;
+ return 60*(t+1);
+}
+function openDlg(n){
+ dlgNpc=n;
+ const d=n.d,R=RACES[d.race];
+ const ROLE={trader:'Торговец',smith:'Кузнец',quest:'Староста',vill:'Житель'};
+ let body='<div class="dhead"><span class="dico">'+R.ico+'</span><div><b>'+d.name+'</b><br><i>'+R.n+' · '+ROLE[d.role]+' · ❤'+n.fr+'/5</i></div></div>';
+ body+='<div class="dtext">'+npcLine(n)+'</div>';
+ const btn=(a,t)=>'<button data-a="'+a+'">'+t+'</button>';
+ let btns='';
+ if(d.role==='trader'||d.role==='trader2'){
+  const pc=n.fr>=5?10:15;
+  btns+=btn('buy_s','🧪 Зелье лечения — '+pc+'🪙'+(n.fr>=5?' (скидка ❤5)':''));
+  btns+=btn('buy_l','🧪 Большое зелье — 35🪙');
+  btns+=btn('sellm','💰 Продать все материалы');
+ }
+ if(d.role==='smith'){
+  const cw=upCost('w'),ca=upCost('a');
+  btns+=btn('upw','⚒️ Улучшить оружие — '+(cw===0?'макс.':cw+'🪙'));
+  btns+=btn('upa','🛡️ Улучшить броню — '+(ca===0?'макс.':ca+'🪙'));
+ }
+ if(d.role==='quest'){
+  if(!Q.npc)btns+=btn('qtake','📜 Взять задание');
+  else btns+='<div class="qinfo">📜 '+Q.t+' — '+Q.got+'/'+Q.need+'</div>';
+ }
+ btns+=btn('gift','🎁 Подарить 10🪙 (симпатия ❤'+n.fr+'/5)');
+ btns+=btn('bye','До встречи');
+ $('dlgBody').innerHTML=body;
+ $('dlgBtns').innerHTML=btns;
+ $('dlgBtns').querySelectorAll('button').forEach(b=>b.onclick=()=>dlgAct(n,b.dataset.a));
+ $('dlg').style.display='flex';
+}
+function dlgAct(n,a){
+ if(a==='bye'){$('dlg').style.display='none';dlgNpc=null;return;}
+ if(a==='gift'){
+  if(P.gold<10){toast('Мало золота');return;}
+  P.gold-=10;n.fr=Math.min(5,n.fr+1);
+  spawnP(n.root.position.clone().setY(n.root.position.y+1.7),'#ff6a8a',8,1,1.6,3,.7);
+  toast('❤ '+n.d.name+': симпатия '+n.fr+'/5');
+  if(n.fr===3){if(invAdd({k:'p',id:'hp_l'}))toast('🎁 Подарок: Большое зелье');}
+  if(n.fr===5){const w={k:'w',w:CLS[P.cls].weapon,tier:2,m:1};if(invAdd(w))toast('🎁 Подарок: '+itemName(w));}
+  updHud();openDlg(n);return;
+ }
+ if(a==='buy_s'){
+  const c=n.fr>=5?10:15;
+  if(P.gold<c)toast('Мало золота');
+  else{P.gold-=c;if(invAdd({k:'p',id:'hp_s'}))toast('Куплено зелье');}
+ }else if(a==='buy_l'){
+  if(P.gold<35)toast('Мало золота');
+  else{P.gold-=35;if(invAdd({k:'p',id:'hp_l'}))toast('Куплено большое зелье');}
+ }else if(a==='sellm'){
+  let sum=0;
+  P.bag=P.bag.filter(it=>{if(it.k==='m'){sum+=itemVal(it);return false;}return true;});
+  if(sum>0){P.gold+=sum;sfx.coin();toast('Продано на '+sum+'🪙');}else toast('Нет материалов');
+ }else if(a==='upw'||a==='upa'){
+  const slot=a==='upw'?'w':'a';
+  const c=upCost(slot);
+  if(c===0)toast('Уже максимум');
+  else if(P.gold<c)toast('Мало золота');
+  else{
+   P.gold-=c;
+   if(P.equip[slot]){
+    P.equip[slot].tier++;
+    if(P.equip[slot].m<2&&Math.random()<.15)P.equip[slot].m++;
+   }else{
+    if(slot==='w')P.equip.w={k:'w',w:CLS[P.cls].weapon,tier:0,m:0};
+    else P.equip.a={k:'a',tier:0,m:0};
+   }
+   if(slot==='w')rebuildWeapon();
+   toast('Улучшено: '+itemName(P.equip[slot]));
+   sfx.lvl();
+  }
+ }else if(a==='qtake'){
+  const nm={slime:'слизней',goblin:'гоблинов',wolf:'волков',any:'монстров'};
+  const tg=pick(['slime','goblin','wolf','any']);
+  Q={t:'📜 Задание '+n.d.name+': убей '+nm[tg],kind:tg,need:ri(6,10),got:0,gold:60+P.lvl*15,xp:50,item:Math.random()<.4,npc:true};
+  toast('📜 Новое задание от '+n.d.name);
+ }
+ updHud();openDlg(n);
+}
+/* ============================== СОХРАНЕНИЕ ============================== */
+function saveGame(){
+ if(!P)return;
+ try{
+  localStorage.setItem('mir3d1',JSON.stringify({
+   name:P.name,gender:P.gender,cls:P.cls,hair:P.hair,skin:P.skin,
+   lvl:P.lvl,xp:P.xp,gold:P.gold,hp:P.hp,maxHp:P.maxHp,dmg:P.dmg,
+   bag:P.bag,equip:P.equip,pos:[P.root.position.x,P.root.position.z],q:Q,dayT
+  }));
+ }catch(e){}
+}
+function loadSave(){
+ try{return JSON.parse(localStorage.getItem('mir3d1'));}catch(e){return null;}
+}
+function startFromSave(sv){
+ makePlayer({gender:sv.gender,cls:sv.cls,hair:sv.hair,skin:sv.skin,name:sv.name});
+ P.lvl=sv.lvl||1;P.xp=sv.xp||0;P.gold=sv.gold||0;
+ P.maxHp=sv.maxHp||P.maxHp;P.hp=sv.hp||P.maxHp;P.dmg=sv.dmg||P.dmg;
+ P.bag=sv.bag||[];P.equip=sv.equip||{w:null,a:null};
+ rebuildWeapon();
+ Q=sv.q||defaultQ();
+ if(sv.pos)P.root.position.set(sv.pos[0],0,sv.pos[1]);
+ P.root.position.y=P.baseY=terrainH(P.root.position.x,P.root.position.z);
+ dayT=sv.dayT||.32;
+ spawnNpcs();
+ started=true;
+ $('menu').style.display='none';
+ $('hud').style.display='block';
+ $('bSk').firstChild.textContent=CLS[P.cls].skill.ico;
+ updHud();updQuest();
+ toast('С возвращением, '+P.name+'!');
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&started)saveGame();});
+setInterval(()=>{if(started&&P)saveGame();},20000);
+
 /* ============================== ЦИКЛ ============================== */
 let last=performance.now(),started=false;
 function loop(){
@@ -1281,6 +1766,9 @@ function loop(){
  updProjs(dt);
  updP(dt);
  updCoins(dt);
+ updDrops(dt);
+ for(const n of npcs)updNpc(n,dt);
+ checkTalk();
  updSky(dt);
  updFx(dt);
  updBtns();
@@ -1336,13 +1824,27 @@ $('mstart').onclick=()=>{
  const name=($('mname').value||'Путник').trim().slice(0,14);
  makePlayer({gender:selG,cls:selC,hair:HAIRS[selHair],skin:SKINS[selSkin],name});
  spawnAll();
+ spawnNpcs();
+ Q=defaultQ();
  started=true;
  $('menu').style.display='none';
  $('hud').style.display='block';
  $('bSk').firstChild.textContent=CLS[P.cls].skill.ico;
  updHud();updQuest();
  toast('Добро пожаловать в Иной Мир, '+name+'!');
+ saveGame();
 };
+$('bInv').addEventListener('pointerdown',e=>{e.preventDefault();toggleInv();});
+$('invClose').onclick=()=>toggleInv();
+$('bTalk').addEventListener('pointerdown',e=>{e.preventDefault();if(nearNpcG)openDlg(nearNpcG);});
+const _sv=loadSave();
+if(_sv&&_sv.name){
+ const b=$('mcont');
+ b.style.display='block';
+ b.textContent='▶ Продолжить: '+_sv.name+' · ур.'+_sv.lvl+' · '+CLS[_sv.cls].n;
+ b.onclick=()=>startFromSave(_sv);
+}
+window.addEventListener('beforeunload',()=>{if(started)saveGame();});
 window.__booted=true;
 </script>
 </body>
