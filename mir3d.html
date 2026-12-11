@@ -822,7 +822,7 @@ function makePlayer(opts){
   hp:cls.hp,maxHp:cls.hp,dmg:cls.dmg,spd:cls.spd,lvl:1,xp:0,gold:0,
   yaw:0,baseYaw:0,moveAmt:0,baseY:0,ph:0,atkcd:0,skcd:0,inv:0,dead:false,
   anim:{k:'idle',t:0},orbCol:cls.orb||'#8ad4ff',
-  bag:[],equip:{w:null,a:null},rage:0,guard:0,frz:0,wmesh:null,hsup:{},dmgb:0,slN:0,trN:0,bkills:0,pet:null,biz:null,hcust:null};
+  bag:[],equip:{w:null,a:null},rage:0,guard:0,frz:0,wmesh:null,hsup:{},dmgb:0,slN:0,trN:0,bkills:0,pet:null,biz:null,hcust:null,gld:null};
  P.baseY=root.position.y;
  rebuildWeapon();
 }
@@ -1046,7 +1046,8 @@ function killMon(m){
  m.dead=true;m.deadT=0;
  setAnim(m,'die',.55);
  sfx.kill();
- const lx=1+(P.lux||0)+(P.hsup&&P.hsup.troph?.05:0);
+ if(P.gld&&!m.arena)addGp(m.boss?25:1);
+ const lx=1+(P.lux||0)+(P.hsup&&P.hsup.troph?.05:0)+(P.gld?(P.gld.rk||0)*.02:0);
  if(!m.arena)dropCoins(m.root.position,[Math.round(m.gold[0]*lx),Math.round(m.gold[1]*lx)]);
  gainXp(m.xp);
  if(petS.root&&!m.arena){
@@ -1327,6 +1328,7 @@ function updQuest(){
  $('quest').textContent=(Q.npc?Q.t:'⚔️ Охота: убей монстров')+' '+Math.min(Q.got,Q.need)+'/'+Q.need;
  if(Q.got>=Q.need){
   P.gold+=Q.gold;gainXp(Q.xp);
+  if(P.gld)addGp(15);
   if(Q.item){const w={k:'w',w:CLS[P.cls].weapon,tier:1,m:rollRarity()};invAdd(w);toast('🎁 Награда: '+itemName(w));}
   sfx.quest();
   toast('✅ Задание выполнено! +'+Q.gold+'🪙 +'+Q.xp+' опыта');
@@ -2176,7 +2178,7 @@ function saveGame(){
   localStorage.setItem('mir3d1',JSON.stringify({
    name:P.name,gender:P.gender,cls:P.cls,hair:P.hair,skin:P.skin,
    lvl:P.lvl,xp:P.xp,gold:P.gold,hp:P.hp,maxHp:P.maxHp,dmg:P.dmg,
-   bag:P.bag,equip:P.equip,pos:[P.root.position.x,P.root.position.z],q:Q,dayT,tr:treasure.opened?1:0,hs:HOUSES3D.map(h=>h.owned?1:0),ap:apprCount,hm:P.home||null,lu:P.lux||0,tr2:pchest.opened?1:0,pet:P.pet||null,hsup:P.hsup||{},dmgb:P.dmgb||0,slN:P.slN||0,trN:P.trN||0,bk:P.bkills||0,ab:P.abest||0,uwl:UW.chests.map(c=>c.open?1:0),bz:P.biz||null,hc:P.hcust||null
+   bag:P.bag,equip:P.equip,pos:[P.root.position.x,P.root.position.z],q:Q,dayT,tr:treasure.opened?1:0,hs:HOUSES3D.map(h=>h.owned?1:0),ap:apprCount,hm:P.home||null,lu:P.lux||0,tr2:pchest.opened?1:0,pet:P.pet||null,hsup:P.hsup||{},dmgb:P.dmgb||0,slN:P.slN||0,trN:P.trN||0,bk:P.bkills||0,ab:P.abest||0,uwl:UW.chests.map(c=>c.open?1:0),bz:P.biz||null,hc:P.hcust||null,gd:P.gld||null
   }));
  }catch(e){}
 }
@@ -2200,6 +2202,7 @@ function startFromSave(sv){
  P.hsup=sv.hsup||{};P.dmgb=sv.dmgb||0;P.slN=sv.slN||0;P.trN=sv.trN||0;P.bkills=sv.bk||0;pchest.opened=!!sv.tr2;P.abest=sv.ab||0;
  if(sv.uwl)sv.uwl.forEach((v,i)=>{if(v&&UW.chests[i]){UW.chests[i].open=true;UW.chests[i].g.children[1].rotation.x=.9;}});
  if(sv.hc){P.hcust=sv.hc;for(const h of HOUSES3D)applyHouseCust(h);}
+ if(sv.gd)P.gld=sv.gd;
  if(sv.bz){
   P.biz=sv.bz;PB();
   for(const b of BIZS){
@@ -2257,6 +2260,10 @@ function checkHouse(){
   const d=Math.hypot(P.root.position.x-h.g.position.x,P.root.position.z-h.g.position.z);
   if(d<best){best=d;nearHouse=h;}
  }
+ {
+  const d=Math.hypot(P.root.position.x-GUILG.position.x,P.root.position.z-GUILG.position.z);
+  if(d<best){best=d;nearHouse={name:'Гильдия авантюристов',owned:true,guild:true};}
+ }
  for(const b of BIZS){
   const d=Math.hypot(P.root.position.x-b.g.position.x,P.root.position.z-b.g.position.z);
   if(d<best){best=d;nearHouse={name:b.name,owned:b.owned,price:b.price,biz:b};}
@@ -2273,6 +2280,7 @@ function checkHouse(){
 }
 function openHouse(h){
  if(h.biz){openBiz(h.biz);return;}
+ if(h.guild){openGuild();return;}
  if(h.pchest){
   const btn=(a,t)=>'<button data-a="'+a+'">'+t+'</button>';
   $('dlgBody').innerHTML='<div class="dhead"><span class="dico">🏴‍☠️</span><div><b>Пиратский сундук</b></div></div><div class="dtext">'+(pchest.opened?'Пусто. Пираты ничего не оставили.':'Заперт пиратский замок... но кто из вас двоих страшнее?')+'</div>';
@@ -2577,6 +2585,94 @@ function custAct(h,a){
   toast('🌸 Клумба разбита!');sfx.coin();
  }
  updHud();saveGame();openHouse(h);
+}
+/* ============================== ГИЛЬДИЯ АВАНТЮРИСТОВ ============================== */
+const GUILD={x:-5,z:-17};
+addHouse(GUILD.x,GUILD.z,-1.8,1.0,'#5a5a7a','#c9b86a');
+const GUILG=W.houses[W.houses.length-1];
+const GRANKS=[['F',0],['E',50],['D',150],['C',350],['B',700],['A',1200],['S',2000],['SS',3000],['SSS',5000]];
+function guildRankIdx(gp){let r=0;for(let i=0;i<GRANKS.length;i++)if(gp>=GRANKS[i][1])r=i;return r;}
+function addGp(n){
+ if(!P.gld)return;
+ P.gld.gp+=n;
+ const nr=guildRankIdx(P.gld.gp);
+ if(nr>(P.gld.rk||0)){
+  P.gld.rk=nr;
+  toast('🎉 ГИЛЬДИЯ: новый ранг '+GRANKS[nr][0]+'! Золото с монстров +'+(nr*2)+'%');
+  sfx.lvl();updHud();saveGame();
+ }
+}
+const ATLAS=[
+ {id:'luga',n:'Луга и деревня',price:0,rank:0,d:['🟢 Слизни — ур. 1-3','👹 Гоблины — ур. 3-6','🌿 Спокойные земли вокруг деревни']},
+ {id:'les',n:'Тёмный лес',price:100,rank:1,d:['🐺 Волки — ур. 5-9','🕷 Пауки — ур. 8-12','👑 Босс: Паучья Матка — ур. 20 (восток, гнездо)']},
+ {id:'holmy',n:'Каменные холмы',price:250,rank:2,d:['💀 Скелеты — ур. 12-18','🪨 Големы — ур. 18-25','👑 Босс: Король Гоблинов — ур. 22 (северо-запад)','👑 Босс: Голем-Титан — ур. 35 (восток)']},
+ {id:'drevles',n:'Древний лес',price:500,rank:3,d:['🐺 Одичавшие волки — ур. 10-16','👑 Босс: Древний Волк — ур. 30 (юг, у берега)','👑 Босс: Скелет-Владыка — ур. 32 (юго-запад)']},
+ {id:'ostrov',n:'Морские острова',price:900,rank:4,d:['🦀 Крабы-мутанты — ур. 20-28','🏴‍☠️ Пираты — ур. 24-32','👑 Босс: Кракен — ур. 40 (остров руин)','👑 Босс: Пиратский Атаман — ур. 38 (форт)','⛵ Туда можно приплыть на корабле от пирса']},
+ {id:'glubiny',n:'Морские глубины',price:1500,rank:5,d:['🐍 Мурены — ур. 25-35 (кусаются под водой!)','👑 Босс: Морской Змей — ур. 45 (открытое море)','🤿 Ныряй в глубокой воде: клады, жемчуг, кислород 60 сек']},
+ {id:'logovo',n:'Звериное логово',price:2500,rank:6,d:['🐻 Звери-стражи — ур. 28-38','🥚 Могучие яйца питомцев (редкий шанс)','👑 Хозяйка логова охраняет гнездо (юго-запад карты)']},
+ {id:'podzem',n:'Подземелья',price:4000,rank:7,d:['☠️ Этаж 1: монстры ур. 20-30','☠️ Этаж 2: монстры ур. 35-50 (глубже — страшнее)','💎 Сундуки с ω-добычей на каждом этаже','🚪 Вход в пещере на востоке']}
+];
+function openGuild(){
+ const btn=(a,t)=>'<button data-a="'+a+'">'+t+'</button>';
+ if(!P.gld){
+  $('dlgBody').innerHTML='<div class="dhead"><span class="dico">🏛</span><div><b>Гильдия авантюристов</b></div></div><div class="dtext">Вступай в гильдию! Получай очки (GP) за монстров, боссов и задания. Ранги: F → E → D → C → B → A → S → SS → SSS. Каждый ранг: +2% золота с монстров и доступ к новым картам атласа!</div>';
+  $('dlgBtns').innerHTML=btn('gjoin','✍ Вступить в гильдию (бесплатно)')+btn('gb','Выйти');
+ }else{
+  const r=guildRankIdx(P.gld.gp);
+  const nxt=GRANKS[r+1];
+  let body='<div class="dhead"><span class="dico">🏛</span><div><b>Гильдия авантюристов</b><br><i>Ранг '+GRANKS[r][0]+' · '+P.gld.gp+' GP</i></div></div>';
+  body+='<div class="dtext">'+(nxt?('До ранга '+nxt[0]+': ещё '+(nxt[1]-P.gld.gp)+' GP'):'🏆 Высший ранг SSS достигнут!')+'</div>';
+  body+='<div class="qinfo">💰 Бонус ранга: +'+(r*2)+'% золота с монстров</div>';
+  $('dlgBtns').innerHTML=btn('gatlas','🗺 Атлас монстров')+btn('gb','Выйти');
+ }
+ $('dlgBtns').querySelectorAll('button').forEach(b=>b.onclick=()=>guildAct(b.dataset.a));
+ $('dlg').style.display='flex';
+}
+function openAtlas(){
+ const btn=(a,t)=>'<button data-a="'+a+'">'+t+'</button>';
+ const r=guildRankIdx(P.gld.gp);
+ let body='<div class="dhead"><span class="dico">🗺</span><div><b>Атлас монстров</b><br><i>Твой ранг: '+GRANKS[r][0]+'</i></div></div>';
+ body+='<div class="dtext">Карты показывают, какие монстры водятся в краях и какого они уровня. Купи карту — она твоя навсегда.</div>';
+ let btns='';
+ for(const m of ATLAS){
+  if(P.gld.maps[m.id])btns+=btn('gmap_'+m.id,'📖 '+m.n+' — читать');
+  else btns+=btn('gmap_'+m.id,'🗺 '+m.n+' — '+(m.price===0?'бесплатно':m.price+'🪙')+' (нужен ранг '+GRANKS[m.rank][0]+')');
+ }
+ btns+=btn('gback','Назад');
+ $('dlgBody').innerHTML=body;
+ $('dlgBtns').innerHTML=btns;
+ $('dlgBtns').querySelectorAll('button').forEach(b=>b.onclick=()=>guildAct(b.dataset.a));
+ $('dlg').style.display='flex';
+}
+function viewAtlasMap(m){
+ const btn=(a,t)=>'<button data-a="'+a+'">'+t+'</button>';
+ let body='<div class="dhead"><span class="dico">📖</span><div><b>'+m.n+'</b></div></div>';
+ body+='<div class="dtext">'+m.d.join('<br>')+'</div>';
+ $('dlgBody').innerHTML=body;
+ $('dlgBtns').innerHTML=btn('gback','Назад');
+ $('dlgBtns').querySelectorAll('button').forEach(b=>b.onclick=()=>guildAct(b.dataset.a));
+ $('dlg').style.display='flex';
+}
+function guildAct(a){
+ if(a==='gb'){$('dlg').style.display='none';return;}
+ if(a==='gjoin'){
+  P.gld={gp:0,rk:0,maps:{}};
+  toast('🏛 Ты в гильдии! Ранг F. Убивай монстров и повышай ранг!');
+  sfx.lvl();saveGame();openGuild();return;
+ }
+ if(a==='gatlas'){openAtlas();return;}
+ if(a==='gback'){openGuild();return;}
+ if(a.startsWith('gmap_')){
+  const m=ATLAS.find(x=>x.id===a.slice(5));
+  if(!m)return;
+  if(P.gld.maps[m.id]){viewAtlasMap(m);return;}
+  const r=guildRankIdx(P.gld.gp);
+  if(r<m.rank){toast('🔒 Нужен ранг '+GRANKS[m.rank][0]+' (у тебя '+GRANKS[r][0]+')');return;}
+  if(P.gold<m.price){toast('Нужно '+m.price+'🪙');return;}
+  P.gold-=m.price;P.gld.maps[m.id]=1;
+  toast('🗺 Куплена карта: '+m.n+'! Теперь ты знаешь его монстров.');
+  sfx.lvl();updHud();saveGame();openAtlas();return;
+ }
 }
 /* ============================== КУЗНИЦА ============================== */
 {
@@ -4384,7 +4480,7 @@ if(_sv&&_sv.name){
  b.onclick=()=>startFromSave(_sv);
 }
 window.addEventListener('beforeunload',()=>{if(started)saveGame();});
-window.__DBG=()=>({get P(){return P;},mons,npcs,get Q(){return Q;},useSkill,playerAttack,openDlg,dlgAct,saveGame,startFromSave,loadSave,spawnMon,dropItem,invAdd,toggleInv,animChar,setAnim,gainXp,hurtPlayer,rollDrop,updQuest,startFish,hookFish,get fish(){return fish;},toggleMount,get horse(){return horse;},treasure,hatchPet,get petS(){return petS;},enterDungeon,exitDungeon,get DUN(){return DUN;},dungeonLoot,caveUse,sailTo,get sail(){return sail;},get SHIPD(){return SHIP_DESTS;},get ship(){return ship;},openShipMenu,houseAct,get HOUSES(){return HOUSES3D;},bossCraft,get BREC(){return BREC;},get HUP(){return HUP;},invAction,damageMon,get pchest(){return pchest;},spawnIslands,denEgg,goDeeper,spawnDenMons,get DEN(){return DEN;},get dayN(){return dayN;},startArena,endArena,nextWave,openArenaMenu,get AR(){return AR;},get allies(){return allies;},rebuildWeapon,get avm(){return P&&P.avm;},updAmbient,toggleEmote,standUp,doJump,toggleDive,upDive,get dive(){return P&&P.dive;},get o2(){return P&&P.o2;},get UW(){return UW;},bizAct,openBiz,get BIZS(){return BIZS;},get IVM(){return IVM;},startInterview,custAct,updBiz,evolvePet,rebuildPet,petRide,petAct,openPetPanel,get petMount(){return petMount;}});
+window.__DBG=()=>({get P(){return P;},mons,npcs,get Q(){return Q;},useSkill,playerAttack,openDlg,dlgAct,saveGame,startFromSave,loadSave,spawnMon,dropItem,invAdd,toggleInv,animChar,setAnim,gainXp,hurtPlayer,rollDrop,updQuest,startFish,hookFish,get fish(){return fish;},toggleMount,get horse(){return horse;},treasure,hatchPet,get petS(){return petS;},enterDungeon,exitDungeon,get DUN(){return DUN;},dungeonLoot,caveUse,sailTo,get sail(){return sail;},get SHIPD(){return SHIP_DESTS;},get ship(){return ship;},openShipMenu,houseAct,get HOUSES(){return HOUSES3D;},bossCraft,get BREC(){return BREC;},get HUP(){return HUP;},invAction,damageMon,get pchest(){return pchest;},spawnIslands,denEgg,goDeeper,spawnDenMons,get DEN(){return DEN;},get dayN(){return dayN;},startArena,endArena,nextWave,openArenaMenu,get AR(){return AR;},get allies(){return allies;},rebuildWeapon,get avm(){return P&&P.avm;},updAmbient,toggleEmote,standUp,doJump,toggleDive,upDive,get dive(){return P&&P.dive;},get o2(){return P&&P.o2;},get UW(){return UW;},bizAct,openBiz,get BIZS(){return BIZS;},get IVM(){return IVM;},startInterview,custAct,updBiz,evolvePet,rebuildPet,petRide,petAct,openPetPanel,get petMount(){return petMount;},openGuild,guildAct,addGp,get ATLAS(){return ATLAS;},get GRANKS(){return GRANKS;}});
 window.__booted=true;
 </script>
 </body>
