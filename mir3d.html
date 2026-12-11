@@ -676,7 +676,9 @@ const MOB={
  slime:{n:'Слизень',hp:28,dmg:6,spd:2.3,xp:15,gold:[2,6],aggro:9,r:.65,h:.7},
  goblin:{n:'Гоблин',hp:46,dmg:10,spd:3.5,xp:27,gold:[4,12],aggro:12,r:.55,h:1.2},
  wolf:{n:'Волк',hp:38,dmg:9,spd:5.2,xp:23,gold:[1,5],aggro:14,r:.6,h:.9},
- spider:{n:'Паук',hp:34,dmg:11,spd:3.8,xp:25,gold:[3,9],aggro:13,r:.7,h:.9}
+ spider:{n:'Паук',hp:34,dmg:11,spd:3.8,xp:25,gold:[3,9],aggro:13,r:.7,h:.9},
+ skel:{n:'Скелет',hp:60,dmg:14,spd:4.0,xp:45,gold:[8,20],aggro:15,r:.55,h:1.25},
+ golem:{n:'Каменный голем',hp:130,dmg:22,spd:2.2,xp:75,gold:[15,35],aggro:10,r:.8,h:1.9}
 };
 const mons=[];
 function mkSlime(){
@@ -727,7 +729,7 @@ function mkWolf(){
 }
 function spawnMon(kind,x,z,boost){
  const d=MOB[kind];
- const root=kind==='slime'?mkSlime():kind==='goblin'?mkGoblin():kind==='spider'?mkSpider():mkWolf();
+ const root=kind==='slime'?mkSlime():kind==='goblin'?mkGoblin():kind==='spider'?mkSpider():kind==='golem'?mkGolem():kind==='skel'?mkSkel():mkWolf();
  root.position.set(x,terrainH(x,z),z);
  scene.add(root);
  const m={kind,root,hp:Math.round(d.hp*(boost||1)*(1+P.lvl*.06)),maxHp:Math.round(d.hp*(boost||1)*(1+P.lvl*.06)),
@@ -749,8 +751,8 @@ function spawnOne(){
  const d=Math.hypot(x,z);
  let kind;
  if(d<45)kind='slime';
- else if(d<70)kind=pick(['goblin','wolf','slime']);
- else kind=pick(['wolf','goblin','spider']);
+ else if(d<70)kind=pick(['goblin','wolf','slime','skel']);
+ else kind=pick(['wolf','goblin','spider','skel','golem']);
  const boost=1+Math.max(0,(d-40))*.018;
  spawnMon(kind,x,z,boost);
 }
@@ -859,6 +861,8 @@ function damageMon(m,dmg,dir){
  const crit=Math.random()<.1;
  if(crit)dmg=Math.round(dmg*2);
  m.hp-=dmg;
+ if(P.equip.w&&P.equip.w.u==='ice'&&Math.random()<.2){m.frz=1.5;spawnP(m.root.position.clone().setY(m.root.position.y+m.h*.6),'#8ad4ff',4,.6,.8);}
+ if(P.equip.w&&P.equip.w.u==='vamp')P.hp=Math.min(P.maxHp,P.hp+Math.max(1,Math.round(dmg*.1)));
  spawnP(m.root.position.clone().setY(m.root.position.y+m.h*.6),crit?'#ff5a6a':'#ffd76a',crit?10:5,1.2,1.2);
  dmgNum(m.root.position.x,m.root.position.y+m.h+.3,dmg,crit?'crit':'');
  if(crit)sfx.crit();else sfx.hit();
@@ -895,17 +899,17 @@ function playerAttack(){
  if(P.anim.k!=='idle'&&P.anim.k!=='walk')return;
  const w=CLS[P.cls].weapon;
  if(w==='sword'){
-  P.atkcd=.55;
+  P.atkcd=.55*(P.equip.w&&P.equip.w.u==='swift'?.85:1);
   setAnim(P,'swing',.45,()=>{sfx.swing();hitCone(2.1,1.35,AP());});
  }else if(w==='bow'){
-  P.atkcd=.65;
+  P.atkcd=.65*(P.equip.w&&P.equip.w.u==='swift'?.85:1);
   setAnim(P,'shoot',.5,()=>{
    const dir=new THREE.Vector3(Math.sin(P.baseYaw),0,Math.cos(P.baseYaw));
    const from=getHandPos(P).addScaledVector(dir,.3).setY(getHandPos(P).y+.1);
    shootArrow(from,dir,Math.round(AP()*1.15));
   });
  }else{
-  P.atkcd=.8;
+  P.atkcd=.8*(P.equip.w&&P.equip.w.u==='swift'?.85:1);
   setAnim(P,'cast',.7,()=>{
    const dir=new THREE.Vector3(Math.sin(P.baseYaw),0,Math.cos(P.baseYaw));
    shootBolt(getHandPos(P).add(dir.clone().multiplyScalar(.4)),dir,Math.round(AP()*1.2),'#8ad4ff',0,15);
@@ -937,11 +941,17 @@ function useSkill(){
  SKILLS[sk.id].use();
  updBtns();
 }
-function hurtPlayer(dmg,from){
+function hurtPlayer(dmg,from,att){
  if(P.dead||P.inv>0)return;
  if(P.guard>0){spawnP(P.root.position.clone().setY(P.root.position.y+1),'#8ab0ff',4,.8,.8);return;}
  dmg=Math.max(1,dmg-armorDef());
  P.hp-=dmg;
+ if(att&&!att.dead&&P.equip.a&&P.equip.a.u==='thorns'){
+  const t=Math.max(1,Math.round(dmg*.3));
+  att.hp-=t;
+  dmgNum(att.root.position.x,att.root.position.y+att.h+.3,t,'');
+  if(att.hp<=0)killMon(att);
+ }
  P.inv=.5;
  dmgNum(P.root.position.x,P.root.position.y+2,dmg,'phit');
  spawnP(P.root.position.clone().setY(P.root.position.y+1),'#ff5a6a',6,1.2,1.2);
@@ -1140,6 +1150,10 @@ function updSky(dt){
  skyC.copy(cNight).lerp(cDay,f);
  const dawn=clamp(1-Math.abs(sy)/.22,0,1)*.55;
  skyC.lerp(cDawn,dawn);
+ if(weather.k==='rain')skyC.multiplyScalar(.8);
+ if(weather.k==='snow')skyC.lerp(new THREE.Color(0xdde8f8),.4);
+ if(weather.k==='storm'){skyC.multiplyScalar(.6);if(weather.flash>0)skyC.addScalar(weather.flash);}
+ scene.fog.far=weather.k==='storm'?120:weather.k==='rain'?150:175;
  scene.background=skyC;
  scene.fog.color.copy(skyC);
  sun.intensity=.12+1.05*f;
@@ -1236,6 +1250,10 @@ function updPlayer(dt){
  P.inv=Math.max(0,(P.inv||0)-dt);
  P.rage=Math.max(0,(P.rage||0)-dt);
  P.guard=Math.max(0,(P.guard||0)-dt);
+ if(P.equip.a&&P.equip.a.u==='vamp'){
+  P.regen=(P.regen||0)+dt;
+  if(P.regen>2){P.regen=0;P.hp=Math.min(P.maxHp,P.hp+2);}
+ }
 }
 function upMon(m,dt){
  if(m.dead){
@@ -1265,15 +1283,15 @@ function upMon(m,dt){
     m.acd=1.25;
     if(m.kind==='slime'){
      setAnim(m,'bite',.5,()=>{
-      if(m.root.position.distanceTo(P.root.position)<stop+.7)hurtPlayer(m.dmg,dir);
+      if(m.root.position.distanceTo(P.root.position)<stop+.7)hurtPlayer(m.dmg,dir,m);
      });
     }else if(m.kind==='wolf'){
      setAnim(m,'bite',.45,()=>{
-      if(m.root.position.distanceTo(P.root.position)<stop+.7)hurtPlayer(m.dmg,dir);
+      if(m.root.position.distanceTo(P.root.position)<stop+.7)hurtPlayer(m.dmg,dir,m);
      });
     }else{
      setAnim(m,'swing',.55,()=>{
-      if(m.root.position.distanceTo(P.root.position)<stop+.7)hurtPlayer(m.dmg,dir);
+      if(m.root.position.distanceTo(P.root.position)<stop+.7)hurtPlayer(m.dmg,dir,m);
      });
     }
    }
@@ -1359,14 +1377,16 @@ function animWrap(e,dt){
 
 /* ============================== ПРЕДМЕТЫ И РЕДКОСТИ ============================== */
 const RAR=[{n:'',c:'#c8d0e0',m:1},{n:'✦ ',c:'#5fd4e8',m:1.35},{n:'ω ',c:'#ffb84a',m:1.8}];
+const UNIQ={fire:{n:'Огненный',ico:'🔥'},ice:{n:'Ледяной',ico:'❄️'},vamp:{n:'Вампирский',ico:'🩸'},swift:{n:'Стремительный',ico:'💨'},titan:{n:'Титановый',ico:'⛰️'},thorns:{n:'Шипастый',ico:'🌵'}};
 const WTYPES={sword:{n:'меч',b:6},staff:{n:'посох',b:7},bow:{n:'лук',b:5}};
 const WTIERS=['Ржавый','Стальной','Серебряный','Пламенный','Звёздный'];
 const ARMOR=[{n:'Тканевая',def:1},{n:'Кожаная',def:3},{n:'Кольчуга',def:5},{n:'Латы',def:8},{n:'Мифриловая',def:12}];
 const MATS={fang:{n:'Клык',v:5},goo:{n:'Слизь',v:3},pelt:{n:'Шкура',v:6},ore:{n:'Руда',v:7},herb:{n:'Трава',v:4}};
 const MATICONS={fang:'🦷',goo:'🟢',pelt:'🟤',ore:'⛏️',herb:'🌿'};
 function itemName(it){
- if(it.k==='w')return RAR[it.m].n+WTIERS[it.tier].toLowerCase()+' '+WTYPES[it.w].n;
- if(it.k==='a')return RAR[it.m].n+ARMOR[it.tier].n.toLowerCase()+' броня';
+ const up=it.u&&UNIQ[it.u]?UNIQ[it.u].ico+' '+UNIQ[it.u].n+' ':'';
+ if(it.k==='w')return up+RAR[it.m].n+WTIERS[it.tier].toLowerCase()+' '+WTYPES[it.w].n;
+ if(it.k==='a')return up+RAR[it.m].n+ARMOR[it.tier].n.toLowerCase()+' броня';
  if(it.k==='p')return it.id==='hp_s'?'Зелье лечения':'Большое зелье';
  return MATS[it.id].n;
 }
@@ -1377,14 +1397,14 @@ function itemIcon(it){
  return MATICONS[it.id];
 }
 function itemVal(it){
- if(it.k==='w')return Math.round((12+it.tier*16)*RAR[it.m].m);
- if(it.k==='a')return Math.round((10+it.tier*14)*RAR[it.m].m);
+ if(it.k==='w')return Math.round((12+it.tier*16)*RAR[it.m].m*(it.u?2:1));
+ if(it.k==='a')return Math.round((10+it.tier*14)*RAR[it.m].m*(it.u?2:1));
  if(it.k==='p')return it.id==='hp_s'?7:16;
  return MATS[it.id].v;
 }
 function wpnBonus(){const e=P&&P.equip&&P.equip.w;return e?Math.round((WTYPES[e.w].b+e.tier*3)*RAR[e.m].m):0;}
-function armorDef(){const e=P&&P.equip&&P.equip.a;return e?Math.round(ARMOR[e.tier].def*(e.m===2?1.5:e.m===1?1.2:1)):0;}
-const AP=()=>Math.round((P.dmg+wpnBonus())*(P.rage>0?1.8:1));
+function armorDef(){const e=P&&P.equip&&P.equip.a;if(!e)return 0;return Math.round(ARMOR[e.tier].def*(e.m===2?1.5:e.m===1?1.2:1)*(e.u==='titan'?1.5:1));}
+const AP=()=>Math.round((P.dmg+wpnBonus())*(P.rage>0?1.8:1)*(P.equip.w&&P.equip.w.u==='fire'?1.25:1));
 function rebuildWeapon(){
  if(P.wmesh&&P.wmesh.parent)P.wmesh.parent.remove(P.wmesh);
  P.wmesh=null;
@@ -1695,6 +1715,10 @@ function openDlg(n){
   btns+=btn('temper','⚗️ Закалить оружие (2⛏️ → шанс ✦/ω)');
   btns+=btn('hire','👤 Нанять ученика — 300🪙 ('+apprCount+'/3)');
   btns+=btn('order','📜 Заказ: принести 5⛏️ руды → 120+🪙');
+  btns+=btn('uniq_w','✨ Уникальное оружие (5⛏️+3🦷+150🪙)');
+  btns+=btn('uniq_a','✨ Уникальная броня (5⛏️+3🟤+150🪙)');
+  btns+=btn('ow','📜 Оружие НА ЗАКАЗ (4⛏️+2🦷+120🪙 — выбери тип)');
+  btns+=btn('oa','📜 Броня НА ЗАКАЗ (4⛏️+2🟤+120🪙)');
  }
  if(d.role==='quest'){
   if(!Q.npc)btns+=btn('qtake','📜 Взять задание');
@@ -1780,6 +1804,26 @@ function dlgAct(n,a){
  }else if(a==='order'){
   if(countMat('ore')>=5){takeMat('ore',5);const g=120+P.lvl*10;P.gold+=g;sfx.coin();toast('📜 Заказ выполнен: +'+g+'🪙');}
   else toast('Принесите 5⛏️ руды (у вас '+countMat('ore')+')');
+ }else if(a==='uniq_w'||a==='uniq_a'){
+  const isW=a==='uniq_w';
+  if(P.gold<150)toast('Нужно 150🪙');
+  else if(countMat('ore')<5||(isW?countMat('fang')<3:countMat('pelt')<3))toast(isW?'Нужно: 5⛏️ руды + 3🦷 клыка':'Нужно: 5⛏️ руды + 3🟤 шкуры');
+  else{
+   P.gold-=150;takeMat('ore',5);takeMat(isW?'fang':'pelt',3);
+   const u=pick(isW?['fire','ice','vamp','swift']:['titan','thorns','vamp']);
+   const cur=isW?(P.equip.w?P.equip.w.tier:0):(P.equip.a?P.equip.a.tier:0);
+   let tier=Math.min(4,cur+1);
+   if(Math.random()<.25&&tier<4)tier++;
+   const it=isW?{k:'w',w:pick(['sword','staff','bow']),tier,m:Math.random()<.3?2:1,u}:{k:'a',tier,m:Math.random()<.3?2:1,u};
+   if(invAdd(it)){toast('✨ Шедевр кузни: '+itemName(it));sfx.lvl();}
+  }
+ }else if(a==='ow'||a==='oa'){
+  orderMode=a==='ow'?'w':'a';
+  openOrder();
+ }else if(a==='obye'){
+  orderMode=null;$('dlg').style.display='none';
+ }else if(a==='op_sword'||a==='op_staff'||a==='op_bow'||a==='op_armor'){
+  makeOrder(a==='op_sword'?'sword':a==='op_staff'?'staff':a==='op_bow'?'bow':'armor');
  }else if(a==='qtake'){
   const nm={slime:'слизней',goblin:'гоблинов',wolf:'волков',any:'монстров'};
   const tg=pick(['slime','goblin','wolf','any']);
@@ -1971,6 +2015,39 @@ function updAppr(dt){
   animChar(a,dt);
  }
 }
+/* ============================== ЗАКАЗЫ КУЗНЕЦУ ============================== */
+let orderMode=null;
+function openOrder(){
+ const w=orderMode==='w';
+ let body='<div class="dhead"><span class="dico">📜</span><div><b>Заказ кузнецу</b></div></div>';
+ body+='<div class="dtext">'+(w?'Выбери тип оружия — сделаю крепче обычного, шанс уникальных свойств 60%, шанс уровня выше 25%:':'Сделаю броню прочнее обычной, шанс уникальных свойств 60%, шанс уровня выше 25%:')+'</div>';
+ const btn=(a,t)=>'<button data-a="'+a+'">'+t+'</button>';
+ let btns='';
+ if(w){btns+=btn('op_sword','⚔️ Меч');btns+=btn('op_staff','🔮 Посох');btns+=btn('op_bow','🏹 Лук');}
+ else btns+=btn('op_armor','🛡️ Броня');
+ btns+=btn('obye','Отмена');
+ $('dlgBody').innerHTML=body;
+ $('dlgBtns').innerHTML=btns;
+ $('dlgBtns').querySelectorAll('button').forEach(b=>b.onclick=()=>dlgAct(currentNpc(),b.dataset.a));
+ $('dlg').style.display='flex';
+}
+function currentNpc(){return npcs.find(n=>n.d.role==='smith');}
+function makeOrder(type){
+ const w=orderMode==='w';
+ const mat2=w?'fang':'pelt';
+ if(P.gold<120){toast('Нужно 120🪙');return;}
+ if(countMat('ore')<4||countMat(mat2)<2){toast(w?'Нужно: 4⛏️ руды + 2🦷 клыка':'Нужно: 4⛏️ руды + 2🟤 шкуры');return;}
+ P.gold-=120;takeMat('ore',4);takeMat(mat2,2);
+ const cur=w?(P.equip.w?P.equip.w.tier:0):(P.equip.a?P.equip.a.tier:0);
+ let tier=cur+1;
+ if(Math.random()<.25&&tier<4)tier++;
+ if(Math.random()<.05&&tier<4)tier++;
+ const it=w?{k:'w',w:type,tier,m:rollRarity(),u:Math.random()<.6?pick(['fire','ice','vamp','swift']):undefined}
+          :{k:'a',tier,m:rollRarity(),u:Math.random()<.6?pick(['titan','thorns','vamp']):undefined};
+ orderMode=null;
+ if(invAdd(it)){toast('📜 Заказ готов: '+itemName(it));sfx.lvl();}
+ $('dlg').style.display='none';
+}
 /* ============================== БОССЫ ============================== */
 const BOSS_DEFS=[
  {n:'Паучья Матка',kind:'spider',x:44,z:34,hp:420,dmg:22,spd:3.2,xp:400,gold:[80,160],minion:'slime'},
@@ -1996,6 +2073,18 @@ function mkSpider(){
  }
  g.userData.body=body;
  return g;
+}
+function mkGolem(){
+ const g=buildHumanoid({gender:'m',skin:'#8a8a86',hair:'#7a7a74',shirt:'#7c7c76',pants:'#6a6a64'});
+ g.scale.setScalar(1.28);
+ const hd=g.userData.parts.head;
+ const e1=new THREE.Mesh(new THREE.SphereGeometry(.032,6,6),glowing('#6ad4ff'));
+ e1.position.set(-.055,.02,.155);hd.add(e1);
+ const e2=e1.clone();e2.position.x=.055;hd.add(e2);
+ return g;
+}
+function mkSkel(){
+ return buildHumanoid({gender:Math.random()<.5?'m':'f',skin:'#e8e4d8',hair:'#d8d4c8',shirt:'#cfccb8',pants:'#b8b4a0'});
 }
 function spawnBoss(def){
  const m=spawnMon(def.kind,def.x,def.z,1);
@@ -2073,6 +2162,40 @@ function updShips3d(dt){
  }
 }
 
+/* ============================== ПОГОДА ============================== */
+let weather={k:'clear',t:rnd(40,80),flash:0,flT:3};
+const WNAMES={clear:'☀️ Ясно',rain:'🌧️ Дождь',snow:'❄️ Снег',storm:'⛈️ Гроза!'};
+function updWeather(dt){
+ weather.t-=dt;
+ if(weather.t<=0){
+  const r=Math.random();
+  weather.k=r<.45?'clear':r<.68?'rain':r<.85?'snow':'storm';
+  weather.t=rnd(45,100);
+  toast(WNAMES[weather.k]);
+ }
+ if(weather.k==='rain'||weather.k==='storm'){
+  if(Math.random()<(weather.k==='storm'?.95:.55)){
+   const p2=P.root.position;
+   spawnP(new THREE.Vector3(p2.x+rnd(-8,8),p2.y+rnd(5,9),p2.z+rnd(-8,8)),'#9ab8e8',1,0,-9,0,.55);
+  }
+ }else if(weather.k==='snow'){
+  if(Math.random()<.5){
+   const p2=P.root.position;
+   spawnP(new THREE.Vector3(p2.x+rnd(-8,8),p2.y+rnd(4,7),p2.z+rnd(-8,8)),'#ffffff',1,.4,-1.1,0,2.4);
+  }
+ }
+ if(weather.k==='storm'){
+  weather.flT-=dt;
+  if(weather.flT<=0){
+   weather.flT=rnd(4,9);
+   weather.flash=.7;
+   beep(55,.5,'sawtooth',.05,-25);
+   setTimeout(()=>beep(38,.7,'triangle',.045,-8),120);
+  }
+  if(weather.flash>0)weather.flash-=dt*2.5;
+ }
+}
+
 /* ============================== ЦИКЛ ============================== */
 let last=performance.now(),started=false;
 function loop(){
@@ -2100,6 +2223,7 @@ function loop(){
  if(bb){$('bossbar').style.display='block';$('bossname').textContent='👹 '+bb.boss.n;$('bossbar').querySelector('i').style.width=(bb.hp/bb.maxHp*100)+'%';}
  else $('bossbar').style.display='none';
  updSky(dt);
+ updWeather(dt);
  updFx(dt);
  updBtns();
  drawMmap();
