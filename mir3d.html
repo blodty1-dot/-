@@ -294,7 +294,7 @@ scene.add(sun);scene.add(sun.target);
 
 /* ============================== МИР ============================== */
 const WATER_Y=-1.35,TSIZE=300;
-function hnoise(x,z){return Math.sin(x*.045)*Math.cos(z*.05)*2.2+Math.sin(x*.11+3)*Math.sin(z*.09)*1.1+Math.sin((x+z)*.021)*2.8;}
+function hnoise(x,z){return Math.sin(x*.045)*Math.cos(z*.05)*2.2+Math.sin(x*.11+3)*Math.sin(z*.09)*1.1+Math.sin((x+z)*.021)*2.8+Math.sin(x*.21+1.7)*Math.cos(z*.19+4)*.42+Math.sin(x*.43+2)*Math.sin(z*.39)*.16;}
 function terrainH(x,z){
  let h=hnoise(x,z);
  const d=Math.hypot(x,z);
@@ -356,7 +356,7 @@ const waterTex=makeCanvasTex((c,w,h)=>{
  }
 },128,128,26);
 {
- const geo=new THREE.PlaneGeometry(TSIZE,TSIZE,130,130);
+ const geo=new THREE.PlaneGeometry(TSIZE,TSIZE,220,220);
  geo.rotateX(-Math.PI/2);
  const pos=geo.attributes.position,cols=[];
  const cGrass=new THREE.Color(0x6fae4e),cGrass2=new THREE.Color(0x5d9c42),cSand=new THREE.Color(0xdfcd96),cRock=new THREE.Color(0x8a8a92),cDeep=new THREE.Color(0x9a8a5e),cSnow=new THREE.Color(0xf0f4fa),cDirt=new THREE.Color(0xa8865c);
@@ -598,15 +598,16 @@ function buildHumanoid(o){
  const hip=.92,torsoH=.55,headR=.165;
  const mkLeg=sx=>{
   const p=new THREE.Group();p.position.set(sx*.11,hip,0);
-  const th=new THREE.Mesh(new THREE.BoxGeometry(.15,hip*.55,.16),pants);th.position.y=-hip*.27;p.add(th);
-  const sh=new THREE.Mesh(new THREE.BoxGeometry(.13,hip*.5,.14),pants);sh.position.y=-hip*.78;p.add(sh);
-  const ft=new THREE.Mesh(new THREE.BoxGeometry(.14,.09,.26),mat('#4a3524'));
-  ft.position.set(0,-hip+.045,.05);p.add(ft);
+  const th=new THREE.Mesh(new THREE.CapsuleGeometry(.084,hip*.4,4,8),pants);th.position.y=-hip*.27;p.add(th);
+  const sh=new THREE.Mesh(new THREE.CapsuleGeometry(.068,hip*.34,4,8),pants);sh.position.y=-hip*.78;p.add(sh);
+  const ft=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.15,4,8),mat('#4a3524'));
+  ft.rotation.x=Math.PI/2;ft.scale.z=.6;ft.position.set(0,-hip+.055,.06);p.add(ft);
   p.children.forEach(m=>m.castShadow=true);
   g.add(p);return p;
  };
  parts.lLeg=mkLeg(-1);parts.rLeg=mkLeg(1);
- const torso=new THREE.Mesh(new THREE.BoxGeometry(shoulder,torsoH,.26),shirt);
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(shoulder*.46,torsoH-.4,4,10),shirt);
+ torso.scale.z=.72;
  torso.position.y=hip+torsoH/2;torso.castShadow=true;g.add(torso);parts.torso=torso;
  const belt=new THREE.Mesh(new THREE.BoxGeometry(shoulder*1.04,.08,.3),mat('#4a3220'));
  belt.position.y=hip+.03;g.add(belt);
@@ -616,8 +617,8 @@ function buildHumanoid(o){
  }
  const mkArm=sx=>{
   const p=new THREE.Group();p.position.set(sx*shoulder/2,hip+torsoH-.05,0);
-  const up=new THREE.Mesh(new THREE.BoxGeometry(.11,torsoH*.5,.11),shirt);up.position.y=-torsoH*.25;p.add(up);
-  const lo=new THREE.Mesh(new THREE.BoxGeometry(.095,torsoH*.55,.095),skin);lo.position.y=-torsoH*.76;p.add(lo);
+  const up=new THREE.Mesh(new THREE.CapsuleGeometry(.058,torsoH*.32,4,8),shirt);up.position.y=-torsoH*.25;p.add(up);
+  const lo=new THREE.Mesh(new THREE.CapsuleGeometry(.05,torsoH*.38,4,8),skin);lo.position.y=-torsoH*.76;p.add(lo);
   p.children.forEach(m=>m.castShadow=true);
   g.add(p);return p;
  };
@@ -969,11 +970,12 @@ function mkGoblin(){
 function mkWolf(){
  const g=new THREE.Group(),parts={};
  const cm=mat(pick(['#6a6a74','#5a5a64','#7a746a']));
- const body=new THREE.Mesh(new THREE.BoxGeometry(.42,.42,.95),cm);
+ const body=new THREE.Mesh(new THREE.CapsuleGeometry(.23,.6,4,10),cm);
+ body.rotation.x=Math.PI/2;body.scale.set(1,.92,.85);
  body.position.y=.55;body.castShadow=true;g.add(body);
  const head=new THREE.Group();head.position.set(0,.72,.55);
- const sk=new THREE.Mesh(new THREE.BoxGeometry(.32,.3,.4),cm);sk.castShadow=true;head.add(sk);
- const sn=new THREE.Mesh(new THREE.BoxGeometry(.16,.14,.22),cm);sn.position.set(0,-.06,.28);head.add(sn);
+ const sk=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.2,4,8),cm);sk.rotation.x=Math.PI/2;sk.castShadow=true;head.add(sk);
+ const sn=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.12,4,8),cm);sn.rotation.x=Math.PI/2;sn.position.set(0,-.06,.3);head.add(sn);
  for(const sx of[-1,1]){
   const ear=new THREE.Mesh(new THREE.ConeGeometry(.06,.14,4),cm);ear.position.set(sx*.11,.22,.05);head.add(ear);
   const e=new THREE.Mesh(new THREE.SphereGeometry(.03,5,5),glowing('#ffca3a'));e.position.set(sx*.1,.05,.2);head.add(e);
@@ -982,11 +984,11 @@ function mkWolf(){
  const legs=[];
  for(const[sx,sz]of[[-1,-1],[1,-1],[-1,1],[1,1]]){
   const p=new THREE.Group();p.position.set(sx*.15,.42,sz*.33);
-  const l=new THREE.Mesh(new THREE.BoxGeometry(.1,.42,.12),cm);l.position.y=-.21;p.add(l);
+  const l=new THREE.Mesh(new THREE.CapsuleGeometry(.05,.3,4,6),cm);l.position.y=-.21;p.add(l);
   g.add(p);legs.push(p);
  }
- const tail=new THREE.Mesh(new THREE.BoxGeometry(.09,.09,.4),cm);
- tail.position.set(0,.68,-.62);tail.rotation.x=.5;g.add(tail);
+ const tail=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.32,4,6),cm);
+ tail.position.set(0,.68,-.62);tail.rotation.x=Math.PI/2-.5;g.add(tail);
  g.userData.parts=parts;g.userData.legs=legs;g.userData.body=body;
  return g;
 }
