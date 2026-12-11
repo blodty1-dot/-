@@ -771,7 +771,7 @@ function openRiftChest(k){
   sfx('lvl');msg('Сундук Разлома открыт: '+got.join(', ')+'!','gold');ptFx(r.cx+.5,r.cy+.5,'#a98bff');G.shake=.2;
 }
 function townFits(cx,cy){
-  for(let y=cy-11;y<=cy+11;y++)for(let x=cx-13;x<=cx+13;x++){
+  for(let y=cy-12;y<=cy+12;y++)for(let x=cx-14;x<=cx+14;x++){
     if(x<2||y<2||x>=W-2||y>=H-2)return false;
     const b=B[y*W+x];if(b===BI.deep||b===BI.shallow||b===BI.mountain||b===BI.ash||b>=13)return false;
   }return true;
@@ -785,10 +785,10 @@ function reachable(sx,sy){
 }
 let REACH=null;
 const LAY={
- town:{b:[['guild',-7,-6],['smith',-1,-6],['alch',5,-6],['market',-7,2],['inn',5,2],['estate',-1,2],['cabaret',5,-2],['wshop',-1,-2]],h:[[-4,-2],[2,-3],[2,1],[-4,1],[-6,5],[0,5],[6,5]]},
- village:{b:[['guild',-7,-5],['inn',4,-5],['market',-7,1],['estate',4,1],['wshop',-1,1]],h:[[-1,-5],[-4,4],[3,4],[-7,-2]]},
- castle:{b:[['guild',-6,-5],['smith',4,-5],['court',-1,-4],['alch',-6,-1],['market',-6,3],['inn',4,3],['estate',-1,1],['cabaret',4,-1],['wshop',1,-1]],h:[[-4,-4],[2,2],[-3,4]]},
- capital:{b:[['guild',-6,-5],['smith',4,-5],['court',-1,-4],['alch',-6,-1],['market',-6,3],['inn',4,3],['estate',-1,1],['cabaret',4,-1],['moonh',-1,-1],['beasth',-1,4],['dragonh',4,1],['wshop',7,-5]],h:[[-6,6],[2,6],[7,-2],[-8,1],[6,5],[-8,-3],[-1,6]]}
+ town:{b:[['guild',-8,-8],['smith',-3,-8],['alch',2,-8],['market',7,-8],['estate',-8,-3],['cabaret',-3,-3],['wshop',2,-3],['inn',7,-3]],h:[[-8,2],[-3,2],[2,2],[7,2],[-8,7],[-3,7],[2,7],[7,7]]},
+ village:{b:[['guild',-8,-8],['inn',-3,-8],['market',2,-8],['estate',7,-8],['wshop',-8,-3]],h:[[-3,2],[2,2],[7,2],[-8,7],[-3,7],[2,7]]},
+ castle:{b:[['guild',-6,-6],['court',-1,-6],['smith',4,-6],['alch',-6,-1],['wshop',-1,-1],['cabaret',4,-1],['market',-6,2],['estate',-1,2],['inn',4,2]],h:[[-6,5],[1,5]]},
+ capital:{b:[['guild',-9,-7],['smith',-4,-7],['alch',1,-7],['market',6,-7],['court',-9,-2],['estate',-4,-2],['cabaret',1,-2],['wshop',6,-2],['moonh',-9,3],['beasth',-4,3],['dragonh',1,3],['inn',6,3]],h:[[-9,6],[-4,6],[1,6],[6,6]]}
 };
 function placeTowns(){
   const rng=mulberry(SEED+999);const cand=[];let first=null;
@@ -825,43 +825,42 @@ function placeTowns(){
   const st=towns[0];
   towns.forEach(tw=>{
     tw.tier=clamp(Math.floor(dist(tw.x,tw.y,st.x,st.y)/190),0,3);
-    const rw2=tw.kind==='capital'?11:9,rh2=tw.kind==='capital'?9:8;
+    const rw2=tw.kind==='capital'?12:10,rh2=tw.kind==='capital'?10:9;
     for(let y=tw.y-(rh2+2);y<=tw.y+(rh2+2);y++)for(let x=tw.x-(rw2+3);x<=tw.x+(rw2+3);x++){const i=y*W+x;R[i]=2;if(Math.abs(x-tw.x)<=rw2&&Math.abs(y-tw.y)<=rh2)B[i]=BI.town;}
-    const L=LAY[tw.kind];
-    L.b.forEach(l=>{const bx=tw.x+l[1],by=tw.y+l[2];tw.b.push({k:l[0],x:bx,y:by,w:3,h:2});
+    const L=LAY[tw.kind],occ=[];
+    L.b.forEach(l=>{const bx=tw.x+l[1],by=tw.y+l[2];tw.b.push({k:l[0],x:bx,y:by,w:3,h:2});occ.push({x:bx,y:by,w:3,h:2});
       for(let yy=by;yy<by+2;yy++)for(let xx=bx;xx<bx+3;xx++){F[yy*W+xx]=5;FS[yy*W+xx]=BLD_KEYS.indexOf(l[0]);}});
-    L.h.forEach(l=>{
-      const kinds=HOUSE_KINDS[tw.kind]||HOUSE_KINDS.town;
-      const ty=kinds[Math.floor(rng()*kinds.length)],T=HOUSE_T[ty];
-      const bx=tw.x+l[0],by=tw.y+l[1];
-      const fits=(w,h)=>{for(let yy=by;yy<by+h;yy++)for(let xx=bx;xx<bx+w;xx++){
-        if(xx<1||yy<1||xx>=W-1||yy>=H-1)return false;
-        const i=yy*W+xx;if(F[i]!==0||B[i]!==BI.town)return false;}return true;};
-      let w=T.w,hh=T.h;
-      while(w>2&&!fits(w,hh))w--;
-      while(hh>2&&!fits(w,hh))hh--;
-      let hx=bx,hy=by;
-      if(!fits(w,hh)){
-        let ok=false;
-        for(let dy2=-2;dy2<=2&&!ok;dy2++)for(let dx2=-2;dx2<=2&&!ok;dx2++){
-          const nx=bx+dx2,ny=by+dy2;
-          const f2=(ww,hh2)=>{for(let yy=ny;yy<ny+hh2;yy++)for(let xx=nx;xx<nx+ww;xx++){
-            if(xx<1||yy<1||xx>=W-1||yy>=H-1)return false;
-            const i=yy*W+xx;if(F[i]!==0||B[i]!==BI.town)return false;}return true;};
-          if(f2(w,hh)){hx=nx;hy=ny;ok=true;}
-        }
-        if(!ok)return;
-      }
-      tw.h.push({x:hx,y:hy,w,h:hh,hi:tw.h.length,tid:tw.id,ty});
-      for(let yy=by;yy<by+hh;yy++)for(let xx=bx;xx<bx+w;xx++){F[yy*W+xx]=5;FS[yy*W+xx]=11;}});
     if(tw.kind==='castle'||tw.kind==='capital'){
-      const WR=tw.kind==='capital'?10:7,HR=tw.kind==='capital'?9:6;
+      const WR=tw.kind==='capital'?10:8,HR=tw.kind==='capital'?9:8;
       for(let dy=-HR;dy<=HR;dy++)for(let dx=-WR;dx<=WR;dx++){
         if(Math.abs(dx)!==WR&&Math.abs(dy)!==HR)continue;
         if((Math.abs(dy)===HR&&Math.abs(dx)<=1)||(Math.abs(dx)===WR&&Math.abs(dy)<=1))continue;
         const i=(tw.y+dy)*W+tw.x+dx;F[i]=5;FS[i]=(Math.abs(dx)===WR&&Math.abs(dy)===HR)?10:9;
       }
+      occ.push({x:tw.x-WR,y:tw.y-HR,w:2*WR+1,h:1},{x:tw.x-WR,y:tw.y+HR,w:2*WR+1,h:1},{x:tw.x-WR,y:tw.y-HR,w:1,h:2*HR+1},{x:tw.x+WR,y:tw.y-HR,w:1,h:2*HR+1});
     }
+    L.h.forEach(l=>{
+      const kinds=HOUSE_KINDS[tw.kind]||HOUSE_KINDS.town;
+      const ty=kinds[Math.floor(rng()*kinds.length)],T=HOUSE_T[ty];
+      const bx0=tw.x+l[0],by0=tw.y+l[1];
+      const cellOK=(x,y)=>{if(x<1||y<1||x>=W-1||y>=H-1)return false;const i=y*W+x;return F[i]===0&&B[i]===BI.town;};
+      const gapOK=(x,y,ww,hh2)=>{for(const r of occ){const m=r.h2?2:1;
+        if(x<r.x+r.w+m&&x+ww>r.x-m&&y<r.y+r.h+m&&y+hh2>r.y-m)return false;}return true;};
+      const fits=(x,y,ww,hh2)=>{for(let yy=y;yy<y+hh2;yy++)for(let xx=x;xx<x+ww;xx++)if(!cellOK(xx,yy))return false;return gapOK(x,y,ww,hh2);};
+      for(let s=0;s<3;s++){
+        const ww=s===0?T.w:3,hh2=s===0?T.h:2;
+        let ok=false;
+        for(let dy2=-3;dy2<=3&&!ok;dy2++)for(let dx2=-3;dx2<=3&&!ok;dx2++){
+          const nx=bx0+dx2,ny=by0+dy2;
+          if(fits(nx,ny,ww,hh2)){
+            tw.h.push({x:nx,y:ny,w:ww,h:hh2,hi:tw.h.length,tid:tw.id,ty});
+            occ.push({x:nx,y:ny,w:ww,h:hh2,h2:1});
+            for(let yy=ny;yy<ny+hh2;yy++)for(let xx=nx;xx<nx+ww;xx++){F[yy*W+xx]=5;FS[yy*W+xx]=11;}
+            ok=true;
+          }
+        }
+        if(ok)break;
+      }});
   });
 }
 function buildProvinces(){
@@ -1954,8 +1953,20 @@ function tQuests(){
   if(!P.quests.length)return '<p class="mute">Нет активных заданий. Возьми их в гильдии любого города.</p>';
   return P.quests.map(q=>{const g=GUILDS[q.g].n;return `<div class="card"><span class="tag g">${g}</span>${questLine(q,P.town,'drop')}${q.k==='deliver'?`<p>Цель: ${settleName(towns[q.tg])}. Он отмечен на карте.</p>`:''}</div>`;}).join('');
 }
+function bossList(){
+  let h='<h3 style="margin:10px 0 4px">☠ Логова боссов</h3><p class="mute" style="margin:0 0 6px;font-size:12.5px">Черепа видны на карте у всех: <span style="color:#ef6b73">региональный босс</span>, <span style="color:#c28aff">мировой босс</span>, <span style="color:#7a828e">побеждён</span>. Имя подписано, если вы бывали у логова.</p>';
+  const L2=Object.keys(LAIR).map(r=>({r,L:LAIR[r]})).filter(o=>o.L&&BOSS[o.r]||o.L&&WB[o.r]);
+  L2.sort((a,b)=>dist(P.x,P.y,a.L.x,a.L.y)-dist(P.x,P.y,b.L.x,b.L.y));
+  L2.forEach(({r,L})=>{
+    const isW=!!WB[r],nm=isW?WB[r].n:BOSS[r].n,st=G.bs[r],dead=st&&st.dead;
+    const stx=dead?'<span class="tag">Отдыхает ещё '+Math.max(1,Math.ceil((st.t-G.T)/(DAY/24)))+' ч</span>':(isW?'<span class="tag r">Мировой</span>':'<span class="tag m">Жив</span>');
+    const regn=isW?'':REG[r]?REG[r].short+' · ':'';
+    h+=line((isW?'👑 ':'☠ ')+nm,regn+Math.round(dist(P.x,P.y,L.x,L.y))+' кл. от вас'+(isDisc(L.x,L.y)?' · '+L.n:''),stx);
+  });
+  return h;
+}
 function tMap(){
-  return `<canvas id="mapc" width="900" height="900"></canvas><div class="legend">${[3,4,5,6,7,8,9,10,11,13,14,15,16,1].map(i=>`<span><i style="background:rgb(${BIO[i].c})"></i>${BIO[i].n}</span>`).join('')}</div>
+  return `<canvas id="mapc" width="900" height="900"></canvas>${bossList()}<div class="legend">${[3,4,5,6,7,8,9,10,11,13,14,15,16,1].map(i=>`<span><i style="background:rgb(${BIO[i].c})"></i>${BIO[i].n}</span>`).join('')}</div>
   <p class="mute" style="margin:0;font-size:13px">Исследованные области открываются по мере пути. Круг: деревня или город, квадрат: замок. Череп: логово мирового босса. Белая точка: вы. Золотая линия: граница королевств, серая: границы областей.</p>${travelCard()}`;
 }
 function drawMap(){
@@ -1968,7 +1979,12 @@ function drawMap(){
   g.textAlign='center';g.font='bold 13px Nunito,sans-serif';g.lineWidth=4;
   for(const pv of PROVS){const t=pv.tw;if(!isDisc(t.x,t.y)&&t.id!==0)continue;g.strokeStyle='rgba(5,7,15,.9)';g.fillStyle='rgba(235,240,255,.6)';g.strokeText(pv.n,(t.x+.5)*k,(t.y-8)*k);g.fillText(pv.n,(t.x+.5)*k,(t.y-8)*k);}
   g.textAlign='left';
-  for(const r in LAIR){const L=LAIR[r];if(!L||!isDisc(L.x,L.y))continue;const dead=G.bs[r]&&G.bs[r].dead;g.font='22px sans-serif';g.textAlign='center';g.fillStyle=dead?'#777':(WB[r]&&WB[r].ax?'#c28aff':'#ef6b73');g.fillText('☠',L.x*k,L.y*k+8);g.textAlign='left';}
+  for(const r in LAIR){const L=LAIR[r];if(!L)continue;const dead=G.bs[r]&&G.bs[r].dead,disc=isDisc(L.x,L.y);
+    g.font='24px sans-serif';g.textAlign='center';
+    g.globalAlpha=disc?1:.55;g.fillStyle=dead?'#7a828e':(WB[r]&&WB[r].ax?'#c28aff':'#ef6b73');
+    g.fillText('☠',L.x*k,L.y*k+8);
+    if(disc&&!dead){g.font='bold 11px Nunito,sans-serif';g.lineWidth=3;g.strokeStyle='rgba(5,7,15,.9)';g.strokeText((WB[r]?WB[r].n:BOSS[r].n).split(' ')[0],L.x*k,L.y*k-10);g.fillText((WB[r]?WB[r].n:BOSS[r].n).split(' ')[0],L.x*k,L.y*k-10);}
+    g.globalAlpha=1;g.textAlign='left';}
   towns.forEach(t=>{if(!isDisc(t.x,t.y)&&t.id!==0)return;const X=(t.x+.5)*k,Y=(t.y+.5)*k,hot=tg.has(t.id);
     g.fillStyle=hot?'#62d6c4':'#f0b84a';g.strokeStyle='#0d1222';g.lineWidth=2;
     if(t.kind==='castle'){g.fillRect(X-8,Y-8,16,16);g.strokeRect(X-8,Y-8,16,16);}else{g.beginPath();g.arc(X,Y,t.kind==='village'?4.5:7,0,6.283);g.fill();g.stroke();}
