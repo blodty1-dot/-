@@ -165,6 +165,19 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0b1230;font-family:
    <div class="opt" data-c="archer"><span class="oi">🏹</span><span class="on">Лучник</span></div>
    <div class="opt" data-c="hunter"><span class="oi">🐺</span><span class="on">Охотник</span></div>
    <div class="opt" data-c="rogue"><span class="oi">🗡️</span><span class="on">Ассасин</span></div>
+   <div class="opt" data-c="monk"><span class="oi">👊</span><span class="on">Монах</span></div>
+   <div class="opt" data-c="samurai"><span class="oi">🎴</span><span class="on">Самурай</span></div>
+   <div class="opt" data-c="druid"><span class="oi">🌿</span><span class="on">Друид</span></div>
+   <div class="opt" data-c="necro"><span class="oi">💀</span><span class="on">Некромант</span></div>
+   <div class="opt" data-c="dancer"><span class="oi">🤺</span><span class="on">Танцор клинков</span></div>
+   <div class="opt" data-c="captain"><span class="oi">⚓</span><span class="on">Капитан</span></div>
+  </div>
+  <div class="mlabel">Раса</div>
+  <div class="segrow" id="rRow">
+   <div class="opt sel" data-r="human"><span class="oi">🧑</span><span class="on">Человек</span></div>
+   <div class="opt" data-r="elf"><span class="oi">🧝</span><span class="on">Эльф</span></div>
+   <div class="opt" data-r="beast"><span class="oi">🐺</span><span class="on">Зверь</span></div>
+   <div class="opt" data-r="dragon"><span class="oi">🐲</span><span class="on">Драконид</span></div>
   </div>
   <div class="mlabel">Цвет волос</div>
   <div class="sw" id="hairRow"></div>
@@ -954,18 +967,32 @@ const CLS={
  cryo:{n:'Криомант',ico:'❄️',hp:96,dmg:16,spd:4.4,weapon:'staff',skill:{n:'Ледяная нова',ico:'❄',cd:9,id:'nova'},orb:'#a8e8ff'},
  archer:{n:'Лучник',ico:'🏹',hp:108,dmg:13,spd:5.1,weapon:'bow',skill:{n:'Град стрел',ico:'🌧️',cd:9,id:'rain'}},
  hunter:{n:'Охотник',ico:'🐺',hp:112,dmg:14,spd:5.3,weapon:'bow',skill:{n:'Залп',ico:'🎯',cd:5,id:'multi'}},
- rogue:{n:'Ассасин',ico:'🗡️',hp:100,dmg:16,spd:5.7,weapon:'sword',skill:{n:'Рывок',ico:'💨',cd:6,id:'dash'}}
+ rogue:{n:'Ассасин',ico:'🗡️',hp:100,dmg:16,spd:5.7,weapon:'sword',skill:{n:'Рывок',ico:'💨',cd:6,id:'dash'}},
+ monk:{n:'Монах',ico:'👊',hp:110,dmg:15,spd:5.2,weapon:'dagger',skill:{n:'Кулак бури',ico:'🌪️',cd:9,id:'nova'}},
+ samurai:{n:'Самурай',ico:'🎴',hp:125,dmg:16,spd:5.0,weapon:'sword',skill:{n:'Вихрь клинка',ico:'🌀',cd:6,id:'whirl'}},
+ druid:{n:'Друид',ico:'🌿',hp:105,dmg:14,spd:4.5,weapon:'staff',skill:{n:'Дар леса',ico:'✨',cd:12,id:'heal'},orb:'#8aff9a'},
+ necro:{n:'Некромант',ico:'💀',hp:95,dmg:19,spd:4.3,weapon:'staff',skill:{n:'Гнев тьмы',ico:'☄️',cd:10,id:'meteor'},orb:'#b06aff'},
+ dancer:{n:'Танцор клинков',ico:'🤺',hp:105,dmg:16,spd:5.6,weapon:'dagger',skill:{n:'Тень',ico:'💨',cd:6,id:'dash'}},
+ captain:{n:'Капитан',ico:'⚓',hp:150,dmg:14,spd:4.5,weapon:'sword',skill:{n:'Стена щитов',ico:'🛡️',cd:12,id:'guard'}}
 };
 let P=null;
+const PRACES={
+ human:{n:'Человек',hp:1,dmg:1,spd:1},
+ elf:{n:'Эльф',hp:.92,dmg:1,spd:1.15},
+ beast:{n:'Зверь',hp:1.05,dmg:1.12,spd:1.05},
+ dragon:{n:'Драконид',hp:1.2,dmg:1.05,spd:.95}
+};
+const RACE_EYE={human:'#3a7ac9',elf:'#4ac98a',beast:'#d4a24a',dragon:'#ffb43a'};
 function makePlayer(opts){
  const cls=CLS[opts.cls];
- const root=buildHumanoid({gender:opts.gender,skin:opts.skin,hair:opts.hair,
+ const rc=PRACES[opts.race||'human'];
+ const root=buildHumanoid({gender:opts.gender,skin:opts.skin,hair:opts.hair,race:opts.race||'human',eye:RACE_EYE[opts.race||'human'],
   shirt:opts.gender==='f'?(opts.cls==='mage'||opts.cls==='pyro'||opts.cls==='cryo'?'#8a4ac0':'#d45a7a'):(opts.cls==='mage'||opts.cls==='pyro'||opts.cls==='cryo'?'#4a3a9a':'#3a6ac9'),
   pants:opts.cls==='mage'||opts.cls==='pyro'||opts.cls==='cryo'?'#2a2a4a':'#3a4a6a'});
  root.position.set(0,terrainH(0,4),4);
  scene.add(root);
- P={root,cls:opts.cls,name:opts.name||'Путник',gender:opts.gender,hair:opts.hair,skin:opts.skin,
-  hp:cls.hp,maxHp:cls.hp,dmg:cls.dmg,spd:cls.spd,lvl:1,xp:0,gold:0,
+ P={root,cls:opts.cls,race:opts.race||'human',name:opts.name||'Путник',gender:opts.gender,hair:opts.hair,skin:opts.skin,
+  hp:Math.round(cls.hp*rc.hp),maxHp:Math.round(cls.hp*rc.hp),dmg:Math.round(cls.dmg*rc.dmg),spd:+(cls.spd*rc.spd).toFixed(2),lvl:1,xp:0,gold:0,
   yaw:0,baseYaw:0,moveAmt:0,baseY:0,ph:0,atkcd:0,skcd:0,inv:0,dead:false,
   anim:{k:'idle',t:0},orbCol:cls.orb||'#8ad4ff',
   bag:[],equip:{w:null,a:null},rage:0,guard:0,frz:0,wmesh:null,hsup:{},dmgb:0,slN:0,trN:0,bkills:0,pet:null,biz:null,hcust:null,gld:null};
@@ -2371,7 +2398,7 @@ function saveGame(){
  if(!P)return;
  try{
   localStorage.setItem('mir3d1',JSON.stringify({
-   name:P.name,gender:P.gender,cls:P.cls,hair:P.hair,skin:P.skin,
+   name:P.name,gender:P.gender,cls:P.cls,race:P.race||'human',hair:P.hair,skin:P.skin,
    lvl:P.lvl,xp:P.xp,gold:P.gold,hp:P.hp,maxHp:P.maxHp,dmg:P.dmg,
    bag:P.bag,equip:P.equip,pos:[P.root.position.x,P.root.position.z],q:Q,dayT,tr:treasure.opened?1:0,hs:HOUSES3D.map(h=>h.owned?1:0),ap:apprCount,hm:P.home||null,lu:P.lux||0,tr2:pchest.opened?1:0,pet:P.pet||null,hsup:P.hsup||{},dmgb:P.dmgb||0,slN:P.slN||0,trN:P.trN||0,bk:P.bkills||0,ab:P.abest||0,uwl:UW.chests.map(c=>c.open?1:0),bz:P.biz||null,hc:P.hcust||null,gd:P.gld||null
   }));
@@ -2381,7 +2408,7 @@ function loadSave(){
  try{return JSON.parse(localStorage.getItem('mir3d1'));}catch(e){return null;}
 }
 function startFromSave(sv){
- makePlayer({gender:sv.gender,cls:sv.cls,hair:sv.hair,skin:sv.skin,name:sv.name});
+ makePlayer({gender:sv.gender,cls:sv.cls,race:sv.race||'human',hair:sv.hair,skin:sv.skin,name:sv.name});
  P.lvl=sv.lvl||1;P.xp=sv.xp||0;P.gold=sv.gold||0;
  P.maxHp=sv.maxHp||P.maxHp;P.hp=sv.hp||P.maxHp;P.dmg=sv.dmg||P.dmg;
  P.bag=sv.bag||[];P.equip=sv.equip||{w:null,a:null};
@@ -3027,6 +3054,21 @@ function spawnBoss(def){
  if(def.n==='Скелет-Владыка'&&bp&&bp.torso){
   const cape=new THREE.Mesh(new THREE.BoxGeometry(.5,.85,.04),mat('#2a1a3a',.7));
   cape.position.set(0,-.05,-.2);bp.torso.add(cape);
+ }
+ if(def.n==='Король Гоблинов'&&bp&&bp.rArm){
+  const w2=buildWeapon('club',2);w2.position.set(0,-.55,0);w2.rotation.x=Math.PI*.6;w2.scale.setScalar(1.5);bp.rArm.add(w2);
+ }
+ if(def.n==='Скелет-Владыка'&&bp&&bp.rArm){
+  const w2=buildWeapon('sword',4);w2.position.set(0,-.62,.06);w2.rotation.x=Math.PI*.62;w2.scale.setScalar(1.6);bp.rArm.add(w2);
+ }
+ if((def.n==='Король Гоблинов'||def.n==='Скелет-Владыка'||def.n==='Голем-Титан')&&bp&&bp.torso){
+  const am=new THREE.MeshStandardMaterial({color:def.n==='Голем-Титан'?'#6a6a64':'#7a7a86',roughness:.4,metalness:.6});
+  const chest=new THREE.Mesh(new THREE.CapsuleGeometry(.3,.22,4,8),am);
+  chest.scale.z=.7;chest.position.y=.08;bp.torso.add(chest);
+  for(const sx of[-1,1]){
+   const pad=new THREE.Mesh(new THREE.SphereGeometry(.13,8,6),am);
+   pad.position.set(sx*.3,.26,0);bp.torso.add(pad);
+  }
  }
  if(def.n==='Древний Волк'){
   for(let i=0;i<4;i++){
@@ -4744,7 +4786,7 @@ loop();
 /* ============================== МЕНЮ ============================== */
 const HAIRS=['#5a3a1e','#2a2a2e','#e8c85a','#c86a2a','#8a2a2a','#e8e8e8','#4a6ac9','#c86aff','#3a9a5a','#ff8ac8'];
 const SKINS=['#f2c9a0','#e8b890','#c98a5a','#9a6a3a','#6a4a2a','#f8d8c0'];
-let selG='m',selC='warrior',selHair=0,selSkin=0;
+let selG='m',selC='warrior',selR='human',selHair=0,selSkin=0;
 function buildSw(rowId,arr,sel,cb){
  const row=$(rowId);
  arr.forEach((c,i)=>{
@@ -4773,9 +4815,15 @@ $('cRow').querySelectorAll('.opt').forEach(el=>{
   el.classList.add('sel');selC=el.dataset.c;
  };
 });
+$('rRow').querySelectorAll('.opt').forEach(el=>{
+ el.onclick=()=>{
+  $('rRow').querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));
+  el.classList.add('sel');selR=el.dataset.r;
+ };
+});
 $('mstart').onclick=()=>{
  const name=($('mname').value||'Путник').trim().slice(0,14);
- makePlayer({gender:selG,cls:selC,hair:HAIRS[selHair],skin:SKINS[selSkin],name});
+ makePlayer({gender:selG,cls:selC,race:selR,hair:HAIRS[selHair],skin:SKINS[selSkin],name});
  spawnAll();
  spawnNpcs();
  spawnBosses();
