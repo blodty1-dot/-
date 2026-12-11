@@ -318,11 +318,64 @@ const PIERS=[
 ];
 function onPier(x,z){for(const p of PIERS)if(x>p.x0&&x<p.x1&&z>p.z0&&z<p.z1)return true;return false;}
 const CAVE={x:46,z:52};
+function makeCanvasTex(draw,w,h,rep){
+ try{
+  const cv=document.createElement('canvas');
+  cv.width=w;cv.height=h;
+  const ctx=cv.getContext('2d');
+  draw(ctx,w,h);
+  const t=new THREE.CanvasTexture(cv);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  t.repeat.set(rep,rep);
+  return t;
+ }catch(e){return null;}
+}
+const grassTex=makeCanvasTex((c,w,h)=>{
+ c.fillStyle='#6fae4e';c.fillRect(0,0,w,h);
+ for(let i=0;i<900;i++){
+  c.fillStyle=['#5d9c42','#7cbc58','#559238','#86c460'][i%4];
+  c.fillRect(Math.random()*w,Math.random()*h,2,2);
+ }
+ for(let i=0;i<50;i++){
+  c.fillStyle=i%2?'#e8e070':'#f0f0ff';
+  c.beginPath();c.arc(Math.random()*w,Math.random()*h,1.3,0,6.283);c.fill();
+ }
+},128,128,48);
+const waterTex=makeCanvasTex((c,w,h)=>{
+ c.fillStyle='#3f7fd4';c.fillRect(0,0,w,h);
+ for(let i=0;i<70;i++){
+  c.strokeStyle='rgba(255,255,255,'+(.06+Math.random()*.12)+')';
+  c.lineWidth=1.5;
+  c.beginPath();
+  const y=Math.random()*h;
+  c.moveTo(0,y);
+  c.bezierCurveTo(w*.3,y-4,w*.6,y+4,w,y);
+  c.stroke();
+ }
+},128,128,26);
 {
  const geo=new THREE.PlaneGeometry(TSIZE,TSIZE,130,130);
  geo.rotateX(-Math.PI/2);
  const pos=geo.attributes.position,cols=[];
- const cGrass=new THREE.Color(0x6fae4e),cGrass2=new THREE.Color(0x5d9c42),cSand=new THREE.Color(0xdfcd96),cRock=new THREE.Color(0x8a8a92),cDeep=new THREE.Color(0x9a8a5e);
+ const cGrass=new THREE.Color(0x6fae4e),cGrass2=new THREE.Color(0x5d9c42),cSand=new THREE.Color(0xdfcd96),cRock=new THREE.Color(0x8a8a92),cDeep=new THREE.Color(0x9a8a5e),cSnow=new THREE.Color(0xf0f4fa),cDirt=new THREE.Color(0xa8865c);
+ const PATHS=[
+  [[0,10],[12,24],[30,40],[46,52]],
+  [[0,10],[0,40],[0,70],[0,88]],
+  [[0,8],[-10,-6],[-18,-18],[-24,-32]],
+  [[2,8],[10,12],[15,18]]
+ ];
+ function pathDist(x,z){
+  let best=1e9;
+  for(const p of PATHS)for(let i=0;i<p.length-1;i++){
+   const ax=p[i][0],az=p[i][1],bx=p[i+1][0],bz=p[i+1][1];
+   const dx=bx-ax,dz=bz-az,L2=dx*dx+dz*dz;
+   let t=L2?((x-ax)*dx+(z-az)*dz)/L2:0;
+   t=clamp(t,0,1);
+   const d=Math.hypot(x-(ax+dx*t),z-(az+dz*t));
+   if(d<best)best=d;
+  }
+  return best;
+ }
  for(let i=0;i<pos.count;i++){
   const x=pos.getX(i),z=pos.getZ(i);
   const h=terrainH(x,z);
@@ -331,17 +384,22 @@ const CAVE={x:46,z:52};
   let c;
   if(h<-1.1)c=cDeep.clone().lerp(cSand,clamp((h+3.5)/2.4,0,1));
   else if(h<-.4)c=cSand.clone();
+  else if(h>8)c=cSnow.clone().lerp(cRock,clamp((10-h)/2,0,1));
   else if(h>4.2)c=cRock.clone();
-  else c=cGrass.clone().lerp(cGrass2,n*.7+(h>2?.3:0));
+  else{
+   c=cGrass.clone().lerp(cGrass2,n*.7+(h>2?.3:0));
+   const pd=pathDist(x,z);
+   if(pd<2.4)c=cDirt.clone().lerp(c,clamp(pd/2.4,0,1));
+  }
   cols.push(c.r,c.g,c.b);
  }
  geo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
  geo.computeVertexNormals();
- const ground=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0}));
+ const ground=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,map:grassTex,roughness:1,metalness:0}));
  ground.receiveShadow=true;
  scene.add(ground);
  const water=new THREE.Mesh(new THREE.PlaneGeometry(560,560),
-  new THREE.MeshStandardMaterial({color:0x3f7fd4,transparent:true,opacity:.78,roughness:.15,metalness:.25}));
+  new THREE.MeshStandardMaterial({color:0x3f7fd4,map:waterTex,transparent:true,opacity:.8,roughness:.12,metalness:.3}));
  water.rotation.x=-Math.PI/2;water.position.y=WATER_Y;
  scene.add(water);
  window.__water=water;
@@ -557,6 +615,12 @@ function buildHumanoid(o){
  }else{
   const fr=new THREE.Mesh(new THREE.BoxGeometry(.2,.06,.05),hairM);
   fr.position.set(0,.1,.13);head.add(fr);
+ }
+ if(o.skin!=='#8a8a86'){
+  for(const sx of[-1,1]){
+   const eye=new THREE.Mesh(new THREE.SphereGeometry(.022,6,5),mat('#26262e',.4));
+   eye.position.set(sx*.062,.02,.152);head.add(eye);
+  }
  }
  if(o.race==='elf'){
   for(const sx of[-1,1]){
@@ -3203,7 +3267,7 @@ for(let i=0;i<22;i++){
  m.position.set(x,Math.max(h,0)+rnd(.5,1.8),z);
  scene.add(m);ff3d.push({m,ox:x,oy:m.position.y,oz:z,ph:rnd(0,6.283),sp:rnd(.4,1)});
 }
-let isNight=false,skyF=1,ambT=0;
+let isNight=false,skyF=1,ambT=0,smokeT=0;
 function updAmbient(dt){
  ambT+=dt;
  for(const c of clouds3d){c.position.x+=dt*1.2;if(c.position.x>160)c.position.x=-160;}
@@ -3215,6 +3279,33 @@ function updAmbient(dt){
   f.m.position.x=f.ox+Math.sin(ambT*f.sp+f.ph)*1.4;
   f.m.position.z=f.oz+Math.cos(ambT*f.sp*.8+f.ph)*1.4;
   f.m.position.y=f.oy+Math.sin(ambT*1.7+f.ph)*.25;
+ }
+ smokeT-=dt;
+ if(smokeT<=0){
+  smokeT=1.4;
+  for(const hg of W.houses){
+   if(Math.hypot(hg.position.x-P.root.position.x,hg.position.z-P.root.position.z)>60)continue;
+   spawnP(hg.position.clone().setY(hg.position.y+4.2),'#d8d8d8',1,.25,.6,-1.2,2.2);
+  }
+ }
+ for(const b of bf3d){
+  b.ph+=dt*b.sp;
+  b.g.visible=!isNight&&!DUN.active;
+  if(!b.g.visible)continue;
+  b.g.position.x=b.x+Math.cos(b.ph)*2.2;
+  b.g.position.z=b.z+Math.sin(b.ph*1.4)*2.2;
+  b.g.position.y=b.y+Math.sin(ambT*3+b.ph)*.3;
+  b.g.children[0].rotation.y=Math.sin(ambT*18+b.ph)*.9;
+  b.g.children[1].rotation.y=-Math.sin(ambT*18+b.ph)*.9;
+ }
+ for(const b of birds3d){
+  b.ph+=dt*b.sp;
+  b.g.visible=!DUN.active;
+  b.g.position.x=b.cx+Math.cos(b.ph)*b.r;
+  b.g.position.z=b.cz+Math.sin(b.ph)*b.r;
+  b.g.rotation.y=-b.ph;
+  b.g.children[0].rotation.z=Math.sin(ambT*7+b.ph)*.4;
+  b.g.children[1].rotation.z=-Math.sin(ambT*7+b.ph)*.4;
  }
 }
 /* ============================== ПОДВОДНЫЙ МИР ============================== */
@@ -3332,6 +3423,31 @@ function upDive(dt){
    sfx.lvl();updHud();
   }
  }
+}
+const bf3d=[],birds3d=[];
+for(let i=0;i<12;i++){
+ const g=new THREE.Group();
+ const wm=new THREE.MeshBasicMaterial({color:pick(['#ff8ab8','#ffd76a','#8ad4ff','#f8f8ff'])});
+ for(const sx of[-1,1]){
+  const w2=new THREE.Mesh(new THREE.PlaneGeometry(.16,.12),wm);
+  w2.position.x=sx*.07;g.add(w2);
+ }
+ const x=rnd(-60,60),z=rnd(-50,40);
+ g.position.set(x,terrainH(x,z)+rnd(.6,1.6),z);
+ scene.add(g);
+ bf3d.push({g,x,z,y:g.position.y,ph:rnd(0,6.283),sp:rnd(.5,1.2)});
+}
+for(let i=0;i<6;i++){
+ const g=new THREE.Group();
+ const bm=mat(pick(['#3a3a46','#5a4a3a','#2a3a5a']),.7);
+ for(const sx of[-1,1]){
+  const w2=new THREE.Mesh(new THREE.BoxGeometry(.55,.04,.18),bm);
+  w2.position.x=sx*.26;g.add(w2);
+ }
+ const cx=rnd(-80,80),cz=rnd(-80,60);
+ g.position.set(cx,rnd(18,30),cz);
+ scene.add(g);
+ birds3d.push({g,cx,cz,y:g.position.y,r:rnd(14,30),ph:rnd(0,6.283),sp:rnd(.15,.35)});
 }
 /* ============================== ЗВЕРИНОЕ ЛОГОВО ============================== */
 const DEN={x:-85,z:-85};
@@ -4407,6 +4523,7 @@ function loop(){
  camera.lookAt(t.x,t.y+1.5,t.z);
  /* вода слегка дышит */
  window.__water.position.y=WATER_Y+Math.sin(now*.0008)*.04;
+ if(window.__water.material.map)window.__water.material.map.offset.x=(window.__water.material.map.offset.x||0)+dt*.02;
  renderer.render(scene,camera);
 }
 loop();
