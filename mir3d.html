@@ -430,6 +430,49 @@ function makeCanvasTex(draw,w,h,rep){
   return t;
  }catch(e){return null;}
 }
+const barkTex=makeCanvasTex((c,w,h)=>{
+ c.fillStyle='#5a4028';c.fillRect(0,0,w,h);
+ for(let i=0;i<60;i++){
+  const x=Math.random()*w,ww=2+Math.random()*5,hh=h*(0.3+Math.random()*.7);
+  c.fillStyle=['#4a3420','#6a4c30','#3e2c1a','#7a5a38'][Math.floor(Math.random()*4)];
+  c.fillRect(x,Math.random()*h*.3,ww,hh);
+ }
+ for(let i=0;i<8;i++){
+  c.fillStyle='#3a2a18';c.beginPath();c.ellipse(Math.random()*w,Math.random()*h,3+Math.random()*4,5+Math.random()*6,0,0,6.283);c.fill();
+ }
+},128,128,1);
+const logEndTex=makeCanvasTex((c,w,h)=>{
+ c.fillStyle='#c8a878';c.fillRect(0,0,w,h);
+ for(let r=w*.48;r>4;r-=6+Math.random()*4){
+  c.strokeStyle=r%12<6?'#a8885a':'#8a6a42';c.lineWidth=2.5+Math.random()*2;
+  c.beginPath();c.arc(w/2,h/2,r,0,6.283);c.stroke();
+ }
+ c.fillStyle='#6a4a2a';c.beginPath();c.arc(w/2,h/2,4,0,6.283);c.fill();
+},64,64,1);
+function logMats(){
+ const side=new THREE.MeshStandardMaterial({map:barkTex,roughness:.95});
+ const end=new THREE.MeshStandardMaterial({map:logEndTex,roughness:.9});
+ return [side,end,end];
+}
+function addLogPile(x,z,ry){
+ try{
+  const g=new THREE.Group();
+  const lm=logMats();
+  const rows=[[3,.22],[2,.58],[1,.92]];
+  for(const[n,y]of rows){
+   for(let i=0;i<n;i++){
+    const L=new THREE.Mesh(new THREE.CylinderGeometry(.2,.22,1.5,9),lm.map(m2=>m2.clone()));
+    L.rotation.z=Math.PI/2;L.rotation.y=(ry||0)+(Math.random()-.5)*.06;
+    L.position.set((i-(n-1)/2)*.46,y,0);
+    L.castShadow=true;
+    g.add(L);
+   }
+  }
+  g.position.set(x,terrainH(x,z),z);
+  g.rotation.y=ry||0;
+  scene.add(g);
+ }catch(e){}
+}
 const grassTex=makeCanvasTex((c,w,h)=>{
  c.fillStyle='#79c657';c.fillRect(0,0,w,h);
  for(let i=0;i<46;i++){
@@ -1941,7 +1984,7 @@ function addCamp(x,z,kind){
  const g=new THREE.Group();
  const fire=new THREE.Group();
  for(let i=0;i<4;i++){
-  const log=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.7,5),mat('#5a3a1e'));
+  const log=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.7,5),new THREE.MeshStandardMaterial({map:barkTex,roughness:.95}));
   log.rotation.z=Math.PI/2;log.rotation.y=i*.785;log.position.y=.07;fire.add(log);
  }
  const flame=new THREE.Mesh(new THREE.ConeGeometry(.22,.5,6),glowing('#ff9a3a'));
@@ -1972,6 +2015,7 @@ function spawnAll(){
   if(terrainH(cx,cz)>.2&&Math.hypot(cx,cz)>55)addCamp(cx,cz,ck);
  }
  spawnIslands();
+ spawnLogPiles();
  spawnDenMons();
 }
 function spawnOne(){
@@ -5565,6 +5609,15 @@ function addPalm(x,z,sc){
  }
  g.position.set(x,terrainH(x,z),z);
  scene.add(g);W.trees.push(g);
+}
+function spawnLogPiles(){
+ try{
+  const spots=[[15.2,11.4,-2.2],[-15.6,13,2.4],[15.6,-10.8,-2.6],[-3.5,8.2,1.2],[7.8,-6.5,.6],[11.5,4,.2],[-7,-4,2.8]];
+  for(const[x,z,r2]of spots)if(terrainH(x,z)>.2)addLogPile(x,z,r2);
+  for(const[cx,cz]of CAMP_SITES){
+   if(terrainH(cx+1.8,cz+1.8)>.2)addLogPile(cx+1.8,cz+1.8,rnd(0,6.28));
+  }
+ }catch(e){}
 }
 function spawnIslands(){
  for(let i=0;i<5;i++){
