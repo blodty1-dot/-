@@ -1915,6 +1915,9 @@ function updNodes(dt){
    toast(nd.kind==='herb'?'🌿 Трава собрана (появится через 90с)':'⛏ Руда добыта (появится через 90с)');
   }
  }
+ if(P&&!P.dead&&P.hp<P.maxHp&&Math.hypot(P.root.position.x,P.root.position.z)<38){
+  P.hp=Math.min(P.maxHp,P.hp+dt*3);
+ }
  for(const cf of CAMPFIRES){
   if(P&&!P.dead&&P.hp<P.maxHp&&cf.distanceTo(P.root.position)<3){
    P.hp=Math.min(P.maxHp,P.hp+dt*6);
@@ -2805,10 +2808,13 @@ function upMon(m,dt){
  const pd=m.root.position.distanceTo(P.root.position);
  m.acd=Math.max(0,m.acd-dt);
  let chasing=false;
+ const pv2=P?Math.hypot(P.root.position.x,P.root.position.z):99;
+ const mv2=Math.hypot(m.root.position.x,m.root.position.z);
  if(m.hx!==undefined){
   const hd0=Math.hypot(m.root.position.x-m.hx,m.root.position.z-m.hz);
-  if(pd<m.aggro&&!P.dead&&hd0<50)chasing=true;
+  if(pd<m.aggro&&!P.dead&&hd0<50&&pv2>38&&mv2>34)chasing=true;
   if(!chasing&&hd0>26){m.wx=m.hx;m.wz=m.hz;}
+  if(mv2<34){chasing=false;m.wx=m.hx;m.wz=m.hz;}
   if(!chasing&&hd0<3&&m.hp<m.maxHp)m.hp=Math.min(m.maxHp,m.hp+m.maxHp*dt*.3);
  }
  if(chasing&&!m.wasCh){
@@ -2852,8 +2858,8 @@ function upMon(m,dt){
   m.wt-=dt;
   if(m.wt<=0){
    m.wt=rnd(2,5);
-   m.wx=m.root.position.x+rnd(-7,7);
-   m.wz=m.root.position.z+rnd(-7,7);
+   m.wx=(m.hx!==undefined?m.hx:m.root.position.x)+rnd(-8,8);
+   m.wz=(m.hz!==undefined?m.hz:m.root.position.z)+rnd(-8,8);
   }
   const dir=tmpV.set(m.wx-m.root.position.x,0,m.wz-m.root.position.z);
   const dl=dir.length();
