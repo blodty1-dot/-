@@ -438,6 +438,9 @@ const IT={};
  ['hide','Шкура',5],['fang','Клык',7],['bone','Кость',4],['slime','Слизь',3],['scale','Чешуя',14],['web','Паутина',6],['ice','Ледяной осколок',12],['ember','Уголёк тьмы',16],['meat','Мясо',6],['fish','Рыба',5],['gfish','Золотая рыба',40],
  ['herb','Лечебная трава',4],['moon','Лунный цветок',9],['frost','Морозоцвет',10],['moss','Болотный мох',7],['fire','Огнецвет',14]
 ].forEach(a=>IT[a[0]]={id:a[0],n:a[1],v:a[2],t:'mat'});
+IT['egg_wild']={id:'egg_wild',n:'🥚 Яйцо питомца',v:350,t:'pet',d:'Из него вылупляется питомец. Редкость — дело случая.'};
+IT['egg_boss']={id:'egg_boss',n:'🥚 Яйцо из логова',v:1200,t:'pet',d:'Яйцо из логова боссов. Шансы редких питомцев выше.'};
+IT['albino']={id:'albino',n:'🐟 Рыба-альбинос',v:500,t:'mat',d:'Сверхредкая белая рыба. Коллекционный трофей.'};
 const con=(id,n,v,fx,d)=>IT[id]={id,n,v,t:'con',fx,d};
 con('potion_s','Малое зелье лечения',18,{hp:60},'Лечит 60 ЗДР');
 con('potion_m','Зелье лечения',50,{hp:160},'Лечит 160 ЗДР');
@@ -1163,6 +1166,7 @@ function shopStock(town){
   for(let t=lo;t<=hi;t++){for(const c in WCAT)ids.push('w_'+c+'_'+t);ids.push('a_'+t);}
   if(town.tier>=1)ids.push('am_life','am_rage','am_wind','am_luck','am_guard');
   if(town.tier>=1&&!P.mount)ids.push('mount_horse');
+  if(town.tier>=2)ids.push('egg_wild');
   return ids;
 }
 
@@ -1474,7 +1478,12 @@ function hitMon(m,mult,o){
   if(m.hp<=0&&!m.dead)killMon(m);
 }
 function killMon(m){
-  m.dead=true;sfx('kill');fxKill(m);if(m.boss){killBoss(m);return;}
+  m.dead=true;sfx('kill');fxKill(m);
+  if(P.pet&&!P.petRide){P.pet.xp=(P.pet.xp||0)+Math.round(m.xp*.4);petLevel();}
+  if(m.dun&&G.dun){G.dun.killed=(G.dun.killed||0)+1;if(G.dun.killed>=G.dun.total)dunFloorClear();}
+  if(G.ar&&m.ar)G.ar.killed=(G.ar.killed||0)+1;
+  if(!m.boss&&Math.random()<.004){addItem('egg_wild',1);floater(m.x,m.y-1.2,'🥚','#ffe9a8');msg('🥚 Монстр обронил яйцо питомца! Редкая находка!','gold');}
+  if(m.boss){killBoss(m);return;}
   if(m.golden){const g2=400+Math.round(m.lv*25);P.gold+=g2;addItem('star_ore',2);floater(m.x,m.y-.9,'+'+g2+' зол.','#ffd36a');msg('★ Золотой слизень повержен! Добыча: '+g2+' золота и звёздная руда ×2!','gold');}
   if(m.cav){G.cav=G.cav||{left:0};G.cav.left--;if(G.cav.left<=0){const rw=280+Math.round(m.lv*18);P.gold+=rw;addItem(pick(['iron_ing','steel_ing','mithril_ing']),2);msg('Караван спасён! Купцы наградили: +'+rw+' золота и товары.','gold');}else msg('Разбойники остались: '+G.cav.left,'mute');}
   const el=m.elite,d=MON[m.id];
@@ -1511,6 +1520,8 @@ function dodge(){
 }
 function die(){
   P.hp=0;P.dead=2.6;G.gath=null;const loss=Math.floor(P.gold*.1);P.gold-=loss;
+  if(G.ar){const w=G.ar.wave;G.ar=null;msg('🏟 Вы пали на арене (волна '+w+'). Награда не начислена.','rose');}
+  if(G.dun){G.dun=null;G.mons=G.mons.filter(m=>!m.dun);msg('🕳 Логово закрылось. Войдите снова, чтобы начать с 1-го этажа.','rose');}
   msg('Вы пали в бою. Потеряно золота: '+loss,'rose');P.buffs={};P.dash=null;
 }
 function respawn(){
@@ -1749,6 +1760,9 @@ function findInteract(){
     for(const b of P.town.b){if(Math.hypot(P.x-(b.x+1.5),P.y-(b.y+2))<2.9)return{k:'bld',b,t:P.town,label:'Войти: '+BLD[b.k].n};}
     for(let hi=0;hi<P.town.h.length;hi++){const h=P.town.h[hi];if(Math.hypot(P.x-(h.x+1.5),P.y-(h.y+2))<2.4){const hk=P.town.id+':'+hi;if(!P.homes[hk]&&houseForSale(P.town,hi))return{k:'sale',h,hi,t:P.town,label:'Продаётся: '+housePrice(P.town)+' з.'};return{k:'house',h,hi,t:P.town,label:P.homes[hk]?'Ваш дом':'Войти в дом'};}}
   }
+  {let lr=null;for(const reg of REG_IDS){const L=LAIR[reg];if(!L)continue;const dd=dist(L.x,L.y,P.x,P.y);if(dd<3){lr=reg;break;}}
+   if(lr){const dn=G.dun&&G.dun.on;
+     return{k:'lair',reg:lr,label:dn?(G.dun.killed>=G.dun.total?'Спуститься глубже · этаж '+(G.dun.floor+1):'Выйти из логова · этаж '+G.dun.floor):'Войти в логово: '+BOSS[lr].n};}}
   if(G.rifts)for(let k=0;k<G.rifts.length;k++){const r=G.rifts[k];
     if(dist(r.cx+.5,r.cy+.5,P.x,P.y)<2.2)return{k:'riftchest',ri:k,label:'Сундук Разлома'};}
   let best=null,bd=2.2;const x0=Math.floor(P.x),y0=Math.floor(P.y);
@@ -1766,7 +1780,7 @@ function gatherYield(i,q,inf){
     else if(id==='mithril_ore'&&Math.random()<.05+famLv('mine')*.002)id='star_ore';
     else if(id==='void_ore'&&Math.random()<.05+famLv('mine')*.004)id='dragon_ore';}
   else if(f===3){fam='herb';id=['herb','moon','frost','moss','fire'][s];}
-  else{fam='fish';id=Math.random()<.04+famLv('fish')*.003?'gfish':'fish';}
+  else{fam='fish';const rr2=Math.random();id=rr2<.002+famLv('fish')*.0002?'albino':rr2<.04+famLv('fish')*.003?'gfish':'fish';}
   if(inf&&inf.broke){msg(({wood:'Топор застрял, дерево не поддалось.',mine:'Порода обрушилась, руды нет.',herb:'Корень порвался, трава испорчена.',fish:'Леска порвалась, рыба ушла.'})[fam],'rose');sfx('hurt');G.dep[i]=G.T+40;return;}
   const bonus=famLv(fam)*.05+(fam==='mine'?RACE[P.race].gather||0:0)+S.luck*.2+(q==null?0:q*1.5);
   n+=Math.floor(bonus)+(Math.random()<bonus%1?1:0);
@@ -1783,6 +1797,8 @@ function doInteract(){
   if(t.k==='house'){enterBld('house',t.t,t.h,t.hi);return;}
   if(t.k==='sale'){UI={kind:'estate',tab:'houses',town:t.t};renderSheet();return;}
   if(t.k==='riftchest'){openRiftChest(t.ri);return;}
+  if(t.k==='lair'){if(G.dun&&G.dun.on){if(G.dun.killed>=G.dun.total)goDeeper();else exitDun();}else enterDun(t.reg);return;}
+  if(t.k==='arena'){startArena();return;}
   if(G.gath&&G.gath.i===t.i)return;
   const gf=['','wood','mine','herb','fish'][t.f];
   if(CL[P.cls].fam===gf){const i=t.i;startMini({theme:['','axe','pick','herb','fish'][t.f],fam:gf,title:['','Рубка дерева','Добыча руды','Сбор трав','Рыбалка'][t.f],rec:4,mode:'make',town:null,onDone:(sc,inf)=>gatherYield(i,sc,inf)});return;}
@@ -1827,6 +1843,9 @@ function killBoss(m){
   const b=BOSS[m.reg],g=ri(b.gold[0],b.gold[1]),first=!P.bossDone[m.reg];
   P.gold+=g;floater(m.x,m.y-1,'+'+g+' зол.','#f0b84a');G.bs[m.reg]={dead:true,t:G.T+DAY*1.2};P.bossKills=(P.bossKills||0)+1;P.bossDone[m.reg]=1;
   P.troph=P.troph||{};const trN0=Object.keys(P.troph).length;P.troph[m.reg]=1;
+  if(m.dun&&G.dun){G.dun.killed=(G.dun.killed||0)+1;if(G.dun.killed>=G.dun.total)dunFloorClear();}
+  if(G.ar&&m.ar)G.ar.killed=(G.ar.killed||0)+1;
+  if(Math.random()<.25){addItem('egg_boss',1);msg('🥚 Босс оставил яйцо из логова! Шансы редких питомцев выше!','gold');}
   if(Object.keys(P.troph).length>trN0)toast('👑 Трофей босса: +2% урона навсегда (всего '+Object.keys(P.troph).length+')!');
   for(const o of G.mons)if(o.reg===m.reg&&!o.boss)o.dead=true;
   addXp(900,'quest');
@@ -1913,7 +1932,7 @@ function nextOf(id){const n=CLASSES.filter(c=>c.from===id).map(c=>c.n);return n.
 
 /* ---------- Окна ---------- */
 let UI={kind:null,tab:'hero',town:null,confirm:false};
-const MENU_TABS=[['hero','Герой'],['bag','Рюкзак'],['classes','Классы'],['quests','Задания'],['life','Жизнь'],['map','Карта'],['set','Настройки']];
+const MENU_TABS=[['hero','Герой'],['bag','Рюкзак'],['classes','Классы'],['quests','Задания'],['life','Жизнь'],['pet','Питомец'],['map','Карта'],['set','Настройки']];
 const isPaused=()=>UI.kind!==null;
 function openMenu(tab){UI={kind:'menu',tab:tab||(UI.kind==='menu'?UI.tab:'hero'),town:P.town,confirm:false};renderSheet();}
 function openStation(k,town){UI={kind:k,tab:{guild:'adv',smith:'smelt',alch:'all',market:'buy',inn:'rest',court:'armor',estate:'houses',cabaret:'bar',home:'home',moonh:'rep',beasth:'rep',dragonh:'rep',wshop:'hall'}[k],town,confirm:false};renderSheet();}
@@ -1959,7 +1978,7 @@ function renderSheet(){
   const tabs=tabsFor();$('#sh-tabs').hidden=!tabs;
   $('#sh-tabs').innerHTML=tabs?tabs.map(t=>`<button class="tab ${t[0]===UI.tab?'on':''}" data-a="tab" data-v="${t[0]}">${t[1]}</button>`).join(''):'';
   let h='';
-  if(k==='menu')h={hero:tHero,bag:tBag,classes:tClasses,quests:tQuests,life:tLife,map:tMap,set:tSettings}[UI.tab]();
+  if(k==='menu')h={hero:tHero,bag:tBag,classes:tClasses,quests:tQuests,life:tLife,pet:tPet,map:tMap,set:tSettings}[UI.tab]();
   else if(k==='guild')h=tGuild(UI.tab);
   else if(k==='smith')h=UI.tab==='upgrade'?tUpgrade():tRecipes('smith',UI.tab);
   else if(k==='wstyle')h=tWstyle();
@@ -3959,6 +3978,17 @@ function tLife(){
   else h+='<p class="mute" style="margin:0">Вы не женаты.</p>';
   const ks=Object.keys(P.love).filter(k=>!P.spouse||P.spouse.id!==k);
   if(ks.length){h+='<h3>Знакомые</h3>';ks.forEach(k=>{const L=P.love[k];h+=line(esc(L.n),loveStage(L.a)+' · симпатия '+Math.floor(L.a)+'/100','');});}
+  h+='<div class="row" style="margin:8px 0"><span class="chip">Лучший результат арены: '+(P.arBest||0)+'</span>'
+    +(G.ar?'<button class="btn" data-a="L_arenaend">Закончить арену (волна '+G.ar.wave+')</button>'
+          :'<button class="btn pri" data-a="L_arena">🏟 Начать арену (волны)</button>')+'</div>';
+  h+='<h3>Зал славы</h3>';
+  const tr=Object.keys(P.troph||{});
+  if(tr.length)tr.forEach(reg=>{h+=line('👑 Трофей: '+BOSS[reg].n,'Босс повержен · +2% урона навсегда','');});
+  else h+='<p class="mute" style="margin:0">Трофеев пока нет. Побеждайте боссов — каждый даёт вечный +2% урона.</p>';
+  if(P.arBest)h+=line('🏟 Арена: лучшая волна '+P.arBest,'Награды растут с каждой волной','');
+  h+='<h3>Коллекция</h3>';
+  const col=['gfish','albino'].map(id=>({id,n:cnt(id)}));
+  col.forEach(c=>{h+=line(IT[c.id].n,c.n>0?'В коллекции: '+c.n+' шт.':'Не поймано (редкая рыба при рыбалке)','');});
   return h;
 }
 function tStats(){
@@ -4027,7 +4057,190 @@ function doTravel(id){
   G.T+=dist(P.x,P.y,t.x,t.y)*.04;P.town=townAt(P.x,P.y);P.inTown=!!P.town;discover(P.x,P.y);
   closeSheet();sfx('coin');toast('Вы приехали: '+settleName(t));
 }
-const LIFE_ACT={L_travel:v=>doTravel(v),
+const PET_SP=[
+ {id:'wolf',n:'Волчонок',e:'🐺'},{id:'fox',n:'Лисёнок',e:'🦊'},{id:'tiger',n:'Тигрёнок',e:'🐯'},
+ {id:'owl',n:'Совёнок',e:'🦉'},{id:'drake',n:'Дракончик',e:'🐲'},{id:'slime',n:'Слизнёнок',e:'🫧'}
+];
+const PET_RAR=[
+ {k:'c',n:'Обычный',mul:1,dmg:0,spd:0,luck:0,w:.58},
+ {k:'r',n:'Редкий',mul:1.3,dmg:.05,spd:0,luck:0,w:.26},
+ {k:'e',n:'Эпический',mul:1.7,dmg:.1,spd:.06,luck:.02,w:.13},
+ {k:'l',n:'Легендарный',mul:2.4,dmg:.15,spd:.1,luck:.05,w:.03}
+];
+const PET_EVO=['Детёныш','Молодой','Взрослый','Древний','Мифический'];
+const PET_EVO_LV=[8,18,30,45];
+function petStat(k){const r=PET_RAR[P.pet?PET_RAR.findIndex(x=>x.k===P.pet.rar):0]||PET_RAR[0];
+  if(k==='dmg')return r.dmg+(P.pet.evo||0)*.04;
+  if(k==='spd')return r.spd+(P.pet.evo||0)*.02;
+  if(k==='luck')return r.luck;return 0;}
+function petDmg(){if(!P.pet)return 0;const sp=PET_SP.find(x=>x.id===P.pet.sp)||PET_SP[0];
+  return Math.round((6+P.cl[P.cls].lv*1.3+P.pet.lv*1.1)*PET_RAR[PET_RAR.findIndex(x=>x.k===P.pet.rar)].mul*(1+.4*(P.pet.evo||0)));}
+function petLevel(){if(!P.pet)return;let lv=false;
+  while(P.pet.lv<60&&P.pet.xp>=40+P.pet.lv*18){P.pet.xp-=40+P.pet.lv*18;P.pet.lv++;lv=true;}
+  if(lv){floater(P.x,P.y-1.6,'🐾','mint');msg('🐾 Питомец вырос: уровень '+P.pet.lv+'!','mint');sfx('lvl');}}
+function rollPetR(boss){const list=boss?PET_RAR.map(r=>({k:r.k,w:r.k==='c'?r.w*.4:r.k==='r'?r.w*1.6:r.k==='e'?r.w*2:r.w*3})):PET_RAR;
+  const tw=list.reduce((a,r)=>a+r.w,0);let x=Math.random()*tw;
+  for(const r of list){x-=r.w;if(x<=0)return r.k;}return 'c';}
+function hatchPet(eggId){
+  if(P.pet){toast('У вас уже есть питомец: '+PET_SP.find(x=>x.id===P.pet.sp).n);return;}
+  if(cnt(eggId)<1){toast('Нет такого яйца');return;}
+  take(eggId,1);
+  const sp=pick(PET_SP),rk=rollPetR(eggId==='egg_boss');
+  P.pet={sp:sp.id,rar:rk,lv:1,xp:0,evo:0};
+  const r=PET_RAR[PET_RAR.findIndex(x=>x.k===rk)];
+  msg('🐾 Из яйца вылупился питомец: '+PET_EVO[0]+' — '+sp.n+' ('+r.n+')!'+(r.dmg?' Бонусы: урон +'+Math.round(r.dmg*100)+'%':''),'gold');
+  if(rk!=='c'){toast('Редкий питомец: '+r.n+'!');sfx('lvl');}
+  if(UI.kind==='menu'&&UI.tab==='pet')renderSheet();
+}
+function feedPet(){if(!P.pet){toast('Сначала вылупите питомца');return;}
+  const mats=['meat','fish','herb','fang','bone'].filter(id=>cnt(id)>0);
+  if(!mats.length){toast('Нужна еда: мясо, рыба или трава');return;}
+  const id=mats[0];take(id,1);P.pet.xp+=18+IT[id].v;petLevel();
+  floater(P.x,P.y-1.4,'🍖','mint');sfx('heal');if(UI.kind==='menu'&&UI.tab==='pet')renderSheet();}
+function evolvePet(){if(!P.pet)return;
+  if(P.pet.evo>=4){toast('Питомец достиг вершины: '+PET_EVO[4]);return;}
+  const needLv=PET_EVO_LV[P.pet.evo];if(P.pet.lv<needLv){toast('Нужен уровень питомца: '+needLv+' (сейчас '+P.pet.lv+')');return;}
+  const need=[{fang:6,bone:6},{scale:8,fang:10},{ice:6,ember:6,scale:12},{star_ing:1,dragon_ing:1}][P.pet.evo];
+  for(const k in need)if(cnt(k)<need[k]){toast('Нужны материалы: '+Object.keys(need).map(x=>IT[x].n+' ×'+need[x]).join(', '));return;}
+  for(const k in need)take(k,need[k]);
+  P.pet.evo++;sfx('lvl');ptBurst(P.x,P.y,'#ffd36a');
+  msg('✨ Эволюция! Питомец теперь: '+PET_EVO[P.pet.evo]+' '+(PET_SP.find(x=>x.id===P.pet.sp).n)+(P.pet.evo>=4?' — теперь можно кататься верхом!':''),'gold');
+  if(UI.kind==='menu'&&UI.tab==='pet')renderSheet();}
+function petRideToggle(){if(!P.pet)return;
+  if(P.pet.evo<4){toast('Кататься можно только на полностью выросшем (Мифическом) питомце');return;}
+  P.petRide=!P.petRide;toast(P.petRide?'Вы сели на питомца (+35% скорости)':'Вы слезли с питомца');
+  if(UI.kind==='menu'&&UI.tab==='pet')renderSheet();}
+function tPet(){
+  let h='<h3>Питомец</h3>';
+  if(P.pet){const sp=PET_SP.find(x=>x.id===P.pet.sp),r=PET_RAR[PET_RAR.findIndex(x=>x.k===P.pet.rar)];
+    const nx=PET_EVO_LV[P.pet.evo];
+    h+=`<div class="row"><span class="chip">${sp.e} ${PET_EVO[P.pet.evo]} — ${sp.n}</span><span class="chip ${r.k==='c'?'':'gold'}">${r.n}</span><span class="chip">Ур. ${P.pet.lv}</span></div>`;
+    h+=`<p class="mute" style="margin:4px 0">Урон питомца: ${petDmg()} · Бонусы: урон +${Math.round(petStat('dmg')*100)}%${petStat('spd')?', скорость +'+Math.round(petStat('spd')*100)+'%':''}${petStat('luck')?', удача +'+Math.round(petStat('luck')*100)+'%':''}</p>`;
+    h+=`<p class="mute" style="margin:4px 0">Опыт: ${P.pet.xp}/${40+P.pet.lv*18}</p>`;
+    if(P.pet.evo<4){const need=[{fang:6,bone:6},{scale:8,fang:10},{ice:6,ember:6,scale:12},{star_ing:1,dragon_ing:1}][P.pet.evo];
+      const ok2=Object.keys(need).every(k=>cnt(k)>=need[k])&&P.pet.lv>=nx;
+      h+=`<p class="mute" style="margin:4px 0">Эволюция в «${PET_EVO[P.pet.evo+1]}»: ур. ${nx} + ${Object.keys(need).map(k=>IT[k].n+' ×'+need[k]).join(', ')}</p>`;
+      h+=`<div class="row"><button class="btn ${ok2?'pri':''}" data-a="L_evo" ${ok2?'':'disabled'}>Эволюционировать</button></div>`;}
+    h+=`<div class="row"><button class="btn sm" data-a="L_feed">Покормить (мясо/рыба/трава)</button>
+      <button class="btn sm ${P.pet.evo>=4?'pri':''}" data-a="L_ride" ${P.pet.evo>=4?'':'disabled'}>${P.petRide?'Слезть':'Сесть верхом'}</button></div>`;
+  }else h+='<p class="mute" style="margin:0">Питомца нет. Вылупите его из яйца.</p>';
+  const eggs=[['egg_wild','Из яйца из природы: шанс обычного 58%, редкого 26%, эпического 13%, легендарного 3%.'],
+    ['egg_boss','Из яйца из логова: шанс обычного 23%, редкого 42%, эпического 26%, легендарного 9%.']];
+  let any=false;
+  for(const[id,d]of eggs)if(cnt(id)>0){any=true;h+=line(IT[id].n,d,`<button class="btn pri" data-a="L_hatch" data-v="${id}">Вылупить</button>`);}
+  if(!P.pet&&!any)h+='<p class="mute" style="margin:4px 0">Яиц нет. Ищите их в природе (редкий дроп с монстров, продажа у торговца в крупных городках) и в логовах боссов.</p>';
+  h+='<h3>Как качать питомца</h3><p class="mute" style="margin:0;font-size:13px">Питомец сражается рядом с вами и получает опыт за ваши победы. Кормите его едой, копите материалы на эволюцию: 4 роста — и он станет ездовым. Обычных яиц почти нет у торговцев, редкие — только в логовах боссов или в огромном логове (каждый 3-й этаж подземелья — логово с 34 монстрами и яйцами в центре).</p>';
+  return h;
+}
+function startArena(){
+  if(G.ar){toast('Арена уже идёт: волна '+G.ar.wave);return;}
+  if(P.town){msg('Арена: выйдите из города — и волны начнутся вокруг вас.','gold');}
+  const t0=towns[0],[ax,ay]=P.town?[P.x,P.y]:freeSpot(t0.x+16,t0.y+6);
+  G.ar={on:1,wave:0,cd:2.5,killed:0,total:0,ret:{x:P.x,y:P.y},px:ax,py:ay};
+  msg('🏟 АРЕНА! Волны монстров: каждая сильнее. Каждая 5-я — босс. Награда — по достигнутой волне. Выйти можно в меню «Жизнь».','gold');
+  sfx('lvl');
+}
+function updArena(dt){
+  if(!G.ar)return;
+  if(P.dead>0){endArena();return;}
+  if(P.town){msg('Арену покинули (город). Награда за волну '+G.ar.wave+'.','gold');endArena();return;}
+  const A=G.ar;
+  if(A.cd>0){A.cd-=dt;if(A.cd<=0){
+    A.wave++;A.killed=0;
+    const lv=Math.max(1,Math.round(1+A.wave*1.25));
+    if(A.wave%5===0){
+      const b=mkBoss(pick(REG_IDS));b.x=P.x+rnd(-6,6);b.y=P.y+rnd(-6,6);[b.x,b.y]=freeSpot(b.x,b.y);
+      b.ar=1;b.lv=lv;G.mons.push(b);A.total=1;
+      msg('🏟 ВОЛНА '+A.wave+': БОСС '+b.n+'!','rose');sfx('slam');
+    }else{
+      const n=3+Math.floor(A.wave*.8);A.total=n;
+      let pool=MON_BY_BIO[BIO[B[Math.floor(P.y)*W+Math.floor(P.x)]].id]||[];if(!pool.length)pool=[MON.slime];
+      for(let i=0;i<n;i++){const a=Math.random()*6.283,r0=rnd(5,9),[sx,sy]=freeSpot(P.x+Math.cos(a)*r0,P.y+Math.sin(a)*r0);
+        const m=mkMon(pick(pool),sx,sy,lv,Math.random()<Math.min(.35,A.wave*.04));m.ar=1;G.mons.push(m);}
+      msg('🏟 Волна '+A.wave+' — монстров: '+n,'gold');
+    }
+  }return;}
+  if(A.killed>=A.total&&A.total>0){
+    A.cd=3;P.hp=Math.min(S.hp,P.hp+S.hp*.12);
+    P.arBest=Math.max(P.arBest||0,A.wave);
+    msg('🏟 Волна '+A.wave+' зачищена! Пауза 3 сек, лечение +12%. Дальше — сильнее.','mint');sfx('lvl');
+  }
+}
+function endArena(){
+  const A=G.ar;if(!A)return;
+  G.ar=null;
+  const w=A.wave;
+  if(w>0){
+    const g=Math.round(60*w*(1+w*.12));P.gold+=g;dq2('gold',g);
+    addXp(25*w*w,'kill');
+    addItem(pick(['iron_ing','steel_ing','mithril_ing','scale','fang']),2+Math.floor(w/3));
+    if(w>=10)addItem('egg_boss',1);
+    P.arBest=Math.max(P.arBest||0,w);
+    msg('🏟 Арена окончена! Пройдено волн: '+w+' · Награда: '+g+' золота, опыт и материалы'+(w>=10?' + яйцо из логова!':''),'gold');
+    toast('Лучшая волна: '+P.arBest);sfx('lvl');ptBurst(P.x,P.y,'#ffd36a');
+  }else msg('Арена: вы не прошли ни одной волны.','mute');
+}
+/* ---------- Подземелья-логова ---------- */
+function enterDun(reg){
+  if(G.dun&&G.dun.on){toast('Вы уже в логове');return;}
+  G.dun={on:1,reg,floor:0,killed:0,total:0,ret:{x:P.x,y:P.y}};
+  msg('🕳 Вы входите в логово: '+BOSS[reg].n+'. Зачищайте этажи и спускайтесь глубже. Каждый 3-й этаж — огромное логово с яйцами питомцев!','gold');
+  goDeeper();
+}
+function goDeeper(){
+  const D2=G.dun;if(!D2)return;
+  D2.floor++;D2.killed=0;
+  const den=D2.floor%3===0,lv=Math.max(1,levelAt(P.x,P.y)+D2.floor*2);
+  const n=den?34:8+D2.floor*2;D2.total=n;
+  const pool=MON_BY_BIO.cave;
+  for(let i=0;i<n;i++){const a=Math.random()*6.283,r0=rnd(4,12),[sx,sy]=freeSpot(P.x+Math.cos(a)*r0,P.y+Math.sin(a)*r0);
+    const m=mkMon(pick(pool),sx,sy,lv,D2.floor>=2&&Math.random()<.15);m.dun=1;G.mons.push(m);}
+  if(den){addItem('egg_boss',1+ri(0,1));msg('🕳 Этаж '+D2.floor+': ОГРОМНОЕ ЛОГОВО — 34 монстра! 🥚 В центре найдены яйца питомцев!','rose');}
+  else msg('🕳 Этаж '+D2.floor+': монстров '+n+'. Убейте всех, затем коснитесь входа логова, чтобы спуститься глубже.','gold');
+  sfx('slam');
+}
+function dunFloorClear(){
+  const D2=G.dun;if(!D2)return;
+  const g=150+D2.floor*80;P.gold+=g;dq2('gold',g);
+  addItem(pick(['iron_ing','steel_ing','mithril_ing','scale','ice','ember']),2+Math.floor(D2.floor/2));
+  const tier=Math.min(7,Math.floor(D2.floor/2));
+  if(Math.random()<.4)addItem('w_'+pick(Object.keys(WCAT))+'_'+tier,1,ri(1,2));
+  msg('✅ Этаж '+D2.floor+' зачищен! Добыча: '+g+' золота и материалы. Коснитесь входа логова — спуск глубже.','gold');
+  sfx('lvl');
+}
+function exitDun(){
+  const D2=G.dun;if(!D2)return;
+  G.dun=null;
+  G.mons=G.mons.filter(m=>!m.dun);
+  const w=Math.max(0,D2.floor-1);
+  if(w>0){const g=w*60;P.gold+=g;addXp(20*w*w,'kill');
+    msg('🕳 Вы покинули логово. Пройдено этажей: '+w+' · бонус: '+g+' золота и опыт.','gold');sfx('coin');}
+  else msg('Вы вышли из логова.','mute');
+}
+function updatePet(dt){
+  if(!P.pet||G.in||P.dead>0)return;
+  G.petS=G.petS||{x:P.x-1.4,y:P.y,cd:0};
+  const dx=P.x-1.4-G.petS.x,dy=P.y-.8-G.petS.y,d=Math.hypot(dx,dy);
+  if(d>.4)moveEnt(G.petS,dx/d*Math.min(d,4.2*dt),dy/d*Math.min(d,4.2*dt),.3);
+  G.petS.cd-=dt;
+  if(G.petS.cd<=0&&P.pet.evo<4||G.petS.cd<=0){
+    let best=null,bd=5;
+    for(const m of G.mons){if(m.dead)continue;const dd=dist(m.x,m.y,G.petS.x,G.petS.y);if(dd<bd){bd=dd;best=m;}}
+    if(best){G.petS.cd=1.4;const dm2=petDmg();best.hp-=dm2;best.hurt=.15;fxHit(best);
+      floater(best.x,best.y-.9,String(dm2),'#ffd36a');sfx('hit');
+      if(best.hp<=0&&!best.dead)killMon(best);}
+    else G.petS.cd=.5;
+  }
+}
+function drawPet(pt,px,py,ts,t){
+  if(!P.pet)return;const sp=PET_SP.find(x=>x.id===P.pet.sp)||PET_SP[0],sz=ts*.55*(1+.12*(P.pet.evo||0));
+  const r=PET_RAR[PET_RAR.findIndex(x=>x.k===P.pet.rar)];
+  if(r.k!=='c'){ctx.strokeStyle=r.k==='r'?'#6ab0ff':r.k==='e'?'#c28aff':'#ffd36a';ctx.lineWidth=2;
+    ctx.globalAlpha=.5+.3*Math.sin(t*4);ctx.beginPath();ctx.arc(px,py,sz*.62,0,6.283);ctx.stroke();ctx.globalAlpha=1;}
+  softShadow(px,py+sz*.34,sz*.4,sz*.1);
+  emo(sp.e,px,py+Math.sin(t*5)*sz*.06,sz);
+}
+const LIFE_ACT={L_arena:()=>startArena(),L_arenaend:()=>endArena(),L_hatch:v=>hatchPet(v),L_feed:()=>feedPet(),L_evo:()=>evolvePet(),L_ride:()=>petRideToggle(),L_travel:v=>doTravel(v),
   L_buyhouse:v=>buyHouse(+v),L_uphome:v=>upHome(v),L_homerest:()=>homeRest(),L_put:v=>stashPut(+v),L_take:v=>stashTake(+v),
   L_buybiz:v=>buyBiz(v),L_upbiz:v=>upBiz(v),L_collect:()=>collectBiz(),
   L_buywshop:()=>{const tw=UI.town,pr=4000+tw.tier*600;if(P.gold<pr){toast('Не хватает золота');return;}
@@ -5273,7 +5486,7 @@ function updatePlayer(dt){
     if(d.m>0)for(const m of G.mons)if(!m.dead&&!d.hit.has(m)&&dist(m.x,m.y,P.x,P.y)<1.1+m.sz*.3){d.hit.add(m);hitMon(m,d.m,{kb:3});}
     if(d.t<=0)P.dash=null;
   }else if(len>.05){
-    const sp=S.spd*(1+bf('spd'))*(P.mnt&&!G.in?2.4:1)*(G.in?.8:terrainMul()*(weatherEff().spd||1))*Math.min(1,len);
+    const sp=S.spd*(1+bf('spd'))*(P.mnt&&!G.in?2.4:1)*((P.petRide&&P.pet&&P.pet.evo>=4&&!G.in)?1.35:1)*(G.in?.8:terrainMul()*(weatherEff().spd||1))*Math.min(1,len);
     if(G.in)moveIn(mx*sp*dt,my*sp*dt);else moveEnt(P,mx*sp*dt,my*sp*dt,.28);P.moving=.15;
     if(!atkHeld){const l=Math.hypot(mx,my);P.fx=mx/l;P.fy=my/l;}
     G.gath=null;
@@ -5297,7 +5510,7 @@ function update(dt){
   if(P.town){if(G.npcTown!==P.town.id){G.npcTown=P.town.id;G.npcs=G.tn[P.town.id]||(G.tn[P.town.id]=spawnTownNpcs(P.town));}updateNpcs(dt);}else if(G.npcs.length){G.npcs=[];G.npcTown=-1;}
   {const ar=P.eq&&P.eq.a?IT[P.eq.a.id]:null;
     if(ar&&ar.lim&&!P.town){G.auraT=(G.auraT||0)-dt;if(G.auraT<=0){G.auraT=.5;G.fx.push({type:'ring',x:P.x,y:P.y,r:.3,t:.6,mt:.6,col:WB[ar.lim].col});}}}
-  updateBosses(dt);updateMons(dt);updateAdvs(dt);updateProj(dt);updateZones(dt);updateFx(dt);updEvents(dt);updStar(dt);updRelics(dt);updCars(dt);updFauna(dt);updShips(dt);
+  updateBosses(dt);updateMons(dt);updateAdvs(dt);updateProj(dt);updateZones(dt);updateFx(dt);updEvents(dt);updStar(dt);updRelics(dt);updArena(dt);updatePet(dt);updCars(dt);updFauna(dt);updShips(dt);
   G.saveT+=dt;if(G.saveT>30){G.saveT=0;saveGame();}
 }
 function startRuntime(){
@@ -5358,6 +5571,7 @@ function draw(t){
     for(let q=0;q<2;q++){if(dead2&&q)continue;const a2=t*.5+q*3.14+rg.length;
       drawBird({ph:q*2},ox+(L.x+Math.cos(a2)*2.4)*ts,oy+(L.y-1.7+Math.sin(a2)*.5)*ts,ts*1.15,t);}}
   for(const m of G.npcs)dr.push({y:m.y,npc:m});
+  if(P.pet&&G.petS&&Math.abs(G.petS.x-cx)<hx+2&&Math.abs(G.petS.y-cy)<hy+2&&!P.petRide)dr.push({y:G.petS.y-.01,pet:1,x:G.petS.x,y:G.petS.y});
   for(const m of G.mons)if(!m.dead)dr.push({y:m.y,mon:m});
   if(G.cars)for(const c of G.cars){const cp=carPos(c);if(Math.abs(cp.x-cx)<hx+3&&Math.abs(cp.y-cy)<hy+3)dr.push({y:cp.y+.3,car:c,px:cp.x,py:cp.y});}
   if(G.ships)for(const s2 of G.ships){const px2=s2.ax+(s2.bx-s2.ax)*s2.t,py2=s2.ay+(s2.by-s2.ay)*s2.t;if(Math.abs(px2-cx)<hx+6&&Math.abs(py2-cy)<hy+6)dr.push({y:py2+.6,ship:s2,px:px2,py:py2});}
@@ -5370,6 +5584,7 @@ function draw(t){
   const tgt=G.tgt;
   for(const d of dr){
     if(d.pl){drawPlayer(ox+P.x*ts,oy+P.y*ts,ts,t);continue;}
+    if(d.pet){drawPet(d.pet,ox+d.x*ts,oy+d.y*ts,ts,t);continue;}
     if(d.npc){drawNpc(d.npc,ox+d.npc.x*ts,oy+d.npc.y*ts,ts,t,dist(d.npc.x,d.npc.y,P.x,P.y)<3.2);continue;}
     if(d.adv){drawAdv(d.adv,ox+d.adv.x*ts,oy+d.adv.y*ts,ts,t);continue;}
     if(d.mon){drawMon(d.mon,ox+d.mon.x*ts,oy+d.mon.y*ts,ts,t);continue;}
@@ -5728,6 +5943,10 @@ function hud(now){
   if(P.reg!==rg){if(P.reg)toast('Граница: '+REG[rg].n);P.reg=rg;}
   if(pv&&P.pv!==pv.id){if(P.pv!=null&&!P.town)msg('Вы вошли в область: '+pv.n,'gold');P.pv=pv.id;}
   const gp=$('#gprog');if(G.gath){gp.hidden=false;gp.firstElementChild.style.width=clamp(G.gath.t/G.gath.need*100,0,100)+'%';}else gp.hidden=true;
+  {let ah=document.getElementById('arhud');
+   if(!ah){ah=document.createElement('div');ah.id='arhud';ah.style.cssText='position:fixed;top:64px;left:50%;transform:translateX(-50%);background:rgba(10,14,28,.8);border:1px solid rgba(255,211,106,.5);border-radius:10px;padding:4px 12px;font:600 13px Nunito,sans-serif;color:#ffd36a;pointer-events:none;z-index:40';document.body.appendChild(ah);}
+   const txt=G.ar?('🏟 Волна '+G.ar.wave+(G.ar.cd>0?' · следующая через '+Math.ceil(G.ar.cd)+'с':' · врагов: '+(G.ar.total-G.ar.killed))):(G.dun&&G.dun.on?('🕳 Логово · этаж '+G.dun.floor+' · врагов: '+(G.dun.total-G.dun.killed)):'');
+   ah.style.display=txt?'block':'none';ah.textContent=txt;}
   drawMini();
 }
 
