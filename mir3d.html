@@ -1916,7 +1916,7 @@ function updNodes(dt){
   }
  }
  const inSafe=P&&!P.dead&&Math.hypot(P.root.position.x,P.root.position.z)<38;
- if(inSafe&&!P.wasSafe)toast('🏡 Безопасная зона: монстры не сунутся — здоровье восстанавливается');
+ if(P.wasSafe!==undefined&&inSafe&&!P.wasSafe)toast('🏡 Безопасная зона: монстры не сунутся — здоровье восстанавливается');
  P.wasSafe=inSafe;
  if(inSafe&&P.hp<P.maxHp){
   P.hp=Math.min(P.maxHp,P.hp+dt*3);
@@ -3988,9 +3988,9 @@ function updSquad(dt){
   let moving=false;
   if(d>1.1){
    const sp=Math.min(d,6.5*dt);
-   a.root.position.x+=dx/d*sp;a.root.position.z+=dz/d*sp;
-   a.yaw=a.baseYaw=Math.atan2(dx,dz);
-   moving=true;
+   const nx3=a.root.position.x+dx/d*sp,nz3=a.root.position.z+dz/d*sp;
+   if(terrainH(nx3,nz3)>WATER_Y-.3){a.root.position.x=nx3;a.root.position.z=nz3;
+    a.yaw=a.baseYaw=Math.atan2(dx,dz);moving=true;}
   }
   a.root.rotation.y=a.yaw;
   a.baseY=terrainH(a.root.position.x,a.root.position.z);
@@ -6958,6 +6958,8 @@ function checkFish(){
  else b.style.display='none';
 }
 function startFish(){
+ if(P.swim||P.dive){toast('🎣 Сначала выйди на берег');return;}
+ if(P.mounted){toast('🎣 Сначала слезь с коня');return;}
  if(!fish.near||fish.active)return;
  fish.active=true;fish.t=0;fish.spd=rnd(1.3,2.3)*((P.pk&&P.pk.fishspd)||1);fish.timeout=6;
  $('fishui').style.display='block';
