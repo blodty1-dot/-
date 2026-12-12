@@ -73,6 +73,13 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0b1230;font-family:
 #joy i{position:absolute;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.35);left:31px;top:31px}
 #cRow{flex-wrap:wrap}#cRow .opt{flex:1 1 30%}#cRow2{flex-wrap:wrap}#cRow2 .opt{flex:1 1 30%}
 .hk{position:absolute;bottom:1px;right:2px;font-size:9px;background:rgba(0,0,0,.6);border-radius:4px;padding:0 3px;color:#ffd76a;font-weight:700;pointer-events:none}
+#slotbar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));display:flex;gap:8px;pointer-events:auto;z-index:5}
+#slotbar .slot{position:relative;width:52px;height:52px;border-radius:10px;background:rgba(10,14,26,.72);border:2px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:24px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4);transition:.1s}
+#slotbar .slot:active{transform:scale(.92)}
+#slotbar .snum{position:absolute;bottom:1px;right:4px;font-size:11px;font-weight:800;color:#ffd76a;text-shadow:0 1px 2px #000;pointer-events:none}
+#slotbar .scd{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;background:rgba(0,0,0,.55);border-radius:8px;opacity:0;font-style:normal;color:#fff;pointer-events:none}
+#slotbar .slot .hk{top:1px;left:3px;bottom:auto;right:auto}
+#bSnd{position:absolute;top:calc(146px + env(safe-area-inset-top));right:12px;width:40px;height:40px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(10,14,26,.65);color:#fff;font-size:18px;cursor:pointer;pointer-events:auto;z-index:6}
 #bInv{width:52px;height:52px;right:calc(36px + env(safe-area-inset-right));bottom:calc(122px + env(safe-area-inset-bottom));
  background:radial-gradient(circle at 32% 30%,#8a9aff,#3a3a9a);border:3px solid rgba(255,255,255,.3);font-size:22px}
 #bTalk{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(120px + env(safe-area-inset-bottom));padding:10px 18px;
@@ -240,6 +247,13 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0b1230;font-family:
  <button id="bHorse">🐴</button>
  <button id="bShip">⛵</button>
  <button id="bCave">🕳</button>
+ <div id="slotbar">
+  <div class="slot" id="sl1"><span class="sico">🌀</span><i class="scd"></i><b class="hk">1</b></div>
+  <div class="slot" id="sl2"><span class="sico">🧪</span><span class="snum"></span><b class="hk">2</b></div>
+  <div class="slot" id="sl3"><span class="sico">🐟</span><span class="snum"></span><b class="hk">3</b></div>
+  <div class="slot" id="sl4"><span class="sico">⚗️</span><span class="snum"></span><b class="hk">4</b></div>
+ </div>
+ <button id="bSnd">🔊</button>
  <button id="bDen">🥚</button>
  <button id="bArena">⚔️</button>
  <button id="bJump">⤴</button>
@@ -320,7 +334,8 @@ const sfx={
  splash:()=>{beep(340,.09,'sine',.045,220);setTimeout(()=>beep(190,.13,'sine',.035,-130),70);},
  step:()=>beep(85+Math.random()*45,.05,'triangle',.014,-35),
  roar:()=>{beep(120,.22,'sawtooth',.055,-55);setTimeout(()=>beep(85,.28,'sawtooth',.05,-30),140);},
- pop:()=>beep(560,.07,'square',.03,120)
+ pop:()=>beep(560,.07,'square',.03,120),
+ jump:()=>beep(300,.12,'sine',.03,180)
 };
 
 /* ============================== СЦЕНА ============================== */
@@ -1300,7 +1315,7 @@ function toggleEmote(k){
 function doJump(){
  if(!P||P.dead||P.emote||P.dive||P.mounted)return;
  if(P.jumpY>0||P.vy>0)return;
- P.vy=7.2;P.jumpY=.01;
+ P.vy=7.2;P.jumpY=.01;sfx.jump();
 }
 function toggleDive(){
  if(!P||P.dead)return;
@@ -1932,6 +1947,16 @@ function updBtns(){
  b.firstChild.textContent=curSkill().ico;
  if(P.skcd>0){b.classList.add('oncd');b.querySelector('.cd').textContent=Math.ceil(P.skcd);}
  else b.classList.remove('oncd');
+ const sb=$('slotbar');
+ if(sb){
+  const s1=sb.querySelector('#sl1');
+  s1.querySelector('.sico').textContent=curSkill().ico;
+  const c1=s1.querySelector('.scd');
+  if(P.skcd>0){c1.style.opacity=1;c1.textContent=Math.ceil(P.skcd);}else c1.style.opacity=0;
+  const cnt=pre=>P.bag.filter(i2=>i2.k===pre).length;
+  const put=(id,n2)=>{const el=sb.querySelector('#'+id);el.querySelector('.snum').textContent=n2>0?('×'+n2):'';el.style.opacity=n2>0?1:.45;};
+  put('sl2',cnt('p'));put('sl3',cnt('f'));put('sl4',cnt('e'));
+ }
 }
 let toastT=null;
 function toast(t){
@@ -2103,6 +2128,10 @@ canvas.addEventListener('touchend',e=>{
 },{passive:true});
 $('bAtk').addEventListener('pointerdown',e=>{e.preventDefault();playerAttack();});
 $('bSk').addEventListener('pointerdown',e=>{e.preventDefault();useSkill();});
+const slotAct={sl1:()=>useSkill(),sl2:()=>quickUse('p'),sl3:()=>quickUse('f'),sl4:()=>quickUse('e')};
+for(const sid in slotAct){const el=$(sid);if(el)el.addEventListener('pointerdown',e=>{e.preventDefault();slotAct[sid]();});}
+const bSndEl=$('bSnd');
+if(bSndEl)bSndEl.addEventListener('pointerdown',e=>{e.preventDefault();sfxOn=!sfxOn;bSndEl.textContent=sfxOn?'🔊':'🔇';if(sfxOn){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();}catch(err){}}toast(sfxOn?'🔊 Звук включён':'🔇 Звук выключен');});
 
 /* ============================== КВЕСТЫ ============================== */
 let Q=null;
@@ -2330,6 +2359,7 @@ function upMon(m,dt){
   const hd0=Math.hypot(m.root.position.x-m.hx,m.root.position.z-m.hz);
   if(pd<m.aggro&&!P.dead&&hd0<50)chasing=true;
   if(!chasing&&hd0>26){m.wx=m.hx;m.wz=m.hz;}
+  if(!chasing&&hd0<3&&m.hp<m.maxHp)m.hp=Math.min(m.maxHp,m.hp+m.maxHp*dt*.3);
  }
  if(chasing&&!m.wasCh){
   m.wasCh=true;
@@ -3496,7 +3526,7 @@ function saveGame(){
   localStorage.setItem('mir3d1',JSON.stringify({
    name:P.name,gender:P.gender,cls:P.cls,race:P.race||'human',hair:P.hair,skin:P.skin,
    lvl:P.lvl,xp:P.xp,gold:P.gold,hp:P.hp,maxHp:P.maxHp,dmg:P.dmg,
-   bag:P.bag,equip:P.equip,pos:[P.root.position.x,P.root.position.z],q:Q,dayT,tr:treasure.opened?1:0,hs:HOUSES3D.map(h=>h.owned?1:0),ap:apprCount,hm:P.home||null,lu:P.lux||0,tr2:pchest.opened?1:0,pet:P.pet||null,hsup:P.hsup||{},dmgb:P.dmgb||0,slN:P.slN||0,trN:P.trN||0,bk:P.bkills||0,ab:P.abest||0,uwl:UW.chests.map(c=>c.open?1:0),bz:P.biz||null,hc:P.hcust||null,gd:P.gld||null,wf:P.wife||null,fact:P.fact||null,frep:P.frep||0,ad:P.aucDay,ai:P.aucItem||null,ro:RIFTS.map(r=>r.day),sub:P.sub||null
+   bag:P.bag,equip:P.equip,pos:[P.root.position.x,P.root.position.z],q:Q,dayT,tr:treasure.opened?1:0,hs:HOUSES3D.map(h=>h.owned?1:0),ap:apprCount,hm:P.home||null,lu:P.lux||0,tr2:pchest.opened?1:0,pet:P.pet||null,hsup:P.hsup||{},dmgb:P.dmgb||0,slN:P.slN||0,trN:P.trN||0,bk:P.bkills||0,ab:P.abest||0,uwl:UW.chests.map(c=>c.open?1:0),bz:P.biz||null,hc:P.hcust||null,gd:P.gld||null,wf:P.wife||null,fact:P.fact||null,frep:P.frep||0,ad:P.aucDay,ai:P.aucItem||null,ro:RIFTS.map(r=>r.day),sub:P.sub||null,so:sfxOn?1:0
   }));
  }catch(e){}
 }
@@ -3518,6 +3548,7 @@ function startFromSave(sv){
  for(let i=0;i<apprCount;i++)spawnApprentice();
  P.home=sv.hm||null;P.lux=sv.lu||0;treasure.opened=!!sv.tr;
  P.hsup=sv.hsup||{};P.dmgb=sv.dmgb||0;P.slN=sv.slN||0;P.trN=sv.trN||0;P.bkills=sv.bk||0;pchest.opened=!!sv.tr2;P.abest=sv.ab||0;
+ if(sv.so!==undefined){sfxOn=!!sv.so;const bs=$('bSnd');if(bs)bs.textContent=sfxOn?'🔊':'🔇';}
  if(sv.uwl)sv.uwl.forEach((v,i)=>{if(v&&UW.chests[i]){UW.chests[i].open=true;UW.chests[i].g.children[1].rotation.x=.9;}});
  if(sv.hc){P.hcust=sv.hc;for(const h of HOUSES3D)applyHouseCust(h);}
  if(sv.gd)P.gld=sv.gd;
@@ -3621,7 +3652,7 @@ function checkHouse(){
  const b=$('bHouse');
  if(nearHouse&&!dlgNpc){
   b.style.display='block';
-  b.textContent=nearHouse.owned?'🏠 '+nearHouse.name:'🏠 '+nearHouse.name+' — '+nearHouse.price+'🪙';
+  b.textContent=(nearHouse.owned?'🏠 '+nearHouse.name:'🏠 '+nearHouse.name+' — '+nearHouse.price+'🪙')+' [H]';
  }else b.style.display='none';
 }
 function openHouse(h){
@@ -6573,7 +6604,7 @@ if(_sv&&_sv.name){
  b.onclick=()=>startFromSave(_sv);
 }
 window.addEventListener('beforeunload',()=>{if(started)saveGame();});
-window.__DBG=()=>({get P(){return P;},mons,npcs,get Q(){return Q;},useSkill,playerAttack,openDlg,dlgAct,saveGame,startFromSave,loadSave,spawnMon,dropItem,invAdd,toggleInv,animChar,setAnim,gainXp,hurtPlayer,rollDrop,updQuest,startFish,hookFish,get fish(){return fish;},toggleMount,get horse(){return horse;},treasure,hatchPet,get petS(){return petS;},enterDungeon,exitDungeon,get DUN(){return DUN;},dungeonLoot,caveUse,sailTo,get sail(){return sail;},get SHIPD(){return SHIP_DESTS;},get ship(){return ship;},openShipMenu,houseAct,get HOUSES(){return HOUSES3D;},bossCraft,get BREC(){return BREC;},get HUP(){return HUP;},invAction,damageMon,get pchest(){return pchest;},spawnIslands,denEgg,goDeeper,spawnDenMons,get DEN(){return DEN;},get dayN(){return dayN;},startArena,endArena,nextWave,openArenaMenu,get AR(){return AR;},get allies(){return allies;},rebuildWeapon,get avm(){return P&&P.avm;},updAmbient,toggleEmote,standUp,doJump,toggleDive,upDive,get dive(){return P&&P.dive;},get o2(){return P&&P.o2;},get UW(){return UW;},bizAct,openBiz,get BIZS(){return BIZS;},get IVM(){return IVM;},startInterview,custAct,updBiz,evolvePet,rebuildPet,petRide,petAct,openPetPanel,get petMount(){return petMount;},openGuild,guildAct,addGp,get ATLAS(){return ATLAS;},get GRANKS(){return GRANKS;},spawnBoss,upBoss,get WB(){return WB_DEFS;},get MATS(){return MATS;},curSkill,applySub,upCost,get SUBS(){return SUBS;},setSelC:(c)=>{selC=c;},get bloom(){return !!composer;},get cape(){return P&&P.cape;},get rainbow(){return rainbow;},get FLAGS(){return FLAGS3D;},get glitter(){return glitter;},updStar,get starEv(){return starEv;},setDay:(v)=>{dayT=v;},get lans(){return lans;},setPL:(v)=>{plActive=v;},aimDir,get plActive(){return plActive;},setPitch:(v)=>{camPitch=v;},get aimTilt(){return P&&P.aimTilt;},get aura(){return P&&P.aura;},get camPitch(){return camPitch;},get camRecoil(){return camRecoil;},setRecoil:(v)=>{camRecoil=v;},buildWeapon,get grass(){return !!window.__grassIM&&!!window.__grassWind;},get dressed(){return !!(P&&P.dressed);},get joints(){return !!(P&&P.root.userData.parts.rElbow&&P.root.userData.parts.rKnee&&P.root.userData.parts.rHand);},get reeds(){return (window.__reeds||[]).length;},get lilies(){return (window.__lilies||[]).length;},get bossAura(){return mons.some(m=>m.boss&&!m.dead);},get coll0(){return COLL[0];},get invOpen(){return invOpen;},get mapOpen(){const c2=document.getElementById('charp');return !!(c2&&c2.style.display==='block');},get npcSpread(){let mn=99,pr='';for(let i=0;i<npcs.length;i++)for(let j2=i+1;j2<npcs.length;j2++){if(npcs[i].d.name===npcs[j2].d.name)continue;const d2=npcs[i].root.position.distanceTo(npcs[j2].root.position);if(d2<mn){mn=d2;pr=npcs[i].d.name+'~'+npcs[j2].d.name;}}return mn+':'+pr;},openCharp,closeAllUi,npcByName:(nm)=>npcs.filter(n2=>n2.d.name===nm).map(n2=>n2.root),quickUse,bossZone,get nodes(){return NODES;},get zonesN(){return ZONES.length;},get bagN(){return P?P.bag.length:0;},get collN(){return COLL.length;},resolveColl:(x,z,r)=>resolveColl(x,z,r),get torsoKids(){return P&&P.root.userData.parts.torso?P.root.userData.parts.torso.children.length:0;}});
+window.__DBG=()=>({get P(){return P;},mons,npcs,get Q(){return Q;},useSkill,playerAttack,openDlg,dlgAct,saveGame,startFromSave,loadSave,spawnMon,dropItem,invAdd,toggleInv,animChar,setAnim,gainXp,hurtPlayer,rollDrop,updQuest,startFish,hookFish,get fish(){return fish;},toggleMount,get horse(){return horse;},treasure,hatchPet,get petS(){return petS;},enterDungeon,exitDungeon,get DUN(){return DUN;},dungeonLoot,caveUse,sailTo,get sail(){return sail;},get SHIPD(){return SHIP_DESTS;},get ship(){return ship;},openShipMenu,houseAct,get HOUSES(){return HOUSES3D;},bossCraft,get BREC(){return BREC;},get HUP(){return HUP;},invAction,damageMon,get pchest(){return pchest;},spawnIslands,denEgg,goDeeper,spawnDenMons,get DEN(){return DEN;},get dayN(){return dayN;},startArena,endArena,nextWave,openArenaMenu,get AR(){return AR;},get allies(){return allies;},rebuildWeapon,get avm(){return P&&P.avm;},updAmbient,toggleEmote,standUp,doJump,toggleDive,upDive,get dive(){return P&&P.dive;},get o2(){return P&&P.o2;},get UW(){return UW;},bizAct,openBiz,get BIZS(){return BIZS;},get IVM(){return IVM;},startInterview,custAct,updBiz,evolvePet,rebuildPet,petRide,petAct,openPetPanel,get petMount(){return petMount;},openGuild,guildAct,addGp,get ATLAS(){return ATLAS;},get GRANKS(){return GRANKS;},spawnBoss,upBoss,get WB(){return WB_DEFS;},get MATS(){return MATS;},curSkill,applySub,upCost,get SUBS(){return SUBS;},setSelC:(c)=>{selC=c;},get bloom(){return !!composer;},get cape(){return P&&P.cape;},get rainbow(){return rainbow;},get FLAGS(){return FLAGS3D;},get glitter(){return glitter;},updStar,get starEv(){return starEv;},setDay:(v)=>{dayT=v;},get lans(){return lans;},setPL:(v)=>{plActive=v;},aimDir,get plActive(){return plActive;},setPitch:(v)=>{camPitch=v;},get aimTilt(){return P&&P.aimTilt;},get aura(){return P&&P.aura;},get camPitch(){return camPitch;},get camRecoil(){return camRecoil;},setRecoil:(v)=>{camRecoil=v;},buildWeapon,get grass(){return !!window.__grassIM&&!!window.__grassWind;},get dressed(){return !!(P&&P.dressed);},get joints(){return !!(P&&P.root.userData.parts.rElbow&&P.root.userData.parts.rKnee&&P.root.userData.parts.rHand);},get reeds(){return (window.__reeds||[]).length;},get lilies(){return (window.__lilies||[]).length;},get bossAura(){return mons.some(m=>m.boss&&!m.dead);},get coll0(){return COLL[0];},get invOpen(){return invOpen;},get mapOpen(){const c2=document.getElementById('charp');return !!(c2&&c2.style.display==='block');},get npcSpread(){let mn=99,pr='';for(let i=0;i<npcs.length;i++)for(let j2=i+1;j2<npcs.length;j2++){if(npcs[i].d.name===npcs[j2].d.name)continue;const d2=npcs[i].root.position.distanceTo(npcs[j2].root.position);if(d2<mn){mn=d2;pr=npcs[i].d.name+'~'+npcs[j2].d.name;}}return mn+':'+pr;},openCharp,closeAllUi,npcByName:(nm)=>npcs.filter(n2=>n2.d.name===nm).map(n2=>n2.root),quickUse,bossZone,get sndOn(){return sfxOn;},get slotbar(){return !!document.getElementById('slotbar');},get slotInfo(){const cnt=pre=>P.bag.filter(i2=>i2.k===pre).length;return{p:cnt('p'),f:cnt('f'),e:cnt('e')};},get nodes(){return NODES;},get zonesN(){return ZONES.length;},get bagN(){return P?P.bag.length:0;},get collN(){return COLL.length;},resolveColl:(x,z,r)=>resolveColl(x,z,r),get torsoKids(){return P&&P.root.userData.parts.torso?P.root.userData.parts.torso.children.length:0;}});
 window.__booted=true;
 </script>
 </body>
