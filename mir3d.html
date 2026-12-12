@@ -1915,7 +1915,10 @@ function updNodes(dt){
    toast(nd.kind==='herb'?'🌿 Трава собрана (появится через 90с)':'⛏ Руда добыта (появится через 90с)');
   }
  }
- if(P&&!P.dead&&P.hp<P.maxHp&&Math.hypot(P.root.position.x,P.root.position.z)<38){
+ const inSafe=P&&!P.dead&&Math.hypot(P.root.position.x,P.root.position.z)<38;
+ if(inSafe&&!P.wasSafe)toast('🏡 Безопасная зона: монстры не сунутся — здоровье восстанавливается');
+ P.wasSafe=inSafe;
+ if(inSafe&&P.hp<P.maxHp){
   P.hp=Math.min(P.maxHp,P.hp+dt*3);
  }
  for(const cf of CAMPFIRES){
@@ -2676,6 +2679,8 @@ const mmBg=document.createElement('canvas');mmBg.width=mmBg.height=120;
   if(terrainH(wx,wz)<WATER_Y)c.fillRect(i,j,1,1);
  }
  c.fillStyle='#c8a86a';c.fillRect(60-7,60-7,14,14);
+ c.strokeStyle='rgba(140,255,170,.75)';c.lineWidth=1.4;
+ c.beginPath();c.arc(60,60,38*120/TSIZE,0,6.283);c.stroke();
 }
 function drawMmap(){
  mm.drawImage(mmBg,0,0);
@@ -2703,6 +2708,8 @@ function drawMmap(){
 /* ============================== ОБНОВЛЕНИЕ ============================== */
 const tmpV=new THREE.Vector3();
 function updPlayer(dt){
+ if(!Number.isFinite(P.maxHp)||P.maxHp<=0)P.maxHp=100;
+ if(!Number.isFinite(P.hp))P.hp=P.maxHp;
  if(P.dead){P.moveAmt=0;return;}
  let ix=0,iy=0;
  if(keys.KeyW||keys.ArrowUp)iy+=1;
@@ -2815,7 +2822,7 @@ function upMon(m,dt){
   if(pd<m.aggro&&!P.dead&&hd0<50&&pv2>38&&mv2>34)chasing=true;
   if(!chasing&&hd0>26){m.wx=m.hx;m.wz=m.hz;}
   if(mv2<34){chasing=false;m.wx=m.hx;m.wz=m.hz;}
-  if(!chasing&&hd0<3&&m.hp<m.maxHp)m.hp=Math.min(m.maxHp,m.hp+m.maxHp*dt*.3);
+  if(!chasing&&hd0<3&&m.hp<m.maxHp)m.hp=Math.min(m.maxHp,m.hp+m.maxHp*dt*.12);
  }
  if(chasing&&!m.wasCh){
   m.wasCh=true;
