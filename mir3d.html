@@ -1460,8 +1460,12 @@ const RACEV={
  human:[{id:'',n:'',w:100},{id:'demigod',n:'Полубог',w:6,skin:'#f2ddb0',hair:'#ffe89a',eye:'#ffd76a',glow:1,sc:1.05},{id:'titan',n:'Титан',w:1,skin:'#cfd4e0',hair:'#e8ecff',eye:'#7affd4',glow:1,sc:1.17}],
  elf:[{id:'',n:'',w:100},{id:'dark_elf',n:'Тёмный эльф',w:6,skin:'#8a7a9a',hair:'#f0f0ff',eye:'#ff5a8a',glow:1,sc:1.06},{id:'light_elf',n:'Светлый эльф',w:1,skin:'#fff2e0',hair:'#ffd76a',eye:'#ffe89a',glow:1,sc:1.06}],
  beast:[{id:'',n:'',w:100},{id:'ember_beast',n:'Огненный зверь',w:6,skin:'#e8985a',hair:'#c84a1e',eye:'#ff8a3a',glow:1,sc:.97},{id:'frost_beast',n:'Ледяной зверь',w:1,skin:'#a8d4e8',hair:'#e8f6ff',eye:'#8ad4ff',glow:1,sc:1.03}],
- dragon:[{id:'',n:'',w:100},{id:'ash_dragon',n:'Пепельный драконид',w:6,skin:'#7a7a82',hair:'#c84a2a',eye:'#ff6a3a',glow:1,sc:1.03},{id:'sky_dragon',n:'Небесный драконид',w:1,skin:'#e8ecf8',hair:'#8ad4ff',eye:'#ffd76a',glow:1,sc:1.11}]
+ dragon:[{id:'',n:'',w:100},{id:'ash_dragon',n:'Пепельный драконид',w:6,skin:'#7a7a82',hair:'#c84a2a',eye:'#ff6a3a',glow:1,sc:1.03},{id:'sky_dragon',n:'Небесный драконид',w:1,skin:'#e8ecf8',hair:'#8ad4ff',eye:'#ffd76a',glow:1,sc:1.11},
+  {id:'deity_dragon',n:'Владыка драконов',w:.15,skin:'#8ad4c8',hair:'#ffb84a',eye:'#ffd76a',glow:1,sc:1.26,ult:1,dmgB:1.1,hpB:1.18,sk:'sk_r_dlord'}]
 };
+RACEV.human.push({id:'deity',n:'Божественный',w:.15,skin:'#ffe9c9',hair:'#fff6d8',eye:'#ffe89a',glow:1,sc:1.22,ult:1,dmgB:1.12,hpB:1.12,sk:'sk_r_deity'});
+RACEV.elf.push({id:'ancient_elf',n:'Древний эльф',w:.15,skin:'#d8f2e0',hair:'#a8ffd4',eye:'#a8ffd4',glow:1,sc:1.06,ult:1,dmgB:1.15,hpB:1.05,sk:'sk_r_anc'});
+RACEV.beast.push({id:'prime_beast',n:'Первозверь',w:.15,skin:'#c98a4a',hair:'#3a2a1e',eye:'#ff5a3a',glow:1,sc:1.14,ult:1,dmgB:1.18,hpB:1.08,sk:'sk_r_prim'});
 function rollRaceV(race){
  const vs=RACEV[race]||[];
  if(!vs.length)return null;
@@ -1485,7 +1489,14 @@ function makePlayer(opts){
  root.position.set(0,terrainH(0,4),4);
  if(rv)root.scale.setScalar(rv.sc);
  scene.add(root);
- if(rv)setTimeout(()=>toast('🌟 РЕДКАЯ РАСА: '+rv.n+'! Шанс был '+(rv.w<2?'~1%':'~6%')),800);
+ if(rv&&!rv.ult)setTimeout(()=>toast('🌟 РЕДКАЯ РАСА: '+rv.n+'! Шанс был '+(rv.w<2?'~1%':'~6%')),800);
+ if(rv&&rv.ult){
+  P.subS=SKILLS[rv.sk];
+  P.dmg=Math.round(P.dmg*rv.dmgB);P.maxHp=Math.round(P.maxHp*rv.hpB);P.hp=P.maxHp;
+  P.ultRace=rv.id;
+  spawnP(P.root.position.clone().setY(P.root.position.y+1),'#ffd76a',40,2.5,3,3,1.2);
+  setTimeout(()=>toast('👑 ЛЕГЕНДАРНАЯ ВЕТВЬ: '+rv.n+' (+урон, +HP)! Эксклюзивный навык на Q!'),1600);
+ }
  P={root,cls:opts.cls,race:opts.race||'human',raceV:rv?rv.id:null,name:opts.name||'Путник',gender:opts.gender,hair:hairV,skin:skinV,
   hp:Math.round(cls.hp*rc.hp),maxHp:Math.round(cls.hp*rc.hp),dmg:Math.round(cls.dmg*rc.dmg),spd:+(cls.spd*rc.spd).toFixed(2),lvl:1,xp:0,gold:0,
   yaw:0,baseYaw:0,moveAmt:0,baseY:0,ph:0,atkcd:0,skcd:0,inv:0,dead:false,
@@ -1863,7 +1874,7 @@ function updCoins(dt){
 function damageMon(m,dmg,dir){
  if(m.dead)return;
  if(P.fact==='fang')dmg=Math.round(dmg*1.08);
- const crit=Math.random()<.1;
+ const crit=Math.random()<.1+(P.cr||0);
  if(crit)dmg=Math.round(dmg*2);
  m.hp-=dmg;
  if(P.equip.w&&P.equip.w.u==='ice'&&Math.random()<.2){m.frz=1.5;spawnP(m.root.position.clone().setY(m.root.position.y+m.h*.6),'#8ad4ff',4,.6,.8);}
@@ -3089,6 +3100,10 @@ Object.assign(SKILLS,{
  sk_herb:_skHeal('Отвар','🌿',12,.45,'#a8ffb0'),
  sk_fisher:_skFreeze('Сеть','🕸️',10,5,2,'#8ad4ff',.5),
  sk_lumber:_skAoe('Валочный топор','🪓',7,1.8,3,'swing','#d8a86a'),
+ sk_r_deity:_skBurst('Кара небес','🌟',12,5,2.2,'#ffe89a',.16,15,2.6),
+ sk_r_anc:_skAoe('Древняя магия','🌿',11,2.4,4.2,'cast','#a8ffd4'),
+ sk_r_prim:_skAoe('Рёв первозверя','🐾',10,2.6,3.6,'spin','#ff8a5a'),
+ sk_r_dlord:_skBurst('Дыхание дракона','🐲',12,4,2.4,'#ffb84a',.14,16,2.4),
  sk_w_knight:_skGuard('Бастион','🏰',10,4,'#8ab0ff'),
  sk_w_dest:_skAoe('Сокрушитель','💥',9,2.2,4,'spin','#ffb84a'),
  sk_p_saint:_skHeal('Свет небес','🌟',12,.55,'#fff0b0'),
@@ -3604,7 +3619,7 @@ function saveGame(){
   localStorage.setItem('mir3d1',JSON.stringify({
    name:P.name,gender:P.gender,cls:P.cls,race:P.race||'human',hair:P.hair,skin:P.skin,
    lvl:P.lvl,xp:P.xp,gold:P.gold,hp:P.hp,maxHp:P.maxHp,dmg:P.dmg,
-   bag:P.bag,equip:P.equip,pos:[P.root.position.x,P.root.position.z],q:Q,dayT,tr:treasure.opened?1:0,hs:HOUSES3D.map(h=>h.owned?1:0),ap:apprCount,hm:P.home||null,lu:P.lux||0,tr2:pchest.opened?1:0,pet:P.pet||null,hsup:P.hsup||{},dmgb:P.dmgb||0,slN:P.slN||0,trN:P.trN||0,bk:P.bkills||0,ab:P.abest||0,uwl:UW.chests.map(c=>c.open?1:0),bz:P.biz||null,hc:P.hcust||null,gd:P.gld||null,wf:P.wife||null,fact:P.fact||null,frep:P.frep||0,ad:P.aucDay,ai:P.aucItem||null,ro:RIFTS.map(r=>r.day),sub:P.sub||null,so:sfxOn?1:0,rv:P.raceV||null
+   bag:P.bag,equip:P.equip,pos:[P.root.position.x,P.root.position.z],q:Q,dayT,tr:treasure.opened?1:0,hs:HOUSES3D.map(h=>h.owned?1:0),ap:apprCount,hm:P.home||null,lu:P.lux||0,tr2:pchest.opened?1:0,pet:P.pet||null,hsup:P.hsup||{},dmgb:P.dmgb||0,slN:P.slN||0,trN:P.trN||0,bk:P.bkills||0,ab:P.abest||0,uwl:UW.chests.map(c=>c.open?1:0),bz:P.biz||null,hc:P.hcust||null,gd:P.gld||null,wf:P.wife||null,fact:P.fact||null,frep:P.frep||0,ad:P.aucDay,ai:P.aucItem||null,ro:RIFTS.map(r=>r.day),sub:P.sub||null,so:sfxOn?1:0,rv:P.raceV||null,cr:P.cr||0
   }));
  }catch(e){}
 }
@@ -3655,6 +3670,7 @@ function startFromSave(sv){
  if(sv.pet){
   hatchPet(sv.pet.k,sv.pet.t,true);
   petS.st=sv.pet.st||0;petS.lvl=sv.pet.lvl||1;petS.xp=sv.pet.xp||0;petS.gear=sv.pet.gear||null;
+  petS.b=sv.pet.b?petBById(sv.pet.b):null;
   rebuildPet();
  }
  started=true;
@@ -5639,7 +5655,20 @@ function checkCave(){
  else b.style.display='none';
 }
 /* ============================== ПИТОМЕЦ ============================== */
-const petS={root:null,k:null,t:0,cd:0,ph:0,lvl:1,xp:0,st:0,gear:null};
+const petS={root:null,k:null,t:0,cd:0,ph:0,lvl:1,xp:0,st:0,gear:null,b:null};
+const PETB_LIST=[
+ {id:'mighty',n:'Могучий',dmg:1.08,cr:.04,col:'#ff8a5a'},
+ {id:'swift',n:'Стремительный',spd:1.06,cr:.04,col:'#8ad4ff'},
+ {id:'lucky',n:'Удачливый',cr:.08,col:'#ffd76a'},
+ {id:'godbeast',n:'Божественный зверь',dmg:1.16,spd:1.08,cr:.1,col:'#ffe89a'}
+];
+const petBById=id=>PETB_LIST.find(x=>x.id===id)||null;
+function rollPetB(){
+ const r=Math.random()*100;
+ if(r<.7)return petBById('godbeast');
+ if(r<4.7)return petBById(pick(['mighty','swift','lucky']));
+ return null;
+}
 const PETN={wolf:'🐺 Волчонок',dragon:'🐉 Дракончик',fairy:'🧚 Фея',gwolf:'🐺 Великий волк',wyvern:'🐉 Виверна',phoenix:'🔥 Феникс',cat:'🐱 Котёнок',owl:'🦉 Сова',turtle:'🐢 Черепаха',gdragon:'🐲 Великий дракон',kraken:'🐙 Кракенчик',unicorn:'🦄 Единорог'};
 function mkDragonPet(){
  const g=new THREE.Group(),parts={wings:[],legs:[]};
@@ -5798,10 +5827,28 @@ function hatchPet(k,t,quiet){
  root.position.set(P.root.position.x+1,0,P.root.position.z);
  scene.add(root);
  petS.root=root;petS.k=k;petS.t=t||0;petS.cd=2;petS.ph=0;
- if(!quiet){petS.st=0;petS.lvl=1;petS.xp=0;petS.gear=null;}
+ if(!quiet){
+  petS.st=0;petS.lvl=1;petS.xp=0;petS.gear=null;
+  petS.b=rollPetB();
+ }
+ if(petS.b){
+  const b=petS.b;
+  if(!quiet){
+   if(b.dmg)P.dmg=Math.round(P.dmg*b.dmg);
+   if(b.spd)P.spd=+(P.spd*b.spd).toFixed(2);
+   P.cr=(P.cr||0)+b.cr;
+   if(Math.random()<(b.id==='godbeast'?.85:.45)){
+    if(Math.random()<.5){P.strT=120;toast('🌟 Стартовый баф: урон +30% на 2 мин!');}
+    else{P.spdT=120;toast('🌟 Стартовый баф: скорость +30% на 2 мин!');}
+   }
+   const aura=new THREE.Mesh(new THREE.TorusGeometry(.5,.04,6,18),glowing(b.col));
+   aura.rotation.x=Math.PI/2;aura.position.y=.1;root.add(aura);
+  }
+ }
  if(petMount){petMount=false;P.mounted=false;}
- P.pet={k,t:t||0,st:petS.st||0,lvl:petS.lvl||1,xp:petS.xp||0,gear:petS.gear||null};
+ P.pet={k,t:t||0,st:petS.st||0,lvl:petS.lvl||1,xp:petS.xp||0,gear:petS.gear||null,b:petS.b?petS.b.id:null};
  if(!quiet)toast('🐣 Из яйца вылупился питомец: '+PETN[k]+'!'+(t?' Он ОСОБО сильный!':''));
+ if(!quiet&&petS.b)setTimeout(()=>toast('✨ Ветвь питомца: '+petS.b.n+'! Бонусы: '+(petS.b.dmg?'урон ':'')+(petS.b.spd?'скорость ':'')+(petS.b.cr?'удача+':'')),1500);
 }
 function updPet(dt){
  if(!petS.root||!P||P.dead)return;
@@ -5839,7 +5886,7 @@ function updPet(dt){
   }
   if(tgt){
    petS.cd=1.8;
-   const dmg=Math.round((3+P.lvl*1.2)*(petS.t?2.6:1)*(1+petS.lvl*.06)*(1+(petS.st||0)*.7)*(petS.gear==='collar'?1.3:1)*(P.strT>0?1.3:1));
+   const dmg=Math.round((3+P.lvl*1.2)*(petS.t?2.6:1)*(1+petS.lvl*.06)*(1+(petS.st||0)*.7)*(petS.gear==='collar'?1.3:1)*(P.strT>0?1.3:1)*(petS.b&&petS.b.dmg?petS.b.dmg:1));
    spawnP(tgt.root.position.clone().setY(tgt.root.position.y+tgt.h*.6),petS.k==='fairy'?'#ffd0f8':petS.k==='phoenix'?'#ff9a3a':petS.k==='dragon'?'#8affc8':'#ffca3a',4,.8,.8,3,.4);
    damageMon(tgt,dmg,null);
   }else petS.cd=.6;
@@ -6744,7 +6791,7 @@ if(_sv&&_sv.name){
  b.onclick=()=>startFromSave(_sv);
 }
 window.addEventListener('beforeunload',()=>{if(started)saveGame();});
-window.__DBG=()=>({get P(){return P;},mons,npcs,get Q(){return Q;},useSkill,playerAttack,openDlg,dlgAct,saveGame,startFromSave,loadSave,spawnMon,dropItem,invAdd,toggleInv,animChar,setAnim,gainXp,hurtPlayer,rollDrop,updQuest,startFish,hookFish,get fish(){return fish;},toggleMount,get horse(){return horse;},treasure,hatchPet,get petS(){return petS;},enterDungeon,exitDungeon,get DUN(){return DUN;},dungeonLoot,caveUse,sailTo,get sail(){return sail;},get SHIPD(){return SHIP_DESTS;},get ship(){return ship;},openShipMenu,houseAct,get HOUSES(){return HOUSES3D;},bossCraft,get BREC(){return BREC;},get HUP(){return HUP;},invAction,damageMon,get pchest(){return pchest;},spawnIslands,denEgg,goDeeper,spawnDenMons,get DEN(){return DEN;},get dayN(){return dayN;},startArena,endArena,nextWave,openArenaMenu,get AR(){return AR;},get allies(){return allies;},rebuildWeapon,get avm(){return P&&P.avm;},updAmbient,toggleEmote,standUp,doJump,toggleDive,upDive,get dive(){return P&&P.dive;},get o2(){return P&&P.o2;},get UW(){return UW;},bizAct,openBiz,get BIZS(){return BIZS;},get IVM(){return IVM;},startInterview,custAct,updBiz,evolvePet,rebuildPet,petRide,petAct,openPetPanel,get petMount(){return petMount;},openGuild,guildAct,addGp,get ATLAS(){return ATLAS;},get GRANKS(){return GRANKS;},spawnBoss,upBoss,get WB(){return WB_DEFS;},get MATS(){return MATS;},curSkill,applySub,upCost,get SUBS(){return SUBS;},setSelC:(c)=>{selC=c;},get bloom(){return !!composer;},get cape(){return P&&P.cape;},get rainbow(){return rainbow;},get FLAGS(){return FLAGS3D;},get glitter(){return glitter;},updStar,get starEv(){return starEv;},setDay:(v)=>{dayT=v;},get lans(){return lans;},setPL:(v)=>{plActive=v;},aimDir,get plActive(){return plActive;},setPitch:(v)=>{camPitch=v;},get aimTilt(){return P&&P.aimTilt;},get aura(){return P&&P.aura;},get camPitch(){return camPitch;},get camRecoil(){return camRecoil;},setRecoil:(v)=>{camRecoil=v;},buildWeapon,get grass(){return !!window.__grassIM&&!!window.__grassWind;},get dressed(){return !!(P&&P.dressed);},get joints(){return !!(P&&P.root.userData.parts.rElbow&&P.root.userData.parts.rKnee&&P.root.userData.parts.rHand);},get reeds(){return (window.__reeds||[]).length;},get lilies(){return (window.__lilies||[]).length;},get bossAura(){return mons.some(m=>m.boss&&!m.dead);},get coll0(){return COLL[0];},get invOpen(){return invOpen;},get mapOpen(){const c2=document.getElementById('charp');return !!(c2&&c2.style.display==='block');},get npcSpread(){let mn=99,pr='';for(let i=0;i<npcs.length;i++)for(let j2=i+1;j2<npcs.length;j2++){if(npcs[i].d.name===npcs[j2].d.name)continue;const d2=npcs[i].root.position.distanceTo(npcs[j2].root.position);if(d2<mn){mn=d2;pr=npcs[i].d.name+'~'+npcs[j2].d.name;}}return mn+':'+pr;},openCharp,closeAllUi,npcByName:(nm)=>npcs.filter(n2=>n2.d.name===nm).map(n2=>n2.root),quickUse,bossZone,get sndOn(){return sfxOn;},get raysOn(){return RAYS.filter(r2=>r2.m.visible).length;},setWeather:(k)=>{weather.k=k;},rollRaceV,get raceV(){return P&&P.raceV;},get footN(){return FOOT.filter(f=>f.m.visible).length;},addFoot,addShake,addHitStop,get shakeA(){return shakeA;},get hitStopV(){return hitStop;},get slotbar(){return !!document.getElementById('slotbar');},get slotInfo(){const cnt=pre=>P.bag.filter(i2=>i2.k===pre).length;return{p:cnt('p'),f:cnt('f'),e:cnt('e')};},get nodes(){return NODES;},get zonesN(){return ZONES.length;},get bagN(){return P?P.bag.length:0;},get collN(){return COLL.length;},resolveColl:(x,z,r)=>resolveColl(x,z,r),get torsoKids(){return P&&P.root.userData.parts.torso?P.root.userData.parts.torso.children.length:0;}});
+window.__DBG=()=>({get P(){return P;},mons,npcs,get Q(){return Q;},useSkill,playerAttack,openDlg,dlgAct,saveGame,startFromSave,loadSave,spawnMon,dropItem,invAdd,toggleInv,animChar,setAnim,gainXp,hurtPlayer,rollDrop,updQuest,startFish,hookFish,get fish(){return fish;},toggleMount,get horse(){return horse;},treasure,hatchPet,get petS(){return petS;},enterDungeon,exitDungeon,get DUN(){return DUN;},dungeonLoot,caveUse,sailTo,get sail(){return sail;},get SHIPD(){return SHIP_DESTS;},get ship(){return ship;},openShipMenu,houseAct,get HOUSES(){return HOUSES3D;},bossCraft,get BREC(){return BREC;},get HUP(){return HUP;},invAction,damageMon,get pchest(){return pchest;},spawnIslands,denEgg,goDeeper,spawnDenMons,get DEN(){return DEN;},get dayN(){return dayN;},startArena,endArena,nextWave,openArenaMenu,get AR(){return AR;},get allies(){return allies;},rebuildWeapon,get avm(){return P&&P.avm;},updAmbient,toggleEmote,standUp,doJump,toggleDive,upDive,get dive(){return P&&P.dive;},get o2(){return P&&P.o2;},get UW(){return UW;},bizAct,openBiz,get BIZS(){return BIZS;},get IVM(){return IVM;},startInterview,custAct,updBiz,evolvePet,rebuildPet,petRide,petAct,openPetPanel,get petMount(){return petMount;},openGuild,guildAct,addGp,get ATLAS(){return ATLAS;},get GRANKS(){return GRANKS;},spawnBoss,upBoss,get WB(){return WB_DEFS;},get MATS(){return MATS;},curSkill,applySub,upCost,get SUBS(){return SUBS;},setSelC:(c)=>{selC=c;},get bloom(){return !!composer;},get cape(){return P&&P.cape;},get rainbow(){return rainbow;},get FLAGS(){return FLAGS3D;},get glitter(){return glitter;},updStar,get starEv(){return starEv;},setDay:(v)=>{dayT=v;},get lans(){return lans;},setPL:(v)=>{plActive=v;},aimDir,get plActive(){return plActive;},setPitch:(v)=>{camPitch=v;},get aimTilt(){return P&&P.aimTilt;},get aura(){return P&&P.aura;},get camPitch(){return camPitch;},get camRecoil(){return camRecoil;},setRecoil:(v)=>{camRecoil=v;},buildWeapon,get grass(){return !!window.__grassIM&&!!window.__grassWind;},get dressed(){return !!(P&&P.dressed);},get joints(){return !!(P&&P.root.userData.parts.rElbow&&P.root.userData.parts.rKnee&&P.root.userData.parts.rHand);},get reeds(){return (window.__reeds||[]).length;},get lilies(){return (window.__lilies||[]).length;},get bossAura(){return mons.some(m=>m.boss&&!m.dead);},get coll0(){return COLL[0];},get invOpen(){return invOpen;},get mapOpen(){const c2=document.getElementById('charp');return !!(c2&&c2.style.display==='block');},get npcSpread(){let mn=99,pr='';for(let i=0;i<npcs.length;i++)for(let j2=i+1;j2<npcs.length;j2++){if(npcs[i].d.name===npcs[j2].d.name)continue;const d2=npcs[i].root.position.distanceTo(npcs[j2].root.position);if(d2<mn){mn=d2;pr=npcs[i].d.name+'~'+npcs[j2].d.name;}}return mn+':'+pr;},openCharp,closeAllUi,npcByName:(nm)=>npcs.filter(n2=>n2.d.name===nm).map(n2=>n2.root),quickUse,bossZone,get sndOn(){return sfxOn;},get raysOn(){return RAYS.filter(r2=>r2.m.visible).length;},setWeather:(k)=>{weather.k=k;},rollPetB,get petB(){return petS.b;},hatchPet,rollRaceV,get raceV(){return P&&P.raceV;},get footN(){return FOOT.filter(f=>f.m.visible).length;},addFoot,addShake,addHitStop,get shakeA(){return shakeA;},get hitStopV(){return hitStop;},get slotbar(){return !!document.getElementById('slotbar');},get slotInfo(){const cnt=pre=>P.bag.filter(i2=>i2.k===pre).length;return{p:cnt('p'),f:cnt('f'),e:cnt('e')};},get nodes(){return NODES;},get zonesN(){return ZONES.length;},get bagN(){return P?P.bag.length:0;},get collN(){return COLL.length;},resolveColl:(x,z,r)=>resolveColl(x,z,r),get torsoKids(){return P&&P.root.userData.parts.torso?P.root.userData.parts.torso.children.length:0;}});
 window.__booted=true;
 </script>
 </body>
