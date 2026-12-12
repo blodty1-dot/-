@@ -2168,9 +2168,10 @@ function aimDir(){
 }
 function playerAttack(){
  if(P&&P.dead)return;
+ if(P.atkcd>0)return;
  P.comboT=2;P.comboN=(P.comboN||0)+1;
  if(P.comboN>=3){
-  P.comboN=0;
+  P.comboN=0;P.atkcd=1.1;
   setAnim(P,'spin',.6,()=>{
    sfx.thud();addShake(.2);addHitStop(.06);
    spawnP(P.root.position.clone().setY(P.root.position.y+1),'#ffd76a',30,2.4,2.2,3,1);
@@ -2181,7 +2182,7 @@ function playerAttack(){
   });
   return;
  }
- if(!P||P.atkcd>0||P.dead)return;
+ if(!P||P.dead)return;
  if(P.anim.k!=='idle'&&P.anim.k!=='walk')return;
  const w=CLS[P.cls].weapon;
  if(w==='sword'||w==='dagger'||w==='axe'||w==='club'){
@@ -3027,7 +3028,12 @@ function itemVal(it){
 }
 function wpnBonus(){const e=P&&P.equip&&P.equip.w;if(!e)return 0;const b=Math.round((WTYPES[e.w].b+e.tier*3)*RAR[e.m].m);return e.leg?Math.round(b*1.3):b;}
 function armorDef(){const e=P&&P.equip&&P.equip.a;if(!e)return P&&P.dscaleArmor?2:0;return Math.round(ARMOR[e.tier].def*(e.m===2?1.5:e.m===1?1.2:1)*(e.u==='titan'?1.5:1)*(e.u==='drake'?1.25:1)*(e.leg?1.3:1)*((P&&P.pk&&P.pk.armor)||1))+(P&&P.dscaleArmor?2:0);}
-const AP=()=>Math.round((P.dmg+wpnBonus()+(P.dmgb||0))*(P.rage>0?(P.rageM||1.8):1)*(P.equip.w&&P.equip.w.u==='fire'?1.25:1)*(P.equip.w&&P.equip.w.u==='cursed'?1.45:1)*(P.strT>0?1.3:1)*(P.fedT>0?1.05:1)*(P.synT>0?1.25:1)*(P.equip&&P.equip.a&&P.equip.a.u==='drake'?1.1:1)*(P.museum?1+.02*Math.max(0,Object.keys(P.museum).filter(k=>k!=='full').length):1));
+const AP=()=>{
+ const base=P.dmg+wpnBonus()+(P.dmgb||0);
+ let mult=(P.rage>0?(P.rageM||1.8):1)*(P.equip.w&&P.equip.w.u==='fire'?1.25:1)*(P.equip.w&&P.equip.w.u==='cursed'?1.45:1)*(P.strT>0?1.3:1)*(P.fedT>0?1.05:1)*(P.synT>0?1.25:1)*(P.equip&&P.equip.a&&P.equip.a.u==='drake'?1.1:1)*(P.museum?1+.02*Math.max(0,Object.keys(P.museum).filter(k=>k!=='full').length):1);
+ if(mult>3)mult=3;
+ return Math.round(base*mult);
+};
 function skMastery(id){
  if(!id||!SKILLS[id])return;
  P.skLv=P.skLv||{};
@@ -3304,7 +3310,7 @@ function dropItem(it,pos){
 function rollRarity(){const r=Math.random();return r<.05?2:r<.2?1:0;}
 function rollDrop(m){
  const d=Math.hypot(m.root.position.x,m.root.position.z);
- const tmax=d>70?3:d>45?2:1;
+ const tmax=Math.min(d>70?3:d>45?2:1,1+Math.floor(P.lvl/6));
  const r=Math.random();
  if(r<.006)dropItem({k:'pet',id:'egg'},m.root.position);
  else if(r<.115)dropItem({k:'w',w:pick(WLIST),tier:ri(0,tmax),m:rollRarity(),u:Math.random()<.12?'cursed':undefined},m.root.position);
@@ -5068,7 +5074,7 @@ function spawnBoss(def){
  const m=spawnMon(def.kind,def.x,def.z,1);
  m.boss=def;
  m.hp=m.maxHp=def.hp;
- m.dmg=def.dmg;m.spd=def.spd;m.xp=def.xp;m.gold=def.gold;
+ m.dmg=Math.round(def.dmg*(P.lvl<12?(.55+.045*P.lvl):1));m.spd=def.spd;m.xp=def.xp;m.gold=def.gold;
  m.aggro=22;m.h=Math.max(m.h,1.6);
  if(def.pat){m.pat=def.pat;m.patI=0;}
  m.root.scale.multiplyScalar(def.wb?2.4:1.8);
@@ -5150,7 +5156,10 @@ function spawnBoss(def){
  }
  return m;
 }
-function spawnBosses(){for(const d of BOSS_DEFS)spawnBoss(d);for(const d of WB_DEFS)spawnBoss(d);}
+function spawnBosses(){
+ for(const d of BOSS_DEFS)if(!bosses.some(b=>b.boss===d&&!b.dead))spawnBoss(d);
+ for(const d of WB_DEFS)if(!bosses.some(b=>b.boss===d&&!b.dead))spawnBoss(d);
+}
 const ZONES=[];
 function bossZone(x,z,r,dur,col){
  try{
@@ -5242,8 +5251,9 @@ function onBossKill(m){
  P.bkills=(P.bkills||0)+1;
  dropItem({k:'m',id:def.mat},m.root.position);
  if(Math.random()<.05)dropItem({k:'pet',id:'megaegg'},m.root.position);
- dropItem({k:'w',w:pick(WLIST),tier:4,m:2},m.root.position);
- dropItem({k:'a',tier:4,m:2},m.root.position);
+ {const bt=Math.min(5,1+Math.floor(P.lvl/6)),bw=m.boss.wb?4:bt;
+  dropItem({k:'w',w:pick(WLIST),tier:bw,m:2},m.root.position);
+  dropItem({k:'a',tier:bw,m:2},m.root.position);}
  dropItem({k:'p',id:'hp_l'},m.root.position);
  spawnP(m.root.position.clone().setY(m.root.position.y+1),'#ffb84a',30,3,3);
  const ix=bosses.indexOf(m);
@@ -6234,7 +6244,7 @@ function dungeonLoot(){
   invAdd({k:'m',id:mt});
  }
  const w=l2?{k:'w',w:pick(WLIST),tier:5,m:2,u:pick(['fire','ice','vamp','swift'])}
-          :{k:'w',w:pick(WLIST),tier:Math.min(5,2+Math.floor(P.lvl/6)),m:Math.random()<.3?2:1};
+          :{k:'w',w:pick(WLIST),tier:Math.min(5,1+Math.floor(P.lvl/7)),m:Math.random()<.3?2:1};
  if(!l2&&Math.random()<.35)w.u=pick(['fire','ice','vamp','swift']);
  invAdd(w);
  if(DUN.lvl>=3&&Math.random()<.2&&P.bag.length<INV_MAX){const lid=pick(LEGEND_IDS);invAdd({k:'sk',id:lid});toast('📜 Со дна Бездны поднят свиток: '+LEGEND_SK[lid].n+'!');}
@@ -7535,7 +7545,7 @@ function doAltar(){
  sfx.lvl();updHud();
  toast('🗿 Жертва принята ('+desc+'): '+bl.n);
 }
-window.__DBG=()=>({get P(){return P;},mons,npcs,get Q(){return Q;},useSkill,playerAttack,openDlg,dlgAct,saveGame,startFromSave,loadSave,spawnMon,dropItem,invAdd,toggleInv,animChar,setAnim,gainXp,hurtPlayer,rollDrop,updQuest,startFish,hookFish,get fish(){return fish;},toggleMount,get horse(){return horse;},treasure,hatchPet,get petS(){return petS;},enterDungeon,exitDungeon,get DUN(){return DUN;},dungeonLoot,caveUse,hireMerc,get MERC(){return merc;},sailTo,get sail(){return sail;},get SHIPD(){return SHIP_DESTS;},get ship(){return ship;},openShipMenu,houseAct,get HOUSES(){return HOUSES3D;},bossCraft,get BREC(){return BREC;},get HUP(){return HUP;},invAction,damageMon,get pchest(){return pchest;},spawnIslands,denEgg,goDeeper,spawnDenMons,get DEN(){return DEN;},get dayN(){return dayN;},startArena,endArena,nextWave,openArenaMenu,get AR(){return AR;},get allies(){return allies;},rebuildWeapon,get avm(){return P&&P.avm;},updAmbient,toggleEmote,standUp,doJump,toggleDive,upDive,get dive(){return P&&P.dive;},get o2(){return P&&P.o2;},get UW(){return UW;},bizAct,openBiz,get BIZS(){return BIZS;},get IVM(){return IVM;},startInterview,custAct,updBiz,evolvePet,rebuildPet,petRide,petAct,openPetPanel,get petMount(){return petMount;},openGuild,guildAct,addGp,get ATLAS(){return ATLAS;},get GRANKS(){return GRANKS;},spawnBoss,upBoss,get WB(){return WB_DEFS;},get MATS(){return MATS;},curSkill,applySub,upCost,get SUBS(){return SUBS;},setSelC:(c)=>{selC=c;},get bloom(){return !!composer;},get cape(){return P&&P.cape;},get rainbow(){return rainbow;},get FLAGS(){return FLAGS3D;},get glitter(){return glitter;},updStar,get starEv(){return starEv;},setDay:(v)=>{dayT=v;},get lans(){return lans;},setPL:(v)=>{plActive=v;},aimDir,get plActive(){return plActive;},setPitch:(v)=>{camPitch=v;},get aimTilt(){return P&&P.aimTilt;},get aura(){return P&&P.aura;},get camPitch(){return camPitch;},get camRecoil(){return camRecoil;},setRecoil:(v)=>{camRecoil=v;},buildWeapon,get grass(){return !!window.__grassIM&&!!window.__grassWind;},get dressed(){return !!(P&&P.dressed);},get joints(){return !!(P&&P.root.userData.parts.rElbow&&P.root.userData.parts.rKnee&&P.root.userData.parts.rHand);},get reeds(){return (window.__reeds||[]).length;},get lilies(){return (window.__lilies||[]).length;},get bossAura(){return mons.some(m=>m.boss&&!m.dead);},get coll0(){return COLL[0];},get invOpen(){return invOpen;},get mapOpen(){const c2=document.getElementById('charp');return !!(c2&&c2.style.display==='block');},get npcSpread(){let mn=99,pr='';for(let i=0;i<npcs.length;i++)for(let j2=i+1;j2<npcs.length;j2++){if(npcs[i].d.name===npcs[j2].d.name)continue;const d2=npcs[i].root.position.distanceTo(npcs[j2].root.position);if(d2<mn){mn=d2;pr=npcs[i].d.name+'~'+npcs[j2].d.name;}}return mn+':'+pr;},openCharp,closeAllUi,npcByName:(nm)=>npcs.filter(n2=>n2.d.name===nm).map(n2=>n2.root),quickUse,bossZone,get sndOn(){return sfxOn;},get raysOn(){return RAYS.filter(r2=>r2.m.visible).length;},setWeather:(k)=>{weather.k=k;},rollPetB,get petB(){return petS.b;},hatchPet,applyOutfit,rebuildArmor,get armG(){return !!(P&&P.armG);},OUTFITS,rollRaceV,get raceV(){return P&&P.raceV;},get footN(){return FOOT.filter(f=>f.m.visible).length;},addFoot,addShake,addHitStop,get shakeA(){return shakeA;},get hitStopV(){return hitStop;},get slotbar(){return !!document.getElementById('slotbar');},get slotInfo(){const cnt=pre=>P.bag.filter(i2=>i2.k===pre).length;return{p:cnt('p'),f:cnt('f'),e:cnt('e')};},get nodes(){return NODES;},get zonesN(){return ZONES.length;},get bagN(){return P?P.bag.length:0;},get collN(){return COLL.length;},resolveColl:(x,z,r)=>resolveColl(x,z,r),get torsoKids(){return P&&P.root.userData.parts.torso?P.root.userData.parts.torso.children.length:0;},spawnWorldBoss,get SECRETS(){return SECRETS;},armorDef,openHouse,get AP(){return AP();},openDaily,newDailies,dqProg,doAltar,petAct,useSlot,learnSkill,checkSkUnlocks,get SKL(){return SKILLS;},get LEG(){return LEGEND_IDS;},get LSK(){return LEGEND_SK;},get SKARR(){return P&&P.skArr;},get SKLRN(){return P&&P.skLearned;},get OBELS(){return OBELISKS;},skSyn,skMastery,get OBEL(){return P&&P.obel;},get DQ(){return P&&P.dq;},get ALTARp(){return ALTAR;}});
+window.__DBG=()=>({get P(){return P;},mons,npcs,bosses,get Q(){return Q;},useSkill,playerAttack,openDlg,dlgAct,saveGame,startFromSave,loadSave,spawnMon,dropItem,invAdd,toggleInv,animChar,setAnim,gainXp,hurtPlayer,rollDrop,updQuest,startFish,hookFish,get fish(){return fish;},toggleMount,get horse(){return horse;},treasure,hatchPet,get petS(){return petS;},enterDungeon,exitDungeon,get DUN(){return DUN;},dungeonLoot,caveUse,hireMerc,get MERC(){return merc;},sailTo,get sail(){return sail;},get SHIPD(){return SHIP_DESTS;},get ship(){return ship;},openShipMenu,houseAct,get HOUSES(){return HOUSES3D;},bossCraft,get BREC(){return BREC;},get HUP(){return HUP;},invAction,damageMon,get pchest(){return pchest;},spawnIslands,denEgg,goDeeper,spawnDenMons,get DEN(){return DEN;},get dayN(){return dayN;},startArena,endArena,nextWave,openArenaMenu,get AR(){return AR;},get allies(){return allies;},rebuildWeapon,get avm(){return P&&P.avm;},updAmbient,toggleEmote,standUp,doJump,toggleDive,upDive,get dive(){return P&&P.dive;},get o2(){return P&&P.o2;},get UW(){return UW;},bizAct,openBiz,get BIZS(){return BIZS;},get IVM(){return IVM;},startInterview,custAct,updBiz,evolvePet,rebuildPet,petRide,petAct,openPetPanel,get petMount(){return petMount;},openGuild,guildAct,addGp,get ATLAS(){return ATLAS;},get GRANKS(){return GRANKS;},spawnBoss,upBoss,get WB(){return WB_DEFS;},get MATS(){return MATS;},curSkill,applySub,upCost,get SUBS(){return SUBS;},setSelC:(c)=>{selC=c;},get bloom(){return !!composer;},get cape(){return P&&P.cape;},get rainbow(){return rainbow;},get FLAGS(){return FLAGS3D;},get glitter(){return glitter;},updStar,get starEv(){return starEv;},setDay:(v)=>{dayT=v;},get lans(){return lans;},setPL:(v)=>{plActive=v;},aimDir,get plActive(){return plActive;},setPitch:(v)=>{camPitch=v;},get aimTilt(){return P&&P.aimTilt;},get aura(){return P&&P.aura;},get camPitch(){return camPitch;},get camRecoil(){return camRecoil;},setRecoil:(v)=>{camRecoil=v;},buildWeapon,get grass(){return !!window.__grassIM&&!!window.__grassWind;},get dressed(){return !!(P&&P.dressed);},get joints(){return !!(P&&P.root.userData.parts.rElbow&&P.root.userData.parts.rKnee&&P.root.userData.parts.rHand);},get reeds(){return (window.__reeds||[]).length;},get lilies(){return (window.__lilies||[]).length;},get bossAura(){return mons.some(m=>m.boss&&!m.dead);},get coll0(){return COLL[0];},get invOpen(){return invOpen;},get mapOpen(){const c2=document.getElementById('charp');return !!(c2&&c2.style.display==='block');},get npcSpread(){let mn=99,pr='';for(let i=0;i<npcs.length;i++)for(let j2=i+1;j2<npcs.length;j2++){if(npcs[i].d.name===npcs[j2].d.name)continue;const d2=npcs[i].root.position.distanceTo(npcs[j2].root.position);if(d2<mn){mn=d2;pr=npcs[i].d.name+'~'+npcs[j2].d.name;}}return mn+':'+pr;},openCharp,closeAllUi,npcByName:(nm)=>npcs.filter(n2=>n2.d.name===nm).map(n2=>n2.root),quickUse,bossZone,get sndOn(){return sfxOn;},get raysOn(){return RAYS.filter(r2=>r2.m.visible).length;},setWeather:(k)=>{weather.k=k;},rollPetB,get petB(){return petS.b;},hatchPet,applyOutfit,rebuildArmor,get armG(){return !!(P&&P.armG);},OUTFITS,rollRaceV,get raceV(){return P&&P.raceV;},get footN(){return FOOT.filter(f=>f.m.visible).length;},addFoot,addShake,addHitStop,get shakeA(){return shakeA;},get hitStopV(){return hitStop;},get slotbar(){return !!document.getElementById('slotbar');},get slotInfo(){const cnt=pre=>P.bag.filter(i2=>i2.k===pre).length;return{p:cnt('p'),f:cnt('f'),e:cnt('e')};},get nodes(){return NODES;},get zonesN(){return ZONES.length;},get bagN(){return P?P.bag.length:0;},get collN(){return COLL.length;},resolveColl:(x,z,r)=>resolveColl(x,z,r),get torsoKids(){return P&&P.root.userData.parts.torso?P.root.userData.parts.torso.children.length:0;},spawnWorldBoss,get SECRETS(){return SECRETS;},armorDef,openHouse,get AP(){return AP();},openDaily,newDailies,dqProg,doAltar,petAct,useSlot,learnSkill,checkSkUnlocks,get SKL(){return SKILLS;},get LEG(){return LEGEND_IDS;},get LSK(){return LEGEND_SK;},get SKARR(){return P&&P.skArr;},get SKLRN(){return P&&P.skLearned;},get OBELS(){return OBELISKS;},skSyn,skMastery,get OBEL(){return P&&P.obel;},get DQ(){return P&&P.dq;},get ALTARp(){return ALTAR;}});
 window.__booted=true;
 </script>
 </body>
