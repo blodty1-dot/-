@@ -1168,6 +1168,7 @@ function shopStock(town){
 
 /* ---------- Опыт ---------- */
 function addXp(n,src,fam){
+  if(P.evXp)n=Math.round(n*1.2);
   const c=CL[P.cls],st=P.cl[P.cls];if(st.lv>=CAP)return;
   const m=src==='kill'?(c.br==='war'?1:.25):src==='fam'?(c.fam===fam?1:.1):1;
   st.xp+=n*m*(1+(RACE[P.race].xp||0));
@@ -1226,6 +1227,35 @@ function qReady(q,town){
   if(q.k==='deliver')return !!town&&town.id===q.tg;
   return qProgress(q)>=q.need;
 }
+function dq2(t,n){
+  if(!P.dq||P.dq.d!==dayN())return;
+  for(const q of P.dq.list){
+    if(q.t!==t||q.done)continue;
+    q.got+=n;
+    if(q.got>=q.need){q.done=1;P.gold+=q.gold;addXp(q.xp,'quest');sfx('lvl');toast('✅ Дейли выполнен: '+q.n+' — +'+q.gold+' золота!');}
+  }
+}
+function dayEvt(){
+  if(P.daySeen===dayN())return;
+  P.daySeen=dayN();
+  P.evXp=0;P.evGold=0;P.evDrop=0;
+  if(dayN()%5===2){
+    pick([
+      {n:'Фестиваль цветов',f:()=>{P.evXp=1;msg('🎉 Ивент дня: Фестиваль цветов — опыт +20%!','gold');}},
+      {n:'Солнечный пир',f:()=>{P.evGold=1;msg('🎉 Ивент дня: Солнечный пир — золото ×2!','gold');}},
+      {n:'Праздник урожая',f:()=>{P.evDrop=1;msg('🎉 Ивент дня: Праздник урожая — добыча +50%!','gold');}}
+    ]).f();
+  }
+  if(!P.dq||P.dq.d!==dayN()){
+    const lv=(P.cl&&CL[P.cls]&&P.cl[P.cls].lv)||1;
+    P.dq={d:dayN(),list:[
+      {t:'kill',n:'Убей монстров',need:5+Math.min(12,lv),got:0,gold:60+lv*10,xp:40+lv*8,done:0},
+      {t:'gold',n:'Заработай 300 золота',need:300,got:0,gold:70+lv*8,xp:35+lv*6,done:0},
+      {t:'craft',n:'Скрафти 3 предмета',need:3,got:0,gold:65+lv*8,xp:35+lv*6,done:0}
+    ]};
+    toast('📅 Новые ежедневные задания! Убивай, зарабатывай, крафти.');
+  }
+}
 function qHook(kind,key,n=1){
   for(const q of P.quests){
     if(q.k!==kind)continue;if((kind==='hunt'||kind==='craft')&&q.tg!==key)continue;
@@ -1263,7 +1293,7 @@ function craft(st,i){
   const it=IT[r.id];let q=0;
   if(it.t==='gear')q=clamp(.012*famLv('smith')+(RACE[P.race].craft||0)+.02*gRank('craft')+wsQ()+rnd(0,.08),0,.95);
   let ext=wsFurn()>0&&Math.random()<.12*wsFurn()?1:0;
-  addItem(r.id,1+ext,q);sfx('craft');addXp(r.xp,'fam',fam);qHook('craft',r.id,1+ext);
+  addItem(r.id,1+ext,q);sfx('craft');addXp(r.xp,'fam',fam);qHook('craft',r.id,1+ext);dq2('craft',1+ext);
   if(wsOf())wsOf().rep=Math.min(160,wsOf().rep+1);
   msg('Создано: '+it.n+(q>.005?' +'+Math.round(q*100)+'%':''),'mint');
 }
@@ -1424,6 +1454,8 @@ function spawnMon(){
 }
 function hitMon(m,mult,o){
   o=o||{};let dmg=atkNow()*mult*rnd(.9,1.1);
+  if(P.synT>0)dmg*=1.25;
+  {const tr=P.troph?Object.keys(P.troph).length:0;if(tr)dmg*=1+.02*tr;}
   if(m.shock>0)dmg*=1.25;
   {const we=weatherEff();if(o.fx&&we[o.fx])dmg*=(1+we[o.fx]);}
   const crit=Math.random()<S.crit+(o.crit||0);if(crit){dmg*=1.7;G.flash=Math.max(G.flash||0,.12);}
@@ -1444,17 +1476,17 @@ function hitMon(m,mult,o){
 function killMon(m){
   m.dead=true;sfx('kill');fxKill(m);if(m.boss){killBoss(m);return;}
   if(m.golden){const g2=400+Math.round(m.lv*25);P.gold+=g2;addItem('star_ore',2);floater(m.x,m.y-.9,'+'+g2+' зол.','#ffd36a');msg('★ Золотой слизень повержен! Добыча: '+g2+' золота и звёздная руда ×2!','gold');}
-  if(m.cav){G.cav=G.cav||{left:0};G.cav.left--;if(G.cav.left<=0){const rw=280+Math.round(m.lv*18);P.gold+=rw;addItem(pick(['iron_ingot','mithril_ingot','gem']),2);msg('Караван спасён! Купцы наградили: +'+rw+' золота и товары.','gold');}else msg('Разбойники остались: '+G.cav.left,'mute');}
+  if(m.cav){G.cav=G.cav||{left:0};G.cav.left--;if(G.cav.left<=0){const rw=280+Math.round(m.lv*18);P.gold+=rw;addItem(pick(['iron_ing','steel_ing','mithril_ing']),2);msg('Караван спасён! Купцы наградили: +'+rw+' золота и товары.','gold');}else msg('Разбойники остались: '+G.cav.left,'mute');}
   const el=m.elite,d=MON[m.id];
-  const g=Math.round(rnd(d.g[0],d.g[1])*(1+.1*(m.lv-1))*(el?3:1)*(1+.05*gRank('adv')));
-  P.gold+=g;floater(m.x,m.y-.9,'+'+g+' зол.','#f0b84a');
+  const g=Math.round(rnd(d.g[0],d.g[1])*(1+.1*(m.lv-1))*(el?3:1)*(1+.05*gRank('adv'))*(P.evGold?2:1));
+  P.gold+=g;floater(m.x,m.y-.9,'+'+g+' зол.','#f0b84a');dq2('gold',g);
   const got=[];
-  for(const [id,p] of d.dr){if(Math.random()<p*(1+S.luck)*(el?1.6:1)){const n=el&&Math.random()<.5?2:1;addItem(id,n);got.push(IT[id].n+(n>1?' ×'+n:''));}}
+  for(const [id,p] of d.dr){if(Math.random()<p*(1+S.luck)*(el?1.6:1)*(P.evDrop?1.5:1)){const n=el&&Math.random()<.5?2:1;addItem(id,n);got.push(IT[id].n+(n>1?' ×'+n:''));}}
   if(Math.random()<(el?.14:.025)*(1+S.luck)){const id=pick(['am_life','am_rage','am_wind','am_luck','am_guard']);addItem(id,1,0);got.push(IT[id].n);toast('Редкая добыча: '+IT[id].n);}
   if(Math.random()<(el?.12:.02)*(1+S.luck)){const cat=Math.random()<.7?wCat():pick(Object.keys(WCAT)),tier=clamp(Math.floor(m.lv/4),0,7);let id=Math.random()<.3?'a_'+tier:'w_'+cat+'_'+tier;if(id[0]==='w'&&tier>=4&&Math.random()<.3)id='rw_'+cat+'_'+tier;addItem(id,1,rnd(0,.15));got.push(IT[id].n);toast('Редкая добыча: '+IT[id].n);}
   if((el||m.lv>=12)&&Math.random()<.02*(1+S.luck)){const pool=LEGEND.filter(L=>L.dr.includes(m.id)),L=pool.length?pick(pool):pick(LEGEND);addItem(L.id,1,rnd(.1,.3));got.push('★ '+IT[L.id].n);toast('★ Легендарная добыча: '+IT[L.id].n+'!');}
   if(got.length)msg('Добыча: '+got.join(', '));
-  addXp(m.xp,'kill');P.kills++;qHook('hunt',m.id);if(el)qHook('elite','elite');
+  addXp(m.xp,'kill');P.kills++;dq2('kill',1);qHook('hunt',m.id);if(el)qHook('elite','elite');
 }
 function hurtPlayer(raw,from){
   if(P.dead>0)return;
@@ -1608,6 +1640,11 @@ function castSkill(i){
   const d=aimDir();P.fx=d.x;P.fy=d.y;
   if(doSkill(s,d)===false)return;
   P.en-=s.en;P.cd[s.id]=s.cd;sfx('skill');
+  P.skLv=P.skLv||{};P.skLv[s.id]=(P.skLv[s.id]||0)+1;
+  if(P.skLv[s.id]%10===0)msg('📈 Мастерство: '+s.n+' — ур. '+(P.skLv[s.id]/10)+' · откат короче','mint');
+  P.cd[s.id]=Math.max(1,Math.round(s.cd*(1-.06*Math.min(5,(P.skLv[s.id]/10)|0))));
+  if(P.lastSk&&P.lastSk!==s.id&&(P.synWin||0)>0&&!P.synDone){P.synT=4;P.synDone=1;msg('⚡ СИНЕРГИЯ навыков: урон +25% на 4 сек','gold');}
+  P.lastSk=s.id;P.synWin=3;
 }
 const elemOf=s=>s.fx==='fire'||s.id==='meteor'?'burn':s.fx==='poison'?'psn':(s.fx==='storm'||s.t==='chain')?'shock':s.slow?'chill':null;
 function doSkill(s,d){
@@ -1658,12 +1695,41 @@ function updEvents(dt){
       if(x<4||y<4||x>=W-4||y>=H-4||blocked(x,y,.4,true))continue;
       G.star={x,y,t:7};msg('☄ Падающая звезда! Осколки дают звёздную руду — бегите к месту падения!','gold');break;}
   }else{
-    let n=0;for(let k=0;k<14&&n<3;k++){const a=Math.random()*6.283,r0=rnd(8,14),x=P.x+Math.cos(a)*r0,y=P.y+Math.sin(a)*r0;
-      if(x<4||y<4||x>=W-4||y>=H-4||blocked(x,y,.4,true))continue;
-      const band=pick(MON_BY_BIO[BIO[B[Math.floor(y)*W+Math.floor(x)]].id]||[])||MON.slime;
-      const m=mkMon(band,x,y,lv,false);m.cav=1;m.n='Разбойник каравана';G.mons.push(m);n++;}
-    if(n){G.cav={left:n};msg('🛡 Событие: караван под атакой! Убейте разбойников ('+n+') — купцы щедро наградят.','gold');}
+    const r3=Math.random();
+    if(r3<.45){
+      let n=0;for(let k=0;k<14&&n<3;k++){const a=Math.random()*6.283,r0=rnd(8,14),x=P.x+Math.cos(a)*r0,y=P.y+Math.sin(a)*r0;
+        if(x<4||y<4||x>=W-4||y>=H-4||blocked(x,y,.4,true))continue;
+        const band=pick(MON_BY_BIO[BIO[B[Math.floor(y)*W+Math.floor(x)]].id]||[])||MON.slime;
+        const m=mkMon(band,x,y,lv,false);m.cav=1;m.n='Разбойник каравана';G.mons.push(m);n++;}
+      if(n){G.cav={left:n};msg('🛡 Событие: караван под атакой! Убейте разбойников ('+n+') — купцы щедро наградят.','gold');}
+    }else if(r3<.72){
+      for(let k=0;k<10;k++){const a=Math.random()*6.283,r0=rnd(10,16),x=P.x+Math.cos(a)*r0,y=P.y+Math.sin(a)*r0;
+        if(x<4||y<4||x>=W-4||y>=H-4||blocked(x,y,.4,true))continue;
+        G.relic={x,y,t:60};msg('🗿 Древний обелиск пробудился рядом! Коснитесь его — древняя награда!','gold');break;}
+    }else{
+      for(let k=0;k<10;k++){const a=Math.random()*6.283,r0=rnd(10,16),x=P.x+Math.cos(a)*r0,y=P.y+Math.sin(a)*r0;
+        if(x<4||y<4||x>=W-4||y>=H-4||blocked(x,y,.4,true))continue;
+        G.altar={x,y,t:60};msg('⛩ Алтарь предков открылся рядом! Жертва 30 золота даст благословение!','gold');break;}
+    }
   }
+}
+function updRelics(dt){
+  const h2=(o,cb)=>{if(!o)return;if(o.t>0){o.t-=dt;if(o.t<=0){G.relic===o&&(G.relic=null);G.altar===o&&(G.altar=null);}return;}
+    if(dist(P.x,P.y,o.x,o.y)<1.7)cb();};
+  h2(G.relic,()=>{G.relic=null;const g3=200+ri(0,150);P.gold+=g3;addItem(pick(['iron_ing','steel_ing','mithril_ing']),2);msg('🗿 Обелиск отдал древнюю тайну: +'+g3+' золота и материалы!','gold');sfx('coin');ptFx(P.x,P.y,'#c8a8ff');});
+  h2(G.altar,()=>{
+    if(P.gold<30){msg('Алтарь ждёт жертву: 30 золота. Возвращайтесь с деньгами!','mute');return;}
+    P.gold-=30;G.altar=null;
+    pick([
+      {n:'Щит предков (защита 50%, 30с)',f:()=>{P.buffs.guard={v:.5,t:30};}},
+      {n:'Кровь предков (вампиризм 30%, 30с)',f:()=>{P.buffs.ls={v:.3,t:30};}},
+      {n:'Дух ярости (урон +25%, 25с)',f:()=>{P.synT=25;}},
+      {n:'Благословение ветра (скорость, 30с)',f:()=>{P.buffs.spd={v:.4,t:30};}},
+      {n:'Исцеление предков',f:()=>{P.hp=S.hp;}},
+      {n:'Дар золота (+150)',f:()=>{P.gold+=150;}}
+    ]).f();
+    msg('⛩ Жертва принята! Благословение предков с вами.','gold');sfx('lvl');ptFx(P.x,P.y,'#ffd36a');
+  });
 }
 function updStar(dt){
   const s=G.star;if(!s)return;
@@ -1760,6 +1826,8 @@ function bossAI(m,dt,d){
 function killBoss(m){
   const b=BOSS[m.reg],g=ri(b.gold[0],b.gold[1]),first=!P.bossDone[m.reg];
   P.gold+=g;floater(m.x,m.y-1,'+'+g+' зол.','#f0b84a');G.bs[m.reg]={dead:true,t:G.T+DAY*1.2};P.bossKills=(P.bossKills||0)+1;P.bossDone[m.reg]=1;
+  P.troph=P.troph||{};const trN0=Object.keys(P.troph).length;P.troph[m.reg]=1;
+  if(Object.keys(P.troph).length>trN0)toast('👑 Трофей босса: +2% урона навсегда (всего '+Object.keys(P.troph).length+')!');
   for(const o of G.mons)if(o.reg===m.reg&&!o.boss)o.dead=true;
   addXp(900,'quest');
   const got=[],unk=REG_SK[m.reg].filter(s=>!P.rare.known.includes(s)&&cnt('scroll_'+s)===0),roll=Math.random();
@@ -2228,7 +2296,7 @@ document.addEventListener('click',e=>{
       if(!aucBuy(v)){toast('Не хватает золота');break;}toast('Куплено на аукционе: '+(IT[it.id].t==='gear'?gearName({id:it.id,q:it.q}):IT[it.id].n));renderSheet();break;}
     case'sell':case'sellall':{const s=P.inv[+v];if(!s)break;const n=a==='sell'?1:s.n,pr=sellPrice(s)*n;
       if(IT[s.id].t==='gear'&&P.eq[IT[s.id].slot]===s)break;
-      s.n-=n;if(s.n<=0)P.inv.splice(+v,1);P.gold+=pr;sfx('coin');qHook('sellgold','gold',pr);addXp(pr/6,'fam','trade');toast('Продано за '+pr+' зол.');break;}
+      s.n-=n;if(s.n<=0)P.inv.splice(+v,1);P.gold+=pr;sfx('coin');qHook('sellgold','gold',pr);dq2('gold',pr);addXp(pr/6,'fam','trade');toast('Продано за '+pr+' зол.');break;}
     case'rest':if(P.gold<10)break;P.gold-=10;P.hp=S.hp;P.en=S.en;P.resp=UI.town.id;{const ds=Math.floor(G.T/DAY)*DAY+7*DAY/24;G.T=ds<=G.T?ds+DAY:ds;}toast('Вы отдохнули. Утро.');saveGame();break;
     case'setresp':P.resp=UI.town.id;toast('Точка возрождения: '+UI.town.n);break;
     default:return;
@@ -5197,6 +5265,8 @@ function updatePlayer(dt){
   for(const k in P.buffs){const b=P.buffs[k];b.t-=dt;if(b.t<=0)delete P.buffs[k];}
   if(P.buffs.regen)P.hp=Math.min(S.hp,P.hp+P.buffs.regen.v*dt);
   P.atkcd-=dt;P.invt-=dt;P.dgd-=dt;P.dgcd-=dt;P.hurtT-=dt;P.swing-=dt;for(const k in P.cd)if(P.cd[k]>0)P.cd[k]-=dt;
+  if(P.synT>0)P.synT-=dt;if(P.synWin>0){P.synWin-=dt;if(P.synWin<=0)P.synDone=0;}
+  dayEvt();
   const kv=keyVec();let mx=inp.x+kv.x,my=inp.y+kv.y;const len=Math.hypot(mx,my);if(len>1){mx/=len;my/=len;}
   if(P.dash){
     const d=P.dash;d.t-=dt;moveEnt(P,d.dx*d.sp*dt,d.dy*d.sp*dt,.28);
@@ -5227,7 +5297,7 @@ function update(dt){
   if(P.town){if(G.npcTown!==P.town.id){G.npcTown=P.town.id;G.npcs=G.tn[P.town.id]||(G.tn[P.town.id]=spawnTownNpcs(P.town));}updateNpcs(dt);}else if(G.npcs.length){G.npcs=[];G.npcTown=-1;}
   {const ar=P.eq&&P.eq.a?IT[P.eq.a.id]:null;
     if(ar&&ar.lim&&!P.town){G.auraT=(G.auraT||0)-dt;if(G.auraT<=0){G.auraT=.5;G.fx.push({type:'ring',x:P.x,y:P.y,r:.3,t:.6,mt:.6,col:WB[ar.lim].col});}}}
-  updateBosses(dt);updateMons(dt);updateAdvs(dt);updateProj(dt);updateZones(dt);updateFx(dt);updEvents(dt);updStar(dt);updCars(dt);updFauna(dt);updShips(dt);
+  updateBosses(dt);updateMons(dt);updateAdvs(dt);updateProj(dt);updateZones(dt);updateFx(dt);updEvents(dt);updStar(dt);updRelics(dt);updCars(dt);updFauna(dt);updShips(dt);
   G.saveT+=dt;if(G.saveT>30){G.saveT=0;saveGame();}
 }
 function startRuntime(){
@@ -5343,6 +5413,9 @@ function draw(t){
   if(G.star){const st=G.star,spx=ox+st.x*ts,spy=oy+st.y*ts;
     if(st.t>0){const k=1-st.t/7;ctx.strokeStyle='#ffe9a8';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(spx+(1-k)*180,spy-(1-k)*300);ctx.lineTo(spx+(1-k)*180+30,spy-(1-k)*300-46);ctx.stroke();ctx.strokeStyle='rgba(255,233,168,.35)';ctx.beginPath();ctx.arc(spx,spy,ts*(.8+k*1.6),0,6.283);ctx.stroke();}
     else{const g2=ctx.createRadialGradient(spx,spy,2,spx,spy,ts*1.7);g2.addColorStop(0,'rgba(255,240,180,.9)');g2.addColorStop(1,'rgba(255,240,180,0)');ctx.fillStyle=g2;ctx.beginPath();ctx.arc(spx,spy,ts*1.7,0,6.283);ctx.fill();ctx.font='800 '+Math.round(ts*.55)+'px '+EMO;ctx.textAlign='center';ctx.fillText('☄',spx,spy-ts*.9);}}
+  const mk2=(o,gl,em)=>{if(!o)return;const mx=ox+o.x*ts,my=oy+o.y*ts;const gg=ctx.createRadialGradient(mx,my,2,mx,my,ts*1.6);gg.addColorStop(0,gl);gg.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=gg;ctx.beginPath();ctx.arc(mx,my,ts*1.6,0,6.283);ctx.fill();ctx.font='800 '+Math.round(ts*.6)+'px '+EMO;ctx.textAlign='center';ctx.fillText(em,mx,my-ts*.8);};
+  mk2(G.relic,'rgba(200,168,255,.85)','🗿');
+  mk2(G.altar,'rgba(255,211,106,.85)','⛩');
   // ночь
   drawPt(ox,oy,ts,t);
   lightPass(ox,oy,ts,t,cx,cy,hx,hy);hazePass();ambientFx(ox,oy,ts,t,cx,cy,hx,hy);weatherPass(t,clamp(t-(window.__wl||t),0,.06),ox,oy,ts);window.__wl=t;
