@@ -13,7 +13,7 @@ eval(js + `
  towns0:()=>towns[0],stashCapWrap:()=>stashCap(),
  hitMon,mkMon,updEvents,updStar,updStar2:updStar,spawnProj,updateProj,MON,elemOf,openRiftChest,tAuc,aucGet,aucBuy,tFaction,meetCompanion,buyHouse,houseTypeOf,tHome,tWshop,wsDaily,wsOrders,stOK,LIFE_ACT,renderSheet,stPts,towns:()=>towns,
  get G(){return G},get P(){return P},get S(){return S},get UI(){return UI},set UI(v){UI=v},
- get WX(){return WX},get WEATHER_EFF(){return WEATHER_EFF},weatherEff,weatherName,tMap,gearDesc,weaponSkillEntry,tWstyle,ACT_X,get FG(){return FG},set FG(v){FG=v},get ROADP(){return ROADP},spawnCars,carPos,drawCar,drawBird,drawBfly,seasonMix,updShips,drawShip,drawBoat,dq2,dayEvt,updRelics,petDmg,petLevel,rollPetR,hatchPet,feedPet,evolvePet,hurtPlayer,petRideToggle,updatePet,drawPet,startArena,updArena,endArena,enterDun,goDeeper,exitDun,dunFloorClear,tPet,tLife,freeSpot,levelAt,REG_IDS,get LAIR(){return LAIR},get BOSS(){return BOSS},MON_BY_BIO,BIO,startWar,updWar,warJoin,endWar,advLvNow,WAR_TACTICS,WAR_TTL,MON_BY_REG,REG_WCAT,get W(){return W},get H(){return H},get DENS(){return DENS},DEN_TIER,updDens,genDens,tV25,get V25(){return V25},worldAt,tR3,get R3(){return R3}};
+ get WX(){return WX},get WEATHER_EFF(){return WEATHER_EFF},weatherEff,weatherName,tMap,gearDesc,weaponSkillEntry,tWstyle,ACT_X,get FG(){return FG},set FG(v){FG=v},get ROADP(){return ROADP},spawnCars,carPos,drawCar,drawBird,drawBfly,seasonMix,updShips,drawShip,drawBoat,dq2,dayEvt,updRelics,petDmg,petLevel,rollPetR,hatchPet,feedPet,evolvePet,hurtPlayer,petRideToggle,updatePet,drawPet,startArena,updArena,endArena,enterDun,goDeeper,exitDun,dunFloorClear,tPet,tLife,freeSpot,levelAt,REG_IDS,get LAIR(){return LAIR},get BOSS(){return BOSS},MON_BY_BIO,BIO,startWar,updWar,warJoin,endWar,advLvNow,WAR_TACTICS,WAR_TTL,MON_BY_REG,REG_WCAT,get W(){return W},get H(){return H},get DENS(){return DENS},DEN_TIER,updDens,genDens,tV25,get V25(){return V25},worldAt,tR3,get R3(){return R3},netHost,netJoin,netSend,netRecv,openNet,get NET(){return NET},drawRemote};
 `);
 
 global.document_body_click=(a,v)=>{
@@ -813,6 +813,39 @@ async function main() {
     ok('draw clean after R3 fallback', errors.length === 0, errors[0] ? errors[0].slice(0, 120) : '');
     T.tV25(); T.draw(1); T.tV25(); T.draw(1);
     ok('2.5D still works after R3 toggle', errors.length === 0, errors[0] ? errors[0].slice(0, 120) : '');
+  }
+
+  // ===== v49: онлайн-кооп и PvP (NET) =====
+  {
+    T.openNet();
+    ok('v49 openNet dialog', errors.length === 0, errors[0] ? errors[0].slice(0, 120) : '');
+    T.netHost();
+    ok('v49 netHost offline safe', errors.length === 0, errors[0] ? errors[0].slice(0, 120) : '');
+    ok('v49 netHost does not fake online', T.NET.on === false, 'on=' + T.NET.on);
+    const hp0 = T.P.hp;
+    T.netRecv({ t: 's', st: { x: 5, y: 5, hp: 50, mhp: 100, nm: 'F', lv: 1, race: 'human', col: '#4aa3ff', mv: 0, fx: 1, fy: 0 } });
+    ok('v49 remote state applied', T.NET.rm && T.NET.rm.x === 5 && T.NET.rm.nm === 'F', 'x=' + (T.NET.rm && T.NET.rm.x));
+    T.netRecv({ t: 'dmg', d: 30, nm: 'F' });
+    ok('v49 pvp damage applied', T.P.hp < hp0, 'hp=' + T.P.hp + '/' + hp0);
+    T.P.hp = T.S.hp; T.P.inv = 0; T.P.invt = 0; T.P.dead = 0;
+    T.netRecv({ t: 'dmg', d: 99999, nm: 'F' });
+    ok('v49 pvp damage capped', T.P.hp > 0, 'hp=' + T.P.hp + '/' + T.S.hp);
+    if (T.P.dead) { T.P.dead = 0; T.P.hp = T.S.hp; }
+    T.P.hp = T.S.hp;
+    T.netRecv(null); T.netRecv('garbage'); T.netRecv({ t: 's' }); T.netRecv({ t: 's', st: 'x' });
+    T.netRecv({ t: 's', st: { x: 99999, y: -99999, hp: 'a', mhp: 0, nm: 12345678901234567890, lv: -5 } });
+    ok('v49 netRecv garbage safe', errors.length === 0, errors[0] ? errors[0].slice(0, 120) : '');
+    ok('v49 netRecv clamps coords', T.NET.rm.x >= 0 && T.NET.rm.x <= T.W - 1 && T.NET.rm.y >= 0 && T.NET.rm.y <= T.H - 1, 'x=' + T.NET.rm.x + ' y=' + T.NET.rm.y);
+    T.netSend({ t: 'chat', m: 'hi', nm: 'T' });
+    ok('v49 netSend offline safe', errors.length === 0, errors[0] ? errors[0].slice(0, 120) : '');
+    T.NET.on = true;
+    T.NET.rm = { x: T.P.x + 1, y: T.P.y + 1, hp: 100, mhp: 100, nm: 'F', lv: 1 };
+    T.draw(1);
+    ok('v49 draw with remote clean', errors.length === 0, errors[0] ? errors[0].slice(0, 120) : '');
+    T.NET.on = false; T.NET.rm = null;
+    T.draw(1);
+    ok('v49 draw clean after net off', errors.length === 0, errors[0] ? errors[0].slice(0, 120) : '');
+    ok('v49 done', errors.length === 0, errors[0] ? errors[0].slice(0, 120) : '');
   }
 
   console.error = origError;

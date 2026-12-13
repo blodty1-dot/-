@@ -212,6 +212,20 @@ input[type=text]{background:#0b1020;border:1px solid var(--line);border-radius:1
     <div id="sh-body"></div>
   </div>
 </div>
+<div id="net" hidden><div class="fg-box"><h3>🌐 Онлайн-кооп и PvP</h3>
+<p id="net-st" style="font:500 13px Nunito,sans-serif;color:#9fb0d8;text-align:center;margin:6px 0">Друг открывает эту же игру у себя. Один создаёт код, второй вводит — соединение напрямую (P2P). Видите друг друга, бьёте друг друга (PvP), есть чат.</p>
+<div id="net-code" style="display:none;font:900 30px Philosopher,serif;letter-spacing:5px;color:#ffd36a;text-align:center;margin:8px 0"></div>
+<input id="net-in" maxlength="12" placeholder="КОД ДРУГА" style="width:80%;margin:6px auto;display:block;background:#101628;border:1px solid #2a3a5e;border-radius:10px;color:#e8eefc;padding:9px 12px;font:700 15px Nunito,sans-serif;text-align:center;letter-spacing:2px">
+<div style="display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap">
+<button class="btn pri" id="net-host">📡 Создать код</button>
+<button class="btn" id="net-join">🤝 Присоединиться</button>
+<button class="btn" id="net-close">Закрыть</button>
+</div>
+<div style="display:flex;gap:8px;justify-content:center;margin-top:10px">
+<input id="net-chat" maxlength="80" placeholder="Сообщение другу..." style="flex:1;min-width:120px;background:#101628;border:1px solid #2a3a5e;border-radius:10px;color:#e8eefc;padding:8px 12px;font:600 13px Nunito,sans-serif">
+<button class="btn" id="net-send">➤</button>
+</div>
+</div></div>
 <div id="forge" hidden><div class="fg-box"><h3 id="fg-title"></h3><canvas id="fg-cv" width="400" height="200"></canvas><div id="fg-bar"><div id="fg-zone"></div><div id="fg-core"></div><div id="fg-mark"></div></div><div id="fg-dl"></div><div id="fg-st"><i id="fg-sti"></i></div><div id="fg-dots"></div><div id="fg-info"></div><button class="btn pri" id="fg-hit">Удар</button><button class="btn" id="fg-done" hidden>Закончить</button><p id="fg-hint"></p></div></div>
 <div id="toast" role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="window.__NO3=1"></script>
@@ -1797,6 +1811,7 @@ function finishAttack(hv){
     if(fin)G.shake=.14;
   }
   if(fin)G.fx.push({type:'crack',x:P.x+d.x*1.1,y:P.y+d.y*1.1,r:1.1,t:1.4,mt:1.4});
+  netPvp(hv?2.3:fin?1.7:1);
 }
 function skillList(){const c=CL[P.cls],lv=P.cl[P.cls].lv;return c.sk.map((id,i)=>({id,sk:SK[id],lv:SK_LV[i],ok:lv>=SK_LV[i]}));}
 function castSkill(i){
@@ -1808,6 +1823,7 @@ function castSkill(i){
   P.skLv=P.skLv||{};P.skLv[s.id]=(P.skLv[s.id]||0)+1;
   if(P.skLv[s.id]%10===0)msg('📈 Мастерство: '+s.n+' — ур. '+(P.skLv[s.id]/10)+' · откат короче','mint');
   P.cd[s.id]=Math.max(1,Math.round(s.cd*(1-.06*Math.min(5,(P.skLv[s.id]/10)|0))));
+  netPvp(1.4);
   if(P.lastSk&&P.lastSk!==s.id&&(P.synWin||0)>0&&!P.synDone){P.synT=4;P.synDone=1;msg('⚡ СИНЕРГИЯ навыков: урон +25% на 4 сек','gold');}
   P.lastSk=s.id;P.synWin=3;
 }
@@ -1961,8 +1977,8 @@ function doInteract(){
 
 /* ---------- Мировые боссы ---------- */
 function mkMon(d,x,y,lv,el){
-  const s=1+.18*(lv-1),hp=d.hp*s*(el?2.2:1);
-  return mkMonX({id:d.id,n:d.n,e:d.e,x,y,lv,elite:el,hp,mhp:hp,atk:d.atk*(1+.14*(lv-1))*(el?1.3:1),spd:d.spd*(el?1.1:1),sz:(d.sz||1)*(el?1.35:1),
+  const s=1+.18*(lv-1),hp=d.hp*s*(el?2.2:1);G.nid=(G.nid||0)+1;
+  return mkMonX({nid:G.nid,id:d.id,n:d.n,e:d.e,x,y,lv,elite:el,hp,mhp:hp,atk:d.atk*(1+.14*(lv-1))*(el?1.3:1),spd:d.spd*(el?1.1:1),sz:(d.sz||1)*(el?1.35:1),
     xp:d.xp*(1+.22*(lv-1))*(el?3:1),st:0,sl:0,cd:rnd(.3,1),hurt:0,chase:false,wx:x,wy:y,wt:0,kx:0,ky:0,rng:d.rng,br:0,dead:false,reg:d.reg,hx:x,hy:y,flk:Math.random()*6.283});
 }
 function mkBoss(reg){
@@ -5941,6 +5957,7 @@ function drawWorld(t){
   if(G.birds)for(const bd of G.birds)if(Math.abs(bd.x-cx)<hx+2&&Math.abs(bd.y-cy)<hy+2)dr.push({y:bd.y-2.2,bird:bd});
   if(G.bfly)for(const a of G.bfly)if(Math.abs(a.x-cx)<hx+2&&Math.abs(a.y-cy)<hy+2)dr.push({y:a.y,bfly:a});
   for(const a of (G.advs||[]))dr.push({y:a.y,adv:a});
+  if(NET.on&&NET.rm&&Math.abs(NET.rm.x-P.x)<hx+3&&Math.abs(NET.rm.y-P.y)<hy+3)dr.push({y:NET.rm.y,rpl:1});
   dr.push({y:P.y,pl:1});
   dr.sort((a,b)=>a.y-b.y);
   const tgt=G.tgt;
@@ -5948,6 +5965,7 @@ function drawWorld(t){
   for(const d of dr){
     ctx.save();
     if(d.pl){FSQ(oy+P.y*ts+ts*.3);drawPlayer(ox+P.x*ts,oy+P.y*ts,ts,t);}
+    else if(d.rpl){FSQ(oy+NET.rm.y*ts+ts*.3);drawRemote(ox+NET.rm.x*ts,oy+NET.rm.y*ts,ts,t);}
     else if(d.pet){FSQ(oy+d.y*ts+ts*.15);drawPet(d.pet,ox+d.x*ts,oy+d.y*ts,ts,t);}
     else if(d.npc){FSQ(oy+d.npc.y*ts+ts*.3);drawNpc(d.npc,ox+d.npc.x*ts,oy+d.npc.y*ts,ts,t,dist(d.npc.x,d.npc.y,P.x,P.y)<3.2);}
     else if(d.adv){FSQ(oy+d.adv.y*ts+ts*.3);drawAdv(d.adv,ox+d.adv.x*ts,oy+d.adv.y*ts,ts,t);}
@@ -6020,6 +6038,114 @@ function drawWorld(t){
   if(G.flash>0){ctx.fillStyle='rgba(255,255,255,'+clamp(G.flash*2.2,0,.5).toFixed(3)+')';ctx.fillRect(0,0,vw,vh);}
   if(G.fadeT>0){ctx.fillStyle='rgba(0,0,0,'+clamp(G.fadeT/.3,0,1)+')';ctx.fillRect(0,0,vw,vh);}
   if(P.dead>0){ctx.fillStyle='rgba(5,8,18,.7)';ctx.fillRect(0,0,vw,vh);ctx.fillStyle='#ef6b73';ctx.font='700 '+Math.round(Math.min(vw/9,54))+'px Philosopher,serif';ctx.fillText('Вы пали...',vw/2,vh/2);}
+}
+
+/* ---------- NET: онлайн-кооп и PvP (P2P WebRTC, код-приглашение) ---------- */
+const NET={on:false,peer:null,conns:[],isHost:false,code:'',lastS:0,rm:null,lib:false};
+function netLoadLib(cb){
+  if(window.Peer){NET.lib=true;cb(true);return;}
+  const sc=document.createElement('script');
+  sc.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+  sc.onload=()=>{NET.lib=true;cb(true);};
+  sc.onerror=()=>cb(false);
+  (document.head||document.body).appendChild(sc);
+}
+function netCode(){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<4;i++)c+=A[(Math.random()*A.length)|0];return c;}
+function openNet(){$('#net').hidden=false;$('#net-code').style.display='none';$('#net-in').value='';$('#net-st').textContent=NET.on?'✅ Онлайн: вы в сети'+(NET.rm&&NET.rm.nm?' с '+(NET.rm.nm+'').slice(0,16):'')+'. Код: '+NET.code:'Друг открывает эту же игру у себя. Один создаёт код, второй вводит — соединение напрямую (P2P).';}
+function closeNet(){$('#net').hidden=true;}
+function netSend(o){const j=JSON.stringify(o);for(const c of NET.conns)try{if(c.open)c.send(j);}catch(e){}}
+function netBind(c){
+  NET.conns.push(c);
+  c.on('open',()=>{
+    NET.on=true;
+    if(NET.isHost){$('#net-code').textContent=NET.code+' · друг подключён!';}
+    else{$('#net').hidden=true;toast('🤝 Подключён к другу! PvP и чат активны');}
+  });
+  c.on('data',j=>{try{netRecv(typeof j==='string'?JSON.parse(j):j);}catch(e){}});
+  c.on('close',()=>{NET.conns=NET.conns.filter(x=>x!==c);if(!NET.conns.length){NET.on=false;NET.rm=null;toast('📴 Друг отключился');}});
+  c.on('error',()=>{});
+}
+function netHost(){
+  netLoadLib(ok=>{
+    if(!ok){toast('❌ Нет доступа к сети — онлайн недоступен');return;}
+    NET.isHost=true;NET.code=netCode();
+    try{NET.peer&&NET.peer.destroy();}catch(e){}
+    NET.peer=new Peer('mir2d-'+NET.code);
+    $('#net-code').style.display='block';$('#net-code').textContent=NET.code+' ...';
+    $('#net-st').textContent='Код создан! Отправь его другу (в мессенджер) и жди.';
+    NET.peer.on('connection',c=>{if(NET.conns.length<3)netBind(c);else try{c.close();}catch(e){}});
+    NET.peer.on('error',e=>{$('#net-st').textContent='Ошибка соединения: '+e.type;});
+  });
+}
+function netJoin(){
+  const code=($('#net-in').value||'').trim().toUpperCase().replace(/[^A-Z0-9-]/g,'');
+  if(!code){toast('Введи код друга');return;}
+  netLoadLib(ok=>{
+    if(!ok){toast('❌ Нет доступа к сети — онлайн недоступен');return;}
+    NET.isHost=false;
+    try{NET.peer&&NET.peer.destroy();}catch(e){}
+    NET.peer=new Peer();
+    $('#net-st').textContent='Подключение к '+code+'...';
+    NET.peer.on('open',()=>{
+      const c=NET.peer.connect('mir2d-'+code,{reliable:true});
+      netBind(c);
+      setTimeout(()=>{if(!NET.on)$('#net-st').textContent='Не удалось подключиться. Проверь код и что друг в игре.';},8000);
+    });
+    NET.peer.on('error',e=>{$('#net-st').textContent='Ошибка: '+(e.type||'соединение')+'. Проверь код.';});
+  });
+}
+function netRecv(d){
+  if(!d||typeof d!=='object')return;
+  if(d.t==='s'&&d.st&&typeof d.st==='object'){
+    const st=d.st;
+    NET.rm=NET.rm||{};
+    NET.rm.x=clamp(+st.x||0,0,W-1);NET.rm.y=clamp(+st.y||0,0,H-1);
+    NET.rm.hp=clamp(+st.hp||0,0,999999);NET.rm.mhp=Math.max(1,+st.mhp||1);
+    NET.rm.nm=String(st.nm||'Друг').slice(0,16);NET.rm.lv=+st.lv||1;
+    NET.rm.race=String(st.race||'human').slice(0,8);NET.rm.col=String(st.col||'#4aa3ff').slice(0,9);
+    NET.rm.mv=+st.mv||0;NET.rm.fx=+st.fx||1;NET.rm.fy=+st.fy||0;
+  }
+  else if(d.t==='dmg'){
+    if(P.dead>0)return;
+    const dmg=clamp(+d.d||0,1,250);
+    hurtPlayer(dmg,'pvp');
+    addFx({type:'ring',x:P.x,y:P.y,r:.8,t:.3,mt:.3,col:'#ff6b6b'});
+    floater(P.x,P.y-1.2,'-'+dmg+' ⚔','#ff6b6b');
+    msg('⚔ '+String(d.nm||'Друг').slice(0,16)+' бьёт тебя: −'+dmg+' HP','rose');
+  }
+  else if(d.t==='chat')msg('💬 '+String(d.nm||'Друг').slice(0,16)+': '+String(d.m||'').slice(0,80),'gold');
+  else if(d.t==='bye'){NET.conns=[];NET.on=false;NET.rm=null;toast('📴 Друг вышел');}
+}
+function netTick(){
+  if(!NET.on||P.dead>0&&P.dead>1.5)return;
+  if(G.T-NET.lastS<.1)return;NET.lastS=G.T;
+  netSend({t:'s',st:{x:+P.x.toFixed(2),y:+P.y.toFixed(2),hp:Math.ceil(P.hp),mhp:S.hp,nm:P.name,lv:P.cl[P.cls].lv,race:P.race,col:P.color,mv:P.moving,fx:P.fx,fy:P.fy}});
+}
+function netPvp(mult){
+  if(!NET.on||!NET.rm||P.dead>0)return;
+  const R=NET.rm;
+  if(dist(R.x,R.y,P.x,P.y)>3.2)return;
+  const dmg=Math.min(250,Math.round((8+P.cl[P.cls].lv*1.8)*mult));
+  netSend({t:'dmg',d:dmg,nm:P.name});
+  addFx({type:'ring',x:R.x,y:R.y,r:.9,t:.3,mt:.3,col:'#ff9b6b'});
+}
+function drawRemote(px,py,ts,t){
+  const R=NET.rm;if(!R)return;
+  softShadow(px,py+ts*.3,ts*.3,ts*.1);
+  const skin=R.race==='orc'?'#8fc47a':R.race==='drac'?'#e6a58a':R.race==='beast'?'#e0b48a':'#f3d7b5';
+  const col=R.col||'#4aa3ff';
+  drawHumanoid(px,py,ts,t,{col,skin,hair:shade(col,-70),moving:R.mv>0,fx:R.fx||1,fy:R.fy||0,cape:true,belt:'#3a2a1a'});
+  ctx.font='700 '+Math.round(ts*.26)+'px Nunito,sans-serif';ctx.textAlign='center';
+  ctx.strokeStyle='#000';ctx.lineWidth=3;ctx.strokeText(R.nm,px,py-ts*.78);ctx.fillStyle='#9fd8ff';ctx.fillText(R.nm,px,py-ts*.78);
+  const w=ts*.8;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(px-w/2,py-ts*.62,w,5);ctx.fillStyle='#6ab0ff';ctx.fillRect(px-w/2,py-ts*.62,w*clamp((+R.hp||0)/Math.max(1,+R.mhp||1),0,1),5);
+}
+{ // кнопки диалога
+  $('#net-host').onclick=()=>netHost();
+  $('#net-join').onclick=()=>netJoin();
+  $('#net-close').onclick=()=>closeNet();
+  const snd=()=>{const v=($('#net-chat').value||'').trim();if(!v)return;$('#net-chat').value='';netSend({t:'chat',m:v,nm:P.name});msg('💬 Ты: '+v,'gold');};
+  $('#net-send').onclick=snd;
+  $('#net-chat').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();snd();e.stopPropagation();}});
 }
 
 /* ---------- Renderer3D: зеркало мира на Three.js — читает координаты игры, логику не трогает ---------- */
@@ -6096,10 +6222,20 @@ function r3Sync(t){
   let sp=R3.map['pl'];
   if(!sp){sp=new THREE.Sprite(new THREE.SpriteMaterial({map:R3.ptex,transparent:true,depthWrite:false}));sp.center.set(.5,0);R3.scene.add(sp);R3.map['pl']=sp;}
   sp.position.set(P.x,0,P.y);sp.scale.set(1.9,1.9,1);seen.add('pl');
+  if(!R3.map['plsh']){const sh=new THREE.Mesh(new THREE.CircleGeometry(.62,20),new THREE.MeshBasicMaterial({color:0x06090f,transparent:true,opacity:.3,depthWrite:false}));sh.rotation.x=-Math.PI/2;R3.scene.add(sh);R3.map['plsh']=sh;}
+  R3.map['plsh'].position.set(P.x,.02,P.y);
+  if(NET.on&&NET.rm){
+    if(!R3.ftex){const fcv=document.createElement('canvas');fcv.width=128;fcv.height=128;R3.ftex=new THREE.CanvasTexture(fcv);R3.fg=fcv.getContext('2d');}
+    const g=R3.fg;g.clearRect(0,0,128,128);const oc=ctx;ctx=g;
+    try{drawRemote(64,104,44,t);}catch(e){}
+    ctx=oc;R3.ftex.needsUpdate=true;
+    seen.add('fr');
+    r3Put('fr',R3.ftex,1,0,NET.rm.x,NET.rm.y,1.9);
+  }
   // монстры — эмодзи (их родная графика)
   for(const m of G.mons){
     if(m.dead)continue;
-    const k='m'+m.x.toFixed(1)+m.y.toFixed(1)+m.e;
+    const k='m'+(m.nid!=null?m.nid:m.x.toFixed(1)+m.y.toFixed(1)+m.e);
     seen.add(k);
     const sc=(m.boss?3.2:m.elite?2.4:1.7)*(m.sz||1);
     r3Put(k,r3Tex(m.e),1,0,m.x,m.y,sc);
@@ -6122,10 +6258,10 @@ function r3Sync(t){
     const tx=r3Snap('pet'+P.pet.sp,(g,ax,ay)=>{drawPet(P.pet,ax,ay,44,t);},64,104);
     r3Put('pt',tx,1,0,G.petS.x,G.petS.y,1.3);
   }
-  for(const c of (G.cars||[])){const cp=carPos(c);const k='car'+(c.id||cp.x.toFixed(0)+cp.y.toFixed(0));seen.add(k);r3Ent(k,'🐎',cp.x,cp.y,1.6);}
-  for(const s2 of (G.ships||[])){const px2=s2.ax+(s2.bx-s2.ax)*s2.t,py2=s2.ay+(s2.by-s2.ay)*s2.t;seen.add('sh'+s2.col);r3Ent('sh'+s2.col,'⛵',px2,py2,2.2);}
-  for(const b2 of (G.boats||[])){seen.add('bo'+b2.x.toFixed(0)+b2.y.toFixed(0));r3Ent('bo'+b2.x.toFixed(0)+b2.y.toFixed(0),'🛶',b2.x,b2.y,1.4);}
-  for(const bd of (G.birds||[])){if(dist(bd.x,bd.y,P.x,P.y)>30)continue;seen.add('bd'+bd.ph.toFixed(2));r3Ent('bd'+bd.ph.toFixed(2),'🐦',bd.x,bd.y,1);}
+  (G.cars||[]).forEach((c,ci)=>{const cp=carPos(c);seen.add('car'+ci);r3Ent('car'+ci,'🐎',cp.x,cp.y,1.6);});
+  (G.ships||[]).forEach((s2,si)=>{const px2=s2.ax+(s2.bx-s2.ax)*s2.t,py2=s2.ay+(s2.by-s2.ay)*s2.t;seen.add('sh'+si);r3Ent('sh'+si,'⛵',px2,py2,2.2);});
+  (G.boats||[]).forEach((b2,bi2)=>{seen.add('bo'+bi2);r3Ent('bo'+bi2,'🛶',b2.x,b2.y,1.4);});
+  (G.birds||[]).forEach((bd,bi3)=>{if(dist(bd.x,bd.y,P.x,P.y)>30)return;seen.add('bd'+bi3);r3Ent('bd'+bi3,'🐦',bd.x,bd.y,1);});
   // дома и здания — объёмные боксы в цвет региона
   for(const tw of towns){
     for(const b of tw.b){
@@ -6162,13 +6298,13 @@ function r3Sync(t){
     }
   }
   // снаряды — светящиеся сферы
-  for(const p of G.proj){
-    const k='pj'+p.col;seen.add(k);
+  (G.proj||[]).forEach((p,pi)=>{
+    const k='pj'+pi;seen.add(k);
     let m=R3.map[k];
     if(!m){m=new THREE.Mesh(new THREE.SphereGeometry(.28,8,8),new THREE.MeshBasicMaterial({color:p.col}));R3.scene.add(m);R3.map[k]=m;}
     m.material.color.set(p.col);
     m.position.set(p.x,.8,p.y);
-  }
+  });
   // реликвия/алтарь
   if(G.relic){seen.add('rl');r3Ent('rl','🗿',G.relic.x,G.relic.y,1.6);}
   if(G.altar){seen.add('al');r3Ent('al','⛩',G.altar.x,G.altar.y,1.6);}
@@ -6176,8 +6312,10 @@ function r3Sync(t){
 }
 function r3Render(t){
   const bx=P.x,by=P.y;
-  R3.cam.position.set(bx,R3.camH,by+R3.camH*R3.camK);
-  R3.cam.lookAt(bx,0,by-R3.camK*2);
+  R3.cx=R3.cx==null?bx:R3.cx+(bx-R3.cx)*.12;
+  R3.cy=R3.cy==null?by:R3.cy+(by-R3.cy)*.12;
+  R3.cam.position.set(R3.cx,R3.camH,R3.cy+R3.camH*R3.camK);
+  R3.cam.lookAt(R3.cx,0,R3.cy-R3.camK*2);
   const br=1-clamp(SUN?SUN.n:0,0,1)*.5;
   R3.ground.material.color.setRGB(br,br,br*1.04);
   R3.scene.background.setRGB(.05*br+.02,.07*br+.03,.13*br+.08);
@@ -6190,7 +6328,7 @@ function tR3(){
   try{localStorage.setItem('mir2d_r3',R3.on?'1':'0');}catch(e){}
   toast(R3.on?'🧊 3D-зеркало мира включено (клавиша R)':'🎨 Обычный 2.5D-вид (клавиша R)');
 }
-try{if(localStorage.getItem('mir2d_r3')==='1')R3.on=true;}catch(e){}
+try{R3.on=localStorage.getItem('mir2d_r3')!=='0';}catch(e){R3.on=true;}
 
 /* ---------- 2.5D Don't Starve: земля сжата по Y (~0.65), сущности в полный рост, Y-сортировка, овальные тени ---------- */
 let V25=true;
@@ -6576,7 +6714,7 @@ addEventListener('keydown',e=>{
   else if(e.code==='KeyE'||e.code==='KeyF')doInteract();
   else if(e.code==='KeyQ')quickPotion();else if(e.code==='ShiftLeft'||e.code==='ShiftRight'||e.code==='KeyX')dodge();
   else if(e.code==='KeyH'){if(P&&P.mount&&!G.in){P.mnt=!P.mnt;toast(P.mnt?'Вы сели на коня':'Вы слезли с коня');}}
-  else if(e.code==='KeyR')tR3();else if(e.code==='KeyV')tV25();else if(e.code==='KeyM')openMenu('map');else if(e.code==='KeyI')openMenu('bag');else if(e.code==='KeyC')openMenu('classes');else if(e.code==='KeyJ')openMenu('quests');
+  else if(e.code==='KeyR')tR3();else if(e.code==='KeyO')openNet();else if(e.code==='KeyV')tV25();else if(e.code==='KeyM')openMenu('map');else if(e.code==='KeyI')openMenu('bag');else if(e.code==='KeyC')openMenu('classes');else if(e.code==='KeyJ')openMenu('quests');
 });
 addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='Enter')fgHold=false;keys[e.code]=false;if(e.code==='Space'){atkHeld=false;if(G.holdT0!==undefined&&G.T-G.holdT0>=.55)heavyAttack();G.holdT0=undefined;}});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;atkHeld=false;});
@@ -6587,13 +6725,14 @@ addEventListener('pagehide',()=>{if(G&&P)saveGame();});
 let last=0;
 function frame(ms){
   const dt=Math.min(.05,(ms-last)/1000||0);last=ms;
+  if(NET.on)netTick();
   if(screen==='game'&&G&&P&&!isPaused()){if(G.hs>0)G.hs-=dt;else update(dt*(G.slow>0?.5:1));if(G.slow>0)G.slow-=dt;}
   draw(ms/1000);if(screen==='create')try{crPrevDraw(ms/1000);}catch(e){}hud(ms);
   requestAnimationFrame(frame);
 }
 resize();addEventListener('resize',resize);
 showScreen('title');requestAnimationFrame(frame);
-window.__game={get G(){return G;},get P(){return P;},get S(){return S;},startRuntime,newGame,update,draw,saveGame,loadGame,castSkill,basicAttack,spawnMon,craft,addItem,addXp,doInteract,findInteract,openMenu,openStation,renderSheet,get UI(){return UI;},towns:()=>towns,B:()=>B,F:()=>F,tV25,get V25(){return V25},tR3,get R3(){return R3}};
+window.__game={get G(){return G;},get P(){return P;},get S(){return S;},startRuntime,newGame,update,draw,saveGame,loadGame,castSkill,basicAttack,spawnMon,craft,addItem,addXp,doInteract,findInteract,openMenu,openStation,renderSheet,get UI(){return UI;},towns:()=>towns,B:()=>B,F:()=>F,tV25,get V25(){return V25},tR3,get R3(){return R3},netHost,netJoin,netSend,netRecv,get NET(){return NET},openNet};
 $('#fg-hit').addEventListener('pointerdown',e=>{e.preventDefault();if(FG&&FG.kind==='hold')fgHold=true;else forgeHit();});
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>$('#fg-hit').addEventListener(ev,()=>{fgHold=false;}));
 $('#fg-done').addEventListener('click',()=>forgeFinish());
