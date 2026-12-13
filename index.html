@@ -648,7 +648,71 @@ const BOSS={
  sultan:{n:'Древний джинн Закар',e:'🧞',hp:4600,atk:33,spd:2.4,sz:2.4,minion:'scarab',rng:1,lv:16,gold:[900,1400],lair:'Руины Закара'},
  elf:{n:'Древний Страж Мальтарон',e:'🌳',hp:5000,atk:35,spd:2,sz:2.7,minion:'dryad',rng:1,lv:16,gold:[900,1400],lair:'Роща Мальтарона'}
 };
-let LAIR={};
+let LAIR={},DENS=[];
+const DEN_TIER=[{n:'Слабое логово',col:'#7fd57f',mul:1.25},{n:'Крепкое логово',col:'#f0b84a',mul:1.6},{n:'Логово кошмаров',col:'#ef6b73',mul:2.2}];
+function genDens(){
+  DENS=[];const rng=mulberry(SEED+555);
+  for(const r of REG_IDS){
+    let placed=0,tries=0;
+    while(placed<9&&tries++<80000){
+      const x=Math.floor(30+rng()*(W-60)),y=Math.floor(30+rng()*(H-60));
+      if(regionAt(x,y)!==r)continue;
+      const b=B[y*W+x];
+      if(BIO[b].solid||BIO[b].water||b===BI.town||!REACH[y*W+x])continue;
+      if(towns.some(t=>dist(t.x,t.y,x,y)<26))continue;
+      if(DENS.some(d=>dist(d.x,d.y,x,y)<46))continue;
+      if(LAIR[r]&&dist(LAIR[r].x,LAIR[r].y,x,y)<40)continue;
+      const lv=levelAt(x+.5,y+.5);
+      DENS.push({x:x+.5,y:y+.5,reg:r,tier:lv<6?0:lv<12?1:2,pop:0,rt:0,zone:0});
+      placed++;
+    }
+  }
+}
+function populateDen(d,idx){
+  const lvl=Math.round(levelAt(d.x,d.y));
+  const b=B[Math.floor(d.y)*W+Math.floor(d.x)];
+  let pool=(MON_BY_REG[d.reg]||[]).concat(MON_BY_BIO[BIO[b].id]||[]);
+  const XPR=[[0,22],[18,52],[40,999]][d.tier];
+  let sel=pool.filter(m=>m.xp>=XPR[0]&&m.xp<=XPR[1]);
+  if(!sel.length)sel=pool.slice().sort((p,q)=>Math.abs(p.xp-(XPR[0]+XPR[1])*.5)-Math.abs(q.xp-(XPR[0]+XPR[1])*.5)).slice(0,3);
+  if(!sel.length)sel=[MON.slime];
+  const n=6+((Math.random()*4)|0);
+  let placed=0,tries=0;
+  while(placed<n&&tries<30){
+    tries++;
+    const a=Math.random()*6.283,r=rnd(2.5,8.5),x=d.x+Math.cos(a)*r,y=d.y+Math.sin(a)*r;
+    if(blocked(x,y,.35,true))continue;
+    const m=mkMon(pick(sel),x,y,Math.max(1,lvl+ri(-1,1)),Math.random()<.16);
+    m.di=idx;G.mons.push(m);placed++;
+  }
+  const strong=sel.slice().sort((p,q)=>q.xp-p.xp)[0];
+  const boss=mkMon(strong,d.x,d.y,lvl+2,true);
+  boss.alpha=1;boss.di=idx;
+  boss.n='👑 Вожак: '+strong.n;
+  boss.hp=boss.mhp=Math.round(boss.mhp*1.8);boss.atk=Math.round(boss.atk*1.4);boss.sz*=1.5;
+  G.mons.push(boss);
+  d.pop=1;
+  msg('🩸 '+DEN_TIER[d.tier].n+' ('+REG[d.reg].short+', ур. '+lvl+'): стая и вожак! Награда ×'+DEN_TIER[d.tier].mul,'rose');
+}
+function updDens(dt){
+  G.spawnT=(G.spawnT===undefined?1:G.spawnT)-dt;
+  if(G.spawnT>0)return;G.spawnT=1;
+  for(let idx=0;idx<DENS.length;idx++){
+    const d=DENS[idx],dd=dist(P.x,P.y,d.x,d.y);
+    if(dd<42&&!d.pop&&G.T>=d.rt)populateDen(d,idx);
+    if(d.pop){
+      let alive=0,chase=0;
+      for(const m of G.mons)if(m.di===idx&&!m.dead){alive++;if(m.chase||dist(m.x,m.y,d.x,d.y)>13)chase++;}
+      if(alive===0){d.pop=0;d.rt=G.T+DAY*.6;msg('✅ '+DEN_TIER[d.tier].n+' зачищен! Логово затихнет на полдня.','mint');}
+      else if(dd>90&&alive===chase){
+        for(let i=G.mons.length-1;i>=0;i--){const m=G.mons[i];if(m.di===idx&&!m.dead)G.mons.splice(i,1);}
+        d.pop=0;
+      }
+    }
+    if(dd<14&&!d.zone)d.zone=1;
+    else if(dd>20)d.zone=0;
+  }
+}
 
 /* ---------- Редкие навыки (по 3 на регион) ---------- */
 const REG_SK={samurai:['iai','shuriken','sakura'],viking:['valhalla','thor','roar'],kingdom:['judgement','aegis','banner'],sultan:['sandstorm','wish','scimitars'],elf:['thorns','moonarrows','grove']};
@@ -737,6 +801,7 @@ function genWorld(seed){
   buildProvinces();
   buildRoads();
   genBosses();
+  genDens();
   genFeatures();
   genRifts();
   buildMinimap();
@@ -1539,10 +1604,19 @@ function killMon(m){
   if(m.golden){const g2=400+Math.round(m.lv*25);P.gold+=g2;addItem('star_ore',2);floater(m.x,m.y-.9,'+'+g2+' зол.','#ffd36a');msg('★ Золотой слизень повержен! Добыча: '+g2+' золота и звёздная руда ×2!','gold');}
   if(m.cav){G.cav=G.cav||{left:0};G.cav.left--;if(G.cav.left<=0){const rw=280+Math.round(m.lv*18);P.gold+=rw;addItem(pick(['iron_ing','steel_ing','mithril_ing']),2);msg('Караван спасён! Купцы наградили: +'+rw+' золота и товары.','gold');}else msg('Разбойники остались: '+G.cav.left,'mute');}
   const el=m.elite,d=MON[m.id];
-  const g=Math.round(rnd(d.g[0],d.g[1])*(1+.1*(m.lv-1))*(el?3:1)*(1+.05*gRank('adv'))*(P.evGold?2:1));
+  const dTier=(m.di!=null&&DENS[m.di])?DENS[m.di].tier:-1;
+  if(m.alpha&&dTier>=0){
+    const dn=DENS[m.di],bonus=Math.round((90+dn.tier*130)*(1+m.lv*.12));
+    P.gold+=bonus;floater(m.x,m.y-1.1,'+'+bonus+' зол.','#ffd36a');
+    const wt2=clamp(Math.floor(m.lv/3)+dn.tier,0,7),wid=Math.random()<.5?'a_'+wt2:'w_'+pick(Object.keys(WCAT))+'_'+wt2;
+    addItem(wid,1,rnd(.1,.3));
+    msg('👑 Вожак повержен! Трофей: +'+bonus+' зол. и '+IT[wid].n+'!','gold');
+    toast('👑 Вожак логова повержен!');
+  }
+  const g=Math.round(rnd(d.g[0],d.g[1])*(1+.1*(m.lv-1))*(el?3:1)*(1+.05*gRank('adv'))*(P.evGold?2:1)*(dTier>=0?DEN_TIER[dTier].mul:1));
   P.gold+=g;floater(m.x,m.y-.9,'+'+g+' зол.','#f0b84a');dq2('gold',g);
   const got=[];
-  for(const [id,p] of d.dr){if(Math.random()<p*(1+S.luck)*(el?1.6:1)*(P.evDrop?1.5:1)){const n=el&&Math.random()<.5?2:1;addItem(id,n);got.push(IT[id].n+(n>1?' ×'+n:''));}}
+  for(const [id,p] of d.dr){if(Math.random()<p*(1+S.luck)*(el?1.6:1)*(P.evDrop?1.5:1)*(dTier>=0?1+dTier*.15:1)){const n=el&&Math.random()<.5?2:1;addItem(id,n);got.push(IT[id].n+(n>1?' ×'+n:''));}}
   if(Math.random()<(el?.14:.025)*(1+S.luck)){const id=pick(['am_life','am_rage','am_wind','am_luck','am_guard']);addItem(id,1,0);got.push(IT[id].n);toast('Редкая добыча: '+IT[id].n);}
   if(Math.random()<(el?.12:.02)*(1+S.luck)){const cat=Math.random()<.7?wCat():pick(Object.keys(WCAT)),tier=clamp(Math.floor(m.lv/4),0,7);let id=Math.random()<.3?'a_'+tier:'w_'+cat+'_'+tier;if(id[0]==='w'&&tier>=4&&Math.random()<.3)id='rw_'+cat+'_'+tier;addItem(id,1,rnd(0,.15));got.push(IT[id].n);toast('Редкая добыча: '+IT[id].n);}
   if((el||m.lv>=12)&&Math.random()<.02*(1+S.luck)){const pool=LEGEND.filter(L=>L.dr.includes(m.id)),L=pool.length?pick(pool):pick(LEGEND);addItem(L.id,1,rnd(.1,.3));got.push('★ '+IT[L.id].n);toast('★ Легендарная добыча: '+IT[L.id].n+'!');}
@@ -1620,8 +1694,7 @@ function updateMons(dt){
     const sx2=b.x-a.x,sy2=b.y-a.y,sd=Math.hypot(sx2,sy2);
     if(sd>0&&sd<(a.sz+b.sz)*.62+.35){const f=2.2*dt;moveEnt(a,-sx2/sd*f,-sy2/sd*f,.3,true);moveEnt(b,sx2/sd*f,sy2/sd*f,.3,true);}
   }
-  G.spawnT-=dt;
-  if(G.spawnT<=0){G.spawnT=4.5;if(!safe&&G.mons.length<(isNight()?12:9))spawnMon();}
+  updDens(dt);
 }
 
 /* ---------- Снаряды и зоны ---------- */
@@ -5838,6 +5911,14 @@ function draw(t){
     for(const p of townProps(tw))dr.push({y:p.y,prop:p});
     for(const b of tw.b)dr.push({y:b.y+2,bld:b,tw});
     for(const h of tw.h)dr.push({y:h.y+2,house:h,tw});}
+  for(let di=0;di<DENS.length;di++){const d=DENS[di];if(Math.abs(d.x-cx)>hx+8||Math.abs(d.y-cy)>hy+8)continue;
+    const tc=DEN_TIER[d.tier],dpx=ox+d.x*ts,dpy=oy+d.y*ts;
+    ctx.strokeStyle=tc.col;ctx.globalAlpha=d.pop?.55:.25;ctx.lineWidth=2.5;ctx.setLineDash([ts*.5,ts*.35]);
+    ctx.beginPath();ctx.arc(dpx,dpy,ts*9,t*.3+di,t*.3+di+6.283);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
+    emo(d.pop?'💀':tc.ico==='💀'?'🦴':d.tier===0?'🏕':d.tier===1?'⛺':'💀',dpx,dpy-ts*.2,ts*1.15);
+    if(d.zone){ctx.font='800 '+Math.round(ts*.34)+'px Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='alphabetic';
+      ctx.lineWidth=3;ctx.strokeStyle='#000';ctx.strokeText(tc.n+' · '+REG[d.reg].short,dpx,dpy-ts*1.5);ctx.fillStyle=tc.col;ctx.fillText(tc.n+' · '+REG[d.reg].short,dpx,dpy-ts*1.5);}
+  }
   for(const rg in LAIR){const L=LAIR[rg];if(!L||Math.abs(L.x-cx)>hx+6||Math.abs(L.y-cy)>hy+6)continue;drawLair(rg,ox+L.x*ts,oy+L.y*ts,ts,t);
     const dead2=G.bs[rg]&&G.bs[rg].dead;
     for(let q=0;q<2;q++){if(dead2&&q)continue;const a2=t*.5+q*3.14+rg.length;
@@ -6190,6 +6271,7 @@ function drawMini(){
   const wp=G.in?G.in.ret:P,R2=26,sx=wp.x-R2,sy=wp.y-R2,s=mini.width/(R2*2);mg.imageSmoothingEnabled=false;mg.fillStyle='#05070f';mg.fillRect(0,0,mini.width,mini.height);
   mg.drawImage(mapCv,sx,sy,R2*2,R2*2,0,0,mini.width,mini.height);mg.drawImage(fogCv,sx/8,sy/8,R2*2/8,R2*2/8,0,0,mini.width,mini.height);
   for(const t of towns){const x=(t.x+.5-sx)*s,y=(t.y+.5-sy)*s;if(x>0&&y>0&&x<mini.width&&y<mini.height){mg.fillStyle='#f0b84a';const q=t.kind==='castle'?4:t.kind==='village'?2:3;mg.fillRect(x-q,y-q,q*2,q*2);}}
+  for(let di=0;di<DENS.length;di++){const d=DENS[di];if(!isDisc(d.x,d.y))continue;const x=(d.x-sx)*s,y=(d.y-sy)*s;if(x>0&&y>0&&x<mini.width&&y<mini.height){mg.fillStyle=DEN_TIER[d.tier].col;mg.fillRect(x-2,y-2,4,4);}}
   for(const r in LAIR){const L=LAIR[r];if(!L||!isDisc(L.x,L.y))continue;const x=(L.x-sx)*s,y=(L.y-sy)*s;if(x>0&&y>0&&x<mini.width&&y<mini.height){mg.fillStyle=G.bs[r]&&G.bs[r].dead?'#777':(WB[r]&&WB[r].ax?'#c28aff':'#ff4a4a');mg.beginPath();mg.moveTo(x,y-4);mg.lineTo(x+4,y+3);mg.lineTo(x-4,y+3);mg.fill();}}
   mg.fillStyle='#ef6b73';for(const m of G.mons){if(m.dead)continue;const x=(m.x-sx)*s,y=(m.y-sy)*s;if(x>0&&y>0&&x<mini.width&&y<mini.height)mg.fillRect(x-1,y-1,3,3);}
   for(const a of (G.advs||[])){const x=(a.x-sx)*s,y=(a.y-sy)*s;if(x>0&&y>0&&x<mini.width&&y<mini.height){mg.fillStyle=a.hired?'#62d6c4':'#ffd36a';mg.fillRect(x-2,y-2,4,4);}}

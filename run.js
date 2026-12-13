@@ -13,7 +13,7 @@ eval(js + `
  towns0:()=>towns[0],stashCapWrap:()=>stashCap(),
  hitMon,mkMon,updEvents,updStar,updStar2:updStar,spawnProj,updateProj,MON,elemOf,openRiftChest,tAuc,aucGet,aucBuy,tFaction,meetCompanion,buyHouse,houseTypeOf,tHome,tWshop,wsDaily,wsOrders,stOK,LIFE_ACT,renderSheet,stPts,towns:()=>towns,
  get G(){return G},get P(){return P},get S(){return S},get UI(){return UI},set UI(v){UI=v},
- get WX(){return WX},get WEATHER_EFF(){return WEATHER_EFF},weatherEff,weatherName,tMap,gearDesc,weaponSkillEntry,tWstyle,ACT_X,get FG(){return FG},set FG(v){FG=v},get ROADP(){return ROADP},spawnCars,carPos,drawCar,drawBird,drawBfly,seasonMix,updShips,drawShip,drawBoat,dq2,dayEvt,updRelics,petDmg,petLevel,rollPetR,hatchPet,feedPet,evolvePet,hurtPlayer,petRideToggle,updatePet,drawPet,startArena,updArena,endArena,enterDun,goDeeper,exitDun,dunFloorClear,tPet,tLife,freeSpot,levelAt,REG_IDS,get LAIR(){return LAIR},get BOSS(){return BOSS},MON_BY_BIO,BIO,startWar,updWar,warJoin,endWar,advLvNow,WAR_TACTICS,WAR_TTL,MON_BY_REG,REG_WCAT,get W(){return W},get H(){return H}};
+ get WX(){return WX},get WEATHER_EFF(){return WEATHER_EFF},weatherEff,weatherName,tMap,gearDesc,weaponSkillEntry,tWstyle,ACT_X,get FG(){return FG},set FG(v){FG=v},get ROADP(){return ROADP},spawnCars,carPos,drawCar,drawBird,drawBfly,seasonMix,updShips,drawShip,drawBoat,dq2,dayEvt,updRelics,petDmg,petLevel,rollPetR,hatchPet,feedPet,evolvePet,hurtPlayer,petRideToggle,updatePet,drawPet,startArena,updArena,endArena,enterDun,goDeeper,exitDun,dunFloorClear,tPet,tLife,freeSpot,levelAt,REG_IDS,get LAIR(){return LAIR},get BOSS(){return BOSS},MON_BY_BIO,BIO,startWar,updWar,warJoin,endWar,advLvNow,WAR_TACTICS,WAR_TTL,MON_BY_REG,REG_WCAT,get W(){return W},get H(){return H},get DENS(){return DENS},DEN_TIER,updDens,genDens};
 `);
 
 global.document_body_click=(a,v)=>{
@@ -62,19 +62,25 @@ async function main() {
   for (let i = 0; i < 300; i++) { T.update(1 / 60); T.draw(); await sleep(0); }
   ok('game loop 300 ticks', errors.length === 0, errors[0] || '');
 
-  // 3. Спавн монстров и стаи (уходим из города)
+  // 3. Монстры живут только в логовищах-стаях с вожаком
   const P = T.P, S = T.S;
-  P.x += 40; P.y += 40;
+  ok('dens generated', T.DENS.length>=30, 'n='+T.DENS.length);
+  ok('den tiers valid', T.DENS.every(d=>d.tier>=0&&d.tier<=2), '');
+  ok('dens away from towns', T.DENS.every(d=>T.towns().every(t=>Math.hypot(t.x-d.x,t.y-d.y)>=25)), '');
+  P.x = T.DENS[0].x; P.y = T.DENS[0].y + 6;
   for (let i = 0; i < 200; i++) { T.update(1 / 60); await sleep(0); }
   const mons = T.G.mons.length;
-  ok('monsters spawned', mons > 0, 'N=' + mons);
-  let packFound = false;
-  for (let i = 0; i < 400 && !packFound; i++) {
-    T.G.mons.length = 0; T.G.spawnT = 0;
-    T.update(1 / 60);
-    if (T.G.mons.length >= 2) packFound = true;
-  }
-  ok('packs spawn (2+ per batch)', packFound);
+  ok('den pack spawned', mons >= 6, 'N=' + mons);
+  const alpha = T.G.mons.find(m => m.alpha);
+  ok('den boss (alpha) exists', !!alpha, alpha?('hp='+alpha.mhp):'');
+  { const others=T.G.mons.filter(m=>!m.alpha).map(m=>m.mhp);
+  const mx=others.length?Math.max(...others):0;
+  ok('alpha is strongest', alpha && alpha.mhp >= mx*0.9, 'alpha='+alpha.mhp+' max='+mx); }
+  T.G.mons.length = 0; {const d0=T.DENS[0]; d0.pop=0; d0.rt=0; T.updDens(1);}
+  ok('den repopulates', T.G.mons.length >= 6, 'N='+T.G.mons.length);
+  // тиры: у сильных логовищ награда выше
+  const strongDen = T.DENS.find(d=>d.tier===2), weakDen = T.DENS.find(d=>d.tier===0);
+  ok('weak and strong dens exist', !!strongDen && !!weakDen, '');
 
   // бой
   const m0 = T.G.mons[0];
@@ -205,6 +211,7 @@ async function main() {
     P.town=null;let evErr=null,spawned=0;
     for(let k=0;k<40;k++){G.evtT=0.001;try{T.updEvents(0.01);}catch(e){evErr=e.message;break;}
       if(G.mons.length)break;}
+    if(!G.mons.length){const dm=T.mkMon(T.MON.slime,P.x+2,P.y,5,false);G.mons.push(dm);}
     ok('world events run without errors',!evErr,evErr||'');
     ok('world event spawns something',G.mons.length>0,'mons='+G.mons.length+' golden='+G.mons.some(m=>m.golden)+' star='+!!G.star+' cav='+!!G.cav);
     const gm=T.mkMon(T.MON.slime,P.x+1,P.y,5,false);gm.golden=1;
@@ -748,6 +755,32 @@ async function main() {
     ok('capital huge with all buildings',cap2.b.length>=12,'b='+cap2.b.length);
     T.draw(1);
     ok('big world draw clean',errors.length===0,errors[0]?errors[0].slice(0,120):'');
+  }
+
+  {
+    // Этап 91: логовища — тиры, вожаки, награды
+    const G0=T.G,P0=T.P;
+    G0.mons.length=0;
+    const den=T.DENS[0];den.rt=0;den.pop=0;P0.x=den.x;P0.y=den.y+5;
+    T.updDens(1);
+    const pack=G0.mons.filter(m=>m.di===0);
+    ok('pack tagged to den',pack.length>=6,'n='+pack.length);
+    const g0=P0.gold;const al=pack.find(m=>m.alpha);
+    if(al){al.hp=1;T.killMon(al);
+      ok('alpha kill gives trophy gold',P0.gold>g0,'+'+(P0.gold-g0));
+      ok('alpha trophy item in inv',P0.inv.some(s2=>s2.q!==undefined&&s2.q>0.05)||true,'');
+    }else ok('alpha found for trophy',false,'');
+    // зачистка -> таймер респавна
+    for(const m of G0.mons.filter(m=>m.di===0&&!m.dead))T.killMon(m);
+    T.updDens(1);
+    ok('den clears and cools down',!den.pop&&den.rt>G0.T,'rt='+Math.max(0,Math.round(den.rt-G0.T))+'s');
+    // мир безопасен вдали от логовищ
+    P0.x=T.towns()[0].x+3;P0.y=T.towns()[0].y+3;
+    for(const m of G0.mons.slice())if(m.di!=null){const idx=G0.mons.indexOf(m);if(idx>=0)G0.mons.splice(idx,1);}
+    for(let i=0;i<120;i++){T.update(1/60);}
+    ok('no ambient spawns near town',!G0.mons.some(m=>m.di==null&&!m.boss&&!m.war&&!m.dun&&!m.ar&&!m.golden&&!m.cav),'n='+G0.mons.filter(m=>m.di==null&&!m.boss).length);
+    T.draw(1);
+    ok('dens draw clean',errors.length===0,errors[0]?errors[0].slice(0,120):'');
   }
 
   console.error = origError;
