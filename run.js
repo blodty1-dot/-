@@ -13,7 +13,7 @@ eval(js + `
  towns0:()=>towns[0],stashCapWrap:()=>stashCap(),
  hitMon,mkMon,updEvents,updStar,updStar2:updStar,spawnProj,updateProj,MON,elemOf,openRiftChest,tAuc,aucGet,aucBuy,tFaction,meetCompanion,buyHouse,houseTypeOf,tHome,tWshop,wsDaily,wsOrders,stOK,LIFE_ACT,renderSheet,stPts,towns:()=>towns,
  get G(){return G},get P(){return P},get S(){return S},get UI(){return UI},set UI(v){UI=v},
- get WX(){return WX},get WEATHER_EFF(){return WEATHER_EFF},weatherEff,weatherName,tMap,gearDesc,weaponSkillEntry,tWstyle,ACT_X,get FG(){return FG},set FG(v){FG=v},get ROADP(){return ROADP},spawnCars,carPos,drawCar,drawBird,drawBfly,seasonMix,updShips,drawShip,drawBoat,dq2,dayEvt,updRelics,petDmg,petLevel,rollPetR,hatchPet,feedPet,evolvePet,hurtPlayer,petRideToggle,updatePet,drawPet,startArena,updArena,endArena,enterDun,goDeeper,exitDun,dunFloorClear,tPet,tLife,freeSpot,levelAt,REG_IDS,get LAIR(){return LAIR},get BOSS(){return BOSS},MON_BY_BIO,BIO,startWar,updWar,warJoin,endWar,advLvNow,WAR_TACTICS,WAR_TTL,MON_BY_REG,REG_WCAT,get W(){return W},get H(){return H},get DENS(){return DENS},DEN_TIER,updDens,genDens,tV25,get V25(){return V25},worldAt};
+ get WX(){return WX},get WEATHER_EFF(){return WEATHER_EFF},weatherEff,weatherName,tMap,gearDesc,weaponSkillEntry,tWstyle,ACT_X,get FG(){return FG},set FG(v){FG=v},get ROADP(){return ROADP},spawnCars,carPos,drawCar,drawBird,drawBfly,seasonMix,updShips,drawShip,drawBoat,dq2,dayEvt,updRelics,petDmg,petLevel,rollPetR,hatchPet,feedPet,evolvePet,hurtPlayer,petRideToggle,updatePet,drawPet,startArena,updArena,endArena,enterDun,goDeeper,exitDun,dunFloorClear,tPet,tLife,freeSpot,levelAt,REG_IDS,get LAIR(){return LAIR},get BOSS(){return BOSS},MON_BY_BIO,BIO,startWar,updWar,warJoin,endWar,advLvNow,WAR_TACTICS,WAR_TTL,MON_BY_REG,REG_WCAT,get W(){return W},get H(){return H},get DENS(){return DENS},DEN_TIER,updDens,genDens,tV25,get V25(){return V25},worldAt,tR3,get R3(){return R3}};
 `);
 
 global.document_body_click=(a,v)=>{
@@ -806,6 +806,13 @@ async function main() {
     const wTop = T.worldAt(innerWidth / 2, innerHeight * .08), wBot = T.worldAt(innerWidth / 2, innerHeight * .92);
     ok('worldAt monotonic (top<bot)', wTop.y < wBot.y, wTop.y.toFixed(1) + '<' + wBot.y.toFixed(1));
     ok('worldAt top compressed (perspective)', (T.P.y - wTop.y) > (wBot.y - T.P.y), 'top=' + (T.P.y - wTop.y).toFixed(1) + ' bot=' + (wBot.y - T.P.y).toFixed(1));
+    // Этап 98: 3D-зеркало (Three.js) — в Node нет THREE, фолбэк обязателен
+    T.tR3();
+    ok('R3 fallback without THREE', T.R3.on === false && T.R3.ready === false, 'on=' + T.R3.on);
+    T.draw(1);
+    ok('draw clean after R3 fallback', errors.length === 0, errors[0] ? errors[0].slice(0, 120) : '');
+    T.tV25(); T.draw(1); T.tV25(); T.draw(1);
+    ok('2.5D still works after R3 toggle', errors.length === 0, errors[0] ? errors[0].slice(0, 120) : '');
   }
 
   console.error = origError;
