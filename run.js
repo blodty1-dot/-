@@ -13,7 +13,7 @@ eval(js + `
  towns0:()=>towns[0],stashCapWrap:()=>stashCap(),
  hitMon,mkMon,updEvents,updStar,updStar2:updStar,spawnProj,updateProj,MON,elemOf,openRiftChest,tAuc,aucGet,aucBuy,tFaction,meetCompanion,buyHouse,houseTypeOf,tHome,tWshop,wsDaily,wsOrders,stOK,LIFE_ACT,renderSheet,stPts,towns:()=>towns,
  get G(){return G},get P(){return P},get S(){return S},get UI(){return UI},set UI(v){UI=v},
- get WX(){return WX},get WEATHER_EFF(){return WEATHER_EFF},weatherEff,weatherName,tMap,gearDesc,weaponSkillEntry,tWstyle,ACT_X,get FG(){return FG},set FG(v){FG=v},get ROADP(){return ROADP},spawnCars,carPos,drawCar,drawBird,drawBfly,seasonMix,updShips,drawShip,drawBoat,dq2,dayEvt,updRelics,petDmg,petLevel,rollPetR,hatchPet,feedPet,evolvePet,hurtPlayer,petRideToggle,updatePet,drawPet,startArena,updArena,endArena,enterDun,goDeeper,exitDun,dunFloorClear,tPet,tLife,freeSpot,levelAt,REG_IDS,get LAIR(){return LAIR},get BOSS(){return BOSS},MON_BY_BIO,BIO,startWar,updWar,warJoin,endWar,advLvNow,WAR_TACTICS,WAR_TTL,MON_BY_REG,REG_WCAT,get W(){return W},get H(){return H},get DENS(){return DENS},DEN_TIER,updDens,genDens,tV25,get V25(){return V25},worldAt,tR3,get R3(){return R3},netHost,netJoin,netSend,netRecv,openNet,get NET(){return NET},drawRemote};
+ get WX(){return WX},get WEATHER_EFF(){return WEATHER_EFF},weatherEff,weatherName,tMap,gearDesc,weaponSkillEntry,tWstyle,ACT_X,get FG(){return FG},set FG(v){FG=v},get ROADP(){return ROADP},spawnCars,carPos,drawCar,drawBird,drawBfly,seasonMix,updShips,drawShip,drawBoat,dq2,dayEvt,updRelics,petDmg,petLevel,rollPetR,hatchPet,feedPet,evolvePet,hurtPlayer,petRideToggle,updatePet,drawPet,startArena,updArena,endArena,enterDun,goDeeper,exitDun,dunFloorClear,tPet,tLife,freeSpot,levelAt,REG_IDS,get LAIR(){return LAIR},get BOSS(){return BOSS},MON_BY_BIO,BIO,startWar,updWar,warJoin,endWar,advLvNow,WAR_TACTICS,WAR_TTL,MON_BY_REG,REG_WCAT,get W(){return W},get H(){return H},get DENS(){return DENS},DEN_TIER,updDens,genDens,tV25,get V25(){return V25},worldAt,tR3,get R3(){return R3},netHost,netJoin,netSend,netRecv,openNet,get NET(){return NET},drawRemote,get DAY(){return DAY},get NL(){return{sq:V25SQ,k:V25K,n:NLDRAWS}},frame};
 `);
 
 global.document_body_click=(a,v)=>{
@@ -827,7 +827,7 @@ async function main() {
     ok('v49 remote state applied', T.NET.rm && T.NET.rm.x === 5 && T.NET.rm.nm === 'F', 'x=' + (T.NET.rm && T.NET.rm.x));
     T.netRecv({ t: 'dmg', d: 30, nm: 'F' });
     ok('v49 pvp damage applied', T.P.hp < hp0, 'hp=' + T.P.hp + '/' + hp0);
-    T.P.hp = T.S.hp; T.P.inv = 0; T.P.invt = 0; T.P.dead = 0;
+    T.P.hp = T.S.hp; T.P.invt = 0; T.P.dead = 0;
     T.netRecv({ t: 'dmg', d: 99999, nm: 'F' });
     ok('v49 pvp damage capped', T.P.hp > 0, 'hp=' + T.P.hp + '/' + T.S.hp);
     if (T.P.dead) { T.P.dead = 0; T.P.hp = T.S.hp; }
@@ -846,6 +846,68 @@ async function main() {
     T.draw(1);
     ok('v49 draw clean after net off', errors.length === 0, errors[0] ? errors[0].slice(0, 120) : '');
     ok('v49 done', errors.length === 0, errors[0] ? errors[0].slice(0, 120) : '');
+  }
+
+  // ===== v50: ночь на весь экран (фикс полоски) + 5 минут игры =====
+  {
+    const nl0 = T.NL.n;
+    T.G.T = T.DAY * 23 / 24;
+    if (!T.V25) T.tV25();
+    T.update(1 / 60); T.draw(1);
+    ok('v50 night layer drawn', T.NL.n > nl0, 'draws=' + (T.NL.n - nl0));
+    ok('v50 night layer compensates 2.5D squash', T.NL.sq === 0.65, 'sq=' + T.NL.sq);
+    ok('v50 night draw clean', errors.length === 0, errors[0] ? errors[0].slice(0, 120) : '');
+    let drew = 0, nights = 0;
+    for (let i = 0; i < 3000; i++) {
+      const dt = 0.1;
+      if (i % 3 === 0) { const cl=(v,a,b)=>Math.max(a,Math.min(b,v)); T.P.x = cl(T.P.x + (Math.random() - 0.5) * 3, 2, T.W - 3); T.P.y = cl(T.P.y + (Math.random() - 0.5) * 3, 2, T.H - 3); }
+      if (i % 7 === 0) T.basicAttack();
+      if (i % 23 === 0) { T.castSkill(i % 3); T.P.cd = {}; T.P.en = T.S.en; }
+      T.update(dt);
+      const h = ((T.G.T / T.DAY) * 24) % 24; if (h >= 21 || h < 5) nights++;
+      if (i % 5 === 0) { T.draw(i / 60); drew++; }
+      if (T.P.dead) { T.P.dead = 0; T.P.hp = T.S.hp; T.G.T = T.DAY * 0.4; }
+    }
+    ok('v50 five minutes of gameplay clean', errors.length === 0, errors[0] ? errors[0].slice(0, 120) : '');
+    ok('v50 night cycles happened', nights > 300, 'nightFrames=' + nights);
+    ok('v50 night layers kept drawing', T.NL.n > nl0 + 10, 'total=' + T.NL.n);
+    ok('v50 frames drawn', drew === 600, 'drew=' + drew);
+    T.draw(1);
+    ok('v50 done', errors.length === 0, errors[0] ? errors[0].slice(0, 120) : '');
+  }
+
+  // ===== v51: чёрный экран невозможен (живучесть 3D-зеркала и главного цикла) =====
+  {
+    T.R3.on = true; T.R3.ready = true;
+    T.draw(1);
+    ok('v51 broken 3D falls back to 2.5D', T.R3.on === false && T.R3.ready === false, 'on=' + T.R3.on);
+    ok('v51 fallback draw clean', errors.length === 0, errors[0] ? errors[0].slice(0, 120) : '');
+    ok('v51 toast warned once', T.R3.fw === true, 'fw=' + T.R3.fw);
+    T.draw(1);
+    ok('v51 draws fine in 2.5D after fallback', errors.length === 0, errors[0] ? errors[0].slice(0, 120) : '');
+    T.R3.on = true; T.R3.ready = true;
+    let threw = false;
+    try { T.frame(16); } catch (e) { threw = true; }
+    ok('v51 frame() survives broken 3D', !threw && T.R3.on === false, 'threw=' + threw + ' on=' + T.R3.on);
+    ok('v51 frame() draw clean', errors.length === 0, errors[0] ? errors[0].slice(0, 120) : '');
+    for (let i = 0; i < 60; i++) T.frame(16 + i * 16);
+    ok('v51 60 frames via frame() clean', errors.length === 0, errors[0] ? errors[0].slice(0, 120) : '');
+    T.G.T = T.DAY * 23.5 / 24;
+    T.update(1 / 60); T.draw(1);
+    ok('v51 night after fallback clean', errors.length === 0, errors[0] ? errors[0].slice(0, 120) : '');
+    let played = 0;
+    for (let i = 0; i < 1800; i++) {
+      const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+      if (i % 4 === 0) { T.P.x = cl(T.P.x + (Math.random() - 0.5) * 4, 2, T.W - 3); T.P.y = cl(T.P.y + (Math.random() - 0.5) * 4, 2, T.H - 3); }
+      if (i % 9 === 0) T.basicAttack();
+      if (i % 31 === 0) { T.castSkill(i % 3); T.P.cd = {}; T.P.en = T.S.en; }
+      T.frame(16 + i * 16);
+      if (T.P.dead) { T.P.dead = 0; T.P.hp = T.S.hp; T.G.T = T.DAY * 0.4; }
+      played++;
+    }
+    ok('v51 three minutes via frame() clean', errors.length === 0, errors[0] ? errors[0].slice(0, 120) : '');
+    ok('v51 frames ran', played === 1800, 'n=' + played);
+    ok('v51 done', errors.length === 0, errors[0] ? errors[0].slice(0, 120) : '');
   }
 
   console.error = origError;
