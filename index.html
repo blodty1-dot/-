@@ -781,8 +781,9 @@ function openRiftChest(k){
   const ore=pick(['void_ore','star_ore','dragon_ore']);addItem(ore,2);got.push(IT[ore].n+' ×2');
   sfx('lvl');msg('Сундук Разлома открыт: '+got.join(', ')+'!','gold');ptFx(r.cx+.5,r.cy+.5,'#a98bff');G.shake=.2;
 }
-function townFits(cx,cy){
-  for(let y=cy-12;y<=cy+12;y++)for(let x=cx-14;x<=cx+14;x++){
+function townFits(cx,cy,pad){
+  pad=pad||15;
+  for(let y=cy-pad;y<=cy+pad;y++)for(let x=cx-pad-3;x<=cx+pad+3;x++){
     if(x<2||y<2||x>=W-2||y>=H-2)return false;
     const b=B[y*W+x];if(b===BI.deep||b===BI.shallow||b===BI.mountain||b===BI.ash||b>=13)return false;
   }return true;
@@ -806,7 +807,7 @@ function placeTowns(){
   for(let r=0;r<260&&!first;r+=3)for(let a=0;a<28&&!first;a++){
     const cx=Math.round(W/2+Math.cos(a/28*6.2832)*r),cy=Math.round(H/2+Math.sin(a/28*6.2832)*r);
     if(cx<12||cy<12||cx>=W-12||cy>=H-12)continue;
-    const b=B[cy*W+cx];if((b===BI.plains||b===BI.forest)&&townFits(cx,cy))first=[cx,cy];
+    const b=B[cy*W+cx];if((b===BI.plains||b===BI.forest)&&townFits(cx,cy,20))first=[cx,cy];
   }
   if(!first)first=[W>>1,H>>1];
   cand.push({x:first[0],y:first[1],reg:regionAt(first[0],first[1])});
@@ -836,43 +837,78 @@ function placeTowns(){
   const st=towns[0];
   towns.forEach(tw=>{
     tw.tier=clamp(Math.floor(dist(tw.x,tw.y,st.x,st.y)/190),0,3);
-    const rw2=tw.kind==='capital'?12:10,rh2=tw.kind==='capital'?10:9;
-    for(let y=tw.y-(rh2+2);y<=tw.y+(rh2+2);y++)for(let x=tw.x-(rw2+3);x<=tw.x+(rw2+3);x++){const i=y*W+x;R[i]=2;if(Math.abs(x-tw.x)<=rw2&&Math.abs(y-tw.y)<=rh2)B[i]=BI.town;}
-    const L=LAY[tw.kind],occ=[];
-    L.b.forEach(l=>{const bx=tw.x+l[1],by=tw.y+l[2];tw.b.push({k:l[0],x:bx,y:by,w:3,h:2});occ.push({x:bx,y:by,w:3,h:2});
-      for(let yy=by;yy<by+2;yy++)for(let xx=bx;xx<bx+3;xx++){F[yy*W+xx]=5;FS[yy*W+xx]=BLD_KEYS.indexOf(l[0]);}});
-    if(tw.kind==='castle'||tw.kind==='capital'){
-      const WR=tw.kind==='capital'?10:8,HR=tw.kind==='capital'?9:8;
-      for(let dy=-HR;dy<=HR;dy++)for(let dx=-WR;dx<=WR;dx++){
-        if(Math.abs(dx)!==WR&&Math.abs(dy)!==HR)continue;
-        if((Math.abs(dy)===HR&&Math.abs(dx)<=1)||(Math.abs(dx)===WR&&Math.abs(dy)<=1))continue;
-        const i=(tw.y+dy)*W+tw.x+dx;F[i]=5;FS[i]=(Math.abs(dx)===WR&&Math.abs(dy)===HR)?10:9;
-      }
-      occ.push({x:tw.x-WR,y:tw.y-HR,w:2*WR+1,h:1},{x:tw.x-WR,y:tw.y+HR,w:2*WR+1,h:1},{x:tw.x-WR,y:tw.y-HR,w:1,h:2*HR+1},{x:tw.x+WR,y:tw.y-HR,w:1,h:2*HR+1});
-    }
-    L.h.forEach(l=>{
-      const kinds=HOUSE_KINDS[tw.kind]||HOUSE_KINDS.town;
-      const ty=kinds[Math.floor(rng()*kinds.length)],T=HOUSE_T[ty];
-      const bx0=tw.x+l[0],by0=tw.y+l[1];
-      const cellOK=(x,y)=>{if(x<1||y<1||x>=W-1||y>=H-1)return false;const i=y*W+x;return F[i]===0&&B[i]===BI.town;};
-      const gapOK=(x,y,ww,hh2)=>{for(const r of occ){const m=r.h2?2:1;
-        if(x<r.x+r.w+m&&x+ww>r.x-m&&y<r.y+r.h+m&&y+hh2>r.y-m)return false;}return true;};
-      const fits=(x,y,ww,hh2)=>{for(let yy=y;yy<y+hh2;yy++)for(let xx=x;xx<x+ww;xx++)if(!cellOK(xx,yy))return false;return gapOK(x,y,ww,hh2);};
-      for(let s=0;s<3;s++){
-        const ww=s===0?T.w:3,hh2=s===0?T.h:2;
-        let ok=false;
-        for(let dy2=-3;dy2<=3&&!ok;dy2++)for(let dx2=-3;dx2<=3&&!ok;dx2++){
-          const nx=bx0+dx2,ny=by0+dy2;
-          if(fits(nx,ny,ww,hh2)){
-            tw.h.push({x:nx,y:ny,w:ww,h:hh2,hi:tw.h.length,tid:tw.id,ty});
-            occ.push({x:nx,y:ny,w:ww,h:hh2,h2:1});
-            for(let yy=ny;yy<ny+hh2;yy++)for(let xx=nx;xx<nx+ww;xx++){F[yy*W+xx]=5;FS[yy*W+xx]=11;}
-            ok=true;
-          }
-        }
-        if(ok)break;
-      }});
+    buildTown(tw,rng);
   });
+}
+function buildTown(tw,rng){
+  const kind=tw.kind,cap=kind==='capital',wal=cap||kind==='castle';
+  const rw2={village:7,town:9,castle:11,capital:16}[kind],rh2={village:7,town:9,castle:11,capital:14}[kind];
+  for(let y=tw.y-(rh2+2);y<=tw.y+(rh2+2);y++)for(let x=tw.x-(rw2+3);x<=tw.x+(rw2+3);x++){const i=y*W+x;R[i]=2;if(Math.abs(x-tw.x)<=rw2&&Math.abs(y-tw.y)<=rh2)B[i]=BI.town;}
+  const inTw=(x,y)=>x>=tw.x-rw2&&x<=tw.x+rw2&&y>=tw.y-rh2&&y<=tw.y+rh2;
+  const street=(x,y)=>{if(!inTw(x,y))return;const i=y*W+x;if(B[i]===BI.town&&F[i]===0)R[i]=3;};
+  const stW=cap?2:1;
+  for(let k=0;k<stW;k++){
+    for(let x=tw.x-rw2;x<=tw.x+rw2;x++)street(x,tw.y+k);
+    for(let y=tw.y-rh2;y<=tw.y+rh2;y++)street(tw.x+k,y);
+  }
+  if(cap){
+    for(const oy of [-8,8])for(let x=tw.x-rw2+1;x<=tw.x+rw2-1;x++)street(x,tw.y+oy);
+    for(const ox of [-7,7])for(let y=tw.y-rh2+1;y<=tw.y+rh2-1;y++)street(tw.x+ox,y);
+    for(let y=tw.y+2;y<=tw.y+6;y++)for(let x=tw.x-3;x<=tw.x+3;x++)street(x,y);
+    for(const ax of [-12,12])for(let y=tw.y-rh2+2;y<=tw.y+rh2-2;y++)street(tw.x+ax,y);
+    for(const ay of [-11,11])for(let x=tw.x-rw2+2;x<=tw.x+rw2-2;x++)street(x,tw.y+ay);
+  }
+  if(wal){
+    for(let x=tw.x-rw2+1;x<=tw.x+rw2-1;x++){street(x,tw.y-rh2+1);street(x,tw.y+rh2-1);}
+    for(let y=tw.y-rh2+1;y<=tw.y+rh2-1;y++){street(tw.x-rw2+1,y);street(tw.x+rw2-1,y);}
+  }
+  const sc=[];
+  for(let y=tw.y-rh2;y<=tw.y+rh2;y++)for(let x=tw.x-rw2;x<=tw.x+rw2;x++){const i=y*W+x;if(R[i]===3)sc.push([x,y]);}
+  const occ=[];
+  const rectOK=(x,y,ww,hh2,gp)=>{
+    for(let yy=y;yy<y+hh2;yy++)for(let xx=x;xx<x+ww;xx++){if(!inTw(xx,yy))return false;const i=yy*W+xx;if(B[i]!==BI.town||R[i]===3||F[i]!==0)return false;}
+    for(const o of occ){const m=Math.min(gp,o.m);
+      const gx=Math.max(x-(o.x+o.w),o.x-(x+ww)),gy=Math.max(y-(o.y+o.h),o.y-(y+hh2));
+      if(gx<m&&gy<m)return false;}
+    return true;};
+  const put=(x,y,ww,hh2,fs,m)=>{for(let yy=y;yy<y+hh2;yy++)for(let xx=x;xx<x+ww;xx++){const i=yy*W+xx;F[i]=5;FS[i]=fs;}occ.push({x,y,w:ww,h:hh2,m});};
+  const BL={village:['guild','inn','market','estate'],town:['guild','smith','alch','market','estate','wshop','inn','cabaret'],
+    castle:['guild','court','smith','alch','market','estate','wshop','inn'],
+    capital:['guild','smith','alch','market','court','estate','cabaret','wshop','moonh','beasth','dragonh','inn']}[kind];
+  const scJ=sc.slice().sort((a,b)=>((a[0]-tw.x)*(a[0]-tw.x)+(a[1]-tw.y)*(a[1]-tw.y))-((b[0]-tw.x)*(b[0]-tw.x)+(b[1]-tw.y)*(b[1]-tw.y))+(rng()-.5)*9);
+  const tryAt=(c,ww,hh2,gp,cb)=>{
+    const cands=[[c[0],c[1]-hh2],[c[0]-ww,c[1]-hh2],[c[0],c[1]+1],[c[0]-ww,c[1]+1],[c[0]+1,c[1]],[c[0]-ww-1,c[1]]];
+    for(const [nx,ny] of cands)if(rectOK(nx,ny,ww,hh2,gp)){cb(nx,ny);return true;}
+    return false;
+  };
+  for(const k of BL){
+    const bi=BLD_KEYS.indexOf(k);if(bi<0)continue;
+    let done=false;
+    for(const c of scJ&&!done?scJ:[]){if(tryAt(c,3,2,1,(nx,ny)=>{put(nx,ny,3,2,bi,1);tw.b.push({k,x:nx,y:ny,w:3,h:2});})){done=true;break;}}
+  }
+  const HN={village:5,town:10,castle:9,capital:18}[kind];
+  const kinds=HOUSE_KINDS[kind]||HOUSE_KINDS.town;
+  let placed=0;
+  const putHouse=(nx,ny,ww,hh2,ty)=>{tw.h.push({x:nx,y:ny,w:ww,h:hh2,hi:tw.h.length,tid:tw.id,ty});put(nx,ny,ww,hh2,11,2);placed++;};
+  for(let hAt=0;hAt<HN;hAt++){
+    const ty=kinds[Math.floor(rng()*kinds.length)],T=HOUSE_T[ty];
+    const ww=rng()<.5?T.w:3,hh2=rng()<.5?T.h:2;
+    let ok=false;
+    const off=Math.floor(rng()*scJ.length);
+    for(let k2=0;k2<scJ.length&&!ok;k2++){
+      const c=scJ[(off+k2)%scJ.length];
+      ok=tryAt(c,ww,hh2,2,(nx,ny)=>putHouse(nx,ny,ww,hh2,ty));
+    }
+    if(!ok)for(let y=tw.y-rh2;y<=tw.y+rh2-hh2&&!ok;y++)for(let x=tw.x-rw2;x<=tw.x+rw2-ww&&!ok;x++)
+      if(rectOK(x,y,ww,hh2,2))putHouse(x,y,ww,hh2,ty),ok=true;
+  }
+  if(wal){
+    for(let dy=-rh2;dy<=rh2;dy++)for(let dx=-rw2;dx<=rw2;dx++){
+      if(Math.abs(dx)!==rw2&&Math.abs(dy)!==rh2)continue;
+      if((Math.abs(dy)===rh2&&Math.abs(dx)<=1)||(Math.abs(dx)===rw2&&Math.abs(dy)<=1))continue;
+      const i=(tw.y+dy)*W+tw.x+dx;F[i]=5;FS[i]=(Math.abs(dx)===rw2&&Math.abs(dy)===rh2)?10:9;
+    }
+  }
 }
 function buildProvinces(){
   for(const r of REG_IDS){const L=towns.filter(t=>t.reg===r);if(L.length)REG_ANCHOR[r]=[L.reduce((a,t)=>a+t.x,0)/L.length,L.reduce((a,t)=>a+t.y,0)/L.length+14];}
@@ -1429,9 +1465,9 @@ function moveEnt(e,dx,dy,r,mon){
 }
 function terrainMul(){
   const i=Math.floor(P.y)*W+Math.floor(P.x),b=B[i];
-  if(b===BI.shallow)return .6; if(b===BI.swamp)return .8; if(b===BI.tundra)return .9; if(R[i]===1)return 1.2; return 1;
+  if(b===BI.shallow)return .6; if(b===BI.swamp)return .8; if(b===BI.tundra)return .9; if(R[i]===1)return P.mnt?1.5:1.2; if(R[i]===3)return P.mnt?1.4:1.1; return 1;
 }
-function townAt(x,y){for(const t of towns)if(Math.abs(x-(t.x+.5))<=7.5&&Math.abs(y-(t.y+.5))<=6.5)return t;return null;}
+function townAt(x,y){for(const t of towns){const rr=t.kind==='capital'?17:(t.kind==='castle'?11.5:8);if(Math.abs(x-(t.x+.5))<=rr&&Math.abs(y-(t.y+.5))<=rr-1)return t;}return null;}
 
 /* ---------- Монстры ---------- */
 const FIRE_MON={imp:1,drake:1};
@@ -1855,7 +1891,7 @@ const WAR_TACTICS=[
 ];
 const GEN_N=['Гром Дарен','Ирма Каэлин','Вольмар','Мирра Астрид','Хальдан','Наэми Сельва','Рагнард','Седрик'];
 function advLvNow(){return Math.max(1,P.cl?P.cl[P.cls].lv:1);}
-function warSpot(fx,fy,rmin,rmax){for(let k=0;k<12;k++){const a=Math.random()*6.283,r=rnd(rmin,rmax),x=fx+Math.cos(a)*r,y=fy+Math.sin(a)*r;if(x>2&&y>2&&x<W-2&&y<H-2&&!blocked(x,y,.4,true))return[x,y];}return null;}
+function warSpot(fx,fy,rmin,rmax){for(let pass=0;pass<4;pass++)for(let k=0;k<14;k++){const a=Math.random()*6.283,r=rnd(rmin+pass*6,rmax+pass*6),x=fx+Math.cos(a)*r,y=fy+Math.sin(a)*r;if(x>2&&y>2&&x<W-2&&y<H-2&&!blocked(x,y,.4,true))return[x,y];}return null;}
 function startWar(){
   let pair=null;
   for(let k=0;k<40&&!pair;k++){
@@ -2607,7 +2643,7 @@ function beep(f,d,type,v,slide){
     g.gain.setValueAtTime(v||.04,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02);
   }catch(e){}
 }
-function sfx(k){
+function sfx(k){if(G&&P){if(k==='coin')ptBurst(P.x,P.y-.5,6,{ty:'star',c:'#ffd36a',v1:2.2,z1:1.6,l1:.5,vr:3,s:.07});else if(k==='lvl')ptRing(P.x,P.y,1.4,'#ffe08a',.45);}
   const now=performance.now();if(lastSfx[k]&&now-lastSfx[k]<(k==='hit'?70:30))return;lastSfx[k]=now;
   switch(k){
     case'hit':beep(230,.07,'square',.03,-110);break;
@@ -5663,7 +5699,7 @@ function keyVec(){
   return{x,y};
 }
 function updatePlayer(dt){
-  if(G.in){P.town=G.in.town;P.inTown=true;}else{P.town=townAt(P.x,P.y);P.inTown=!!P.town;}
+  if(G.in){P.town=G.in.town;P.inTown=true;}else{const pt0=townAt(P.x,P.y);if(pt0&&!P.town){ptRing(P.x,P.y,2.4,'#ffd36a',.7);}P.town=pt0;P.inTown=!!pt0;}
   if(P.dead>0){P.dead-=dt;if(P.dead<=0)respawn();return;}
   for(const k in P.buffs){const b=P.buffs[k];b.t-=dt;if(b.t<=0)delete P.buffs[k];}
   if(P.buffs.regen)P.hp=Math.min(S.hp,P.hp+P.buffs.regen.v*dt);
@@ -5678,6 +5714,7 @@ function updatePlayer(dt){
   }else if(len>.05){
     const sp=S.spd*(1+bf('spd'))*(P.mnt&&!G.in?2.4:1)*((P.petRide&&P.pet&&P.pet.evo>=4&&!G.in)?1.35:1)*(G.in?.8:terrainMul()*(weatherEff().spd||1))*Math.min(1,len);
     if(G.in)moveIn(mx*sp*dt,my*sp*dt);else moveEnt(P,mx*sp*dt,my*sp*dt,.28);P.moving=.15;
+    if(P.mnt&&!G.in&&Math.random()<dt*9)pt({ty:'smoke',x:P.x+rnd(-.25,.25),y:P.y+.25,z:.05,vz:rnd(.2,.7),l:rnd(.25,.5),s:rnd(.12,.28),c:'#c9b18a',add:0});
     if(!atkHeld){const l=Math.hypot(mx,my);P.fx=mx/l;P.fy=my/l;}
     G.gath=null;
   }
@@ -5741,7 +5778,7 @@ function draw(t){
     const i=y*W+x,b=B[i],px=Math.floor(ox+x*ts),py=Math.floor(oy+y*ts);let s=SH[i];
     if(b<2)s+=Math.round(Math.sin(t*1.4+x*.6+y*.4)*5);else if(b!==10)s=(s>>1)+hillShade(i,x,y);
     if(b===12){const fc=REG[regionAt(x,y)].floor,k=clamp(s,-16,16);ctx.fillStyle='rgb('+(fc[0]+k)+','+(fc[1]+k)+','+(fc[2]+k)+')';}
-    else ctx.fillStyle=R[i]===1?ROADPAL[clamp(s>>1,-16,16)+16]:PAL[b][clamp(s,-16,16)+16];ctx.fillRect(px,py,ts+1,ts+1);
+    else ctx.fillStyle=(R[i]===1||R[i]===3)?ROADPAL[clamp(s>>1,-16,16)+16]:PAL[b][clamp(s,-16,16)+16];ctx.fillRect(px,py,ts+1,ts+1);
     const sh=SH[i];
     if(b<2)waterFx(b,px,py,ts,t,x,y,i);else if(b===9)reliefFx(b,px,py,ts,x,y,sh);else if(b===10)dr.push({y:y+1,mtn:1,x,yy:y,i});
     borderFx(px,py,ts,t,x,y,i);
@@ -5749,7 +5786,7 @@ function draw(t){
     else if(b===11&&sh>4){ctx.fillStyle='rgba(255,120,60,'+(.35+.3*Math.sin(t*2+x))+')';ctx.fillRect(px+ts*.45,py+ts*.5,3,3);}
     else if(b===12){ctx.strokeStyle='rgba(0,0,0,.09)';ctx.strokeRect(px+.5,py+.5,ts,ts);}
     else groundDeco(b,sh,px,py,ts,t,x,y);
-    if(R[i]===1)roadDeco(px,py,ts,t,x,y);
+    if(R[i]===1||R[i]===3)roadDeco(px,py,ts,t,x,y);
     const f=F[i];
     if(f&&f!==5&&!isDep(i))dr.push({y:y+.5,f,i,x,yy:y});
     else if(f===5&&(FS[i]===9||FS[i]===10))dr.push({y:y+.9,wall:FS[i],x,yy:y,reg:regionAt(x,y)});
