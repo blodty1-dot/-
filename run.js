@@ -799,8 +799,8 @@ async function main() {
     for (let i = 0; i < 30; i++) T.update(1 / 60);
     ok('update runs in 2.5D', errors.length === 0, errors[0] ? errors[0].slice(0, 120) : '');
     T.P.x = 500; T.P.y = 500;
-    const ts0 = 46, WEXP0 = 1.72;
-    const dyP = innerHeight * Math.pow((innerHeight / 2 + 3 * ts0) / innerHeight, WEXP0);
+    const ts0 = 46;
+    const dyP = innerHeight / 2 + 1.6 * ts0 * .65;
     const wp2 = T.worldAt(innerWidth / 2, dyP);
     ok('worldAt round-trip (player screen pos)', Math.abs(wp2.x - T.P.x) < .8 && Math.abs(wp2.y - T.P.y) < .8, 'd=' + (Math.abs(wp2.x - T.P.x) + Math.abs(wp2.y - T.P.y)).toFixed(3));
     const wTop = T.worldAt(innerWidth / 2, innerHeight * .08), wBot = T.worldAt(innerWidth / 2, innerHeight * .92);
