@@ -271,7 +271,11 @@ const RACES=[
  {id:'orc',n:'Орк',d:'Сила и ярость. Магия им не дружит.',b:{hp:45,atk:4,en:-15},tags:['+45 ЗДР','+4 урона','−15 энергии']},
  {id:'beast',n:'Зверолюд',d:'Быстрые и ловкие, с кошачьим чутьём.',b:{spd:.8,crit:.08},tags:['Очень быстрые','+8% крита']},
  {id:'drac',n:'Драконид',d:'Потомки драконов. Редкая кровь и жар в груди.',b:{hp:25,atk:3,def:2},fire:.5,tags:['+3 урона, +2 защиты','Огонь слабее вдвое']},
- {id:'half',n:'Полурослик',d:'Везучие торговцы с лёгкими руками.',b:{spd:.3},luck:.25,trade:.06,tags:['+25% удачи','Цены лучше']}
+ {id:'half',n:'Полурослик',d:'Везучие торговцы с лёгкими руками.',b:{spd:.3},luck:.25,trade:.06,tags:['+25% удачи','Цены лучше']},
+ {id:'delf',n:'Тёмный эльф',d:'Ночные изгнанники подземелий. Скрытные и коварные.',b:{en:20,spd:.5,crit:.05},dm:{magic:.14,dagger:.1},tags:['+20 энергии','Магия +14%, кинжалы +10%','+5% крита']},
+ {id:'fae',n:'Фея',d:'Маленький волшебный народец, родня лесных духов.',b:{en:35,spd:.6,hp:-10},luck:.15,dm:{magic:.15},fire:.1,tags:['+35 энергии','Магия +15%','Удача +15%','Хрупкая (−10 ЗДР)']},
+ {id:'demon',n:'Полудемон',d:'В жилах кипит пламя преисподней — но сердце доброе.',b:{hp:20,atk:5},fire:.3,dm:{melee:.1},tags:['+5 урона, +20 ЗДР','Огонь слабее на 30%','Ближний бой +10%']},
+ {id:'golem',n:'Каменный страж',d:'Ожившее изваяние древних мастеров. Медленный, но несокрушимый.',b:{hp:70,def:7,spd:-.7},fire:.2,tags:['+70 ЗДР, +7 защиты','Огонь слабее на 20%','Медленный (−0.7 скорости)']}
 ];
 const RACE={};RACES.forEach(r=>RACE[r.id]=r);
 
@@ -2209,7 +2213,7 @@ function buildCreate(){
   $('#cr-name').addEventListener('input',e=>{CR.name=e.target.value;});
   renderCreate();
 }
-const RACE_EMO={human:'🧑',elf:'🧝',dwarf:'🧔',orc:'👊',beast:'🐾',drac:'🐲',half:'🍀'};
+const RACE_EMO={human:'🧑',elf:'🧝',dwarf:'🧔',orc:'👊',beast:'🐾',drac:'🐲',half:'🍀',delf:'🌑',fae:'🧚',demon:'😈',golem:'🗿'};
 let crCtx=null;
 function crPrevDraw(t){
   const pc=document.getElementById('cr-prev');if(!pc)return;
@@ -2222,7 +2226,7 @@ function crPrevDraw(t){
   ctx.fillStyle='rgba(0,0,0,.42)';ctx.beginPath();ctx.ellipse(RW/2,RH*.8,36,9,0,0,6.283);ctx.fill();
   ctx.strokeStyle='rgba(122,214,255,.35)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(RW/2,RH*.8,36,9,0,0,6.283);ctx.stroke();
   const race=CR.race||'human',c=CL[CR.cls]||CLASSES[0];
-  const skin=race==='orc'?'#8fc47a':race==='drac'?'#e6a58a':'#f3d7b5';
+  const skin=race==='orc'?'#8fc47a':race==='drac'?'#e6a58a':race==='delf'?'#c4b4d8':race==='fae'?'#eadcf4':race==='demon'?'#d898a0':race==='golem'?'#a8acb4':'#f3d7b5';
   const ts=44,px=RW/2,py=RH*.56;
   const hd=drawHumanoid(px,py,ts,t,{col:CR.color||'#c65a2e',skin,hair:shade(CR.color||'#c65a2e',-70),moving:true,fx:0,fy:1,cape:true,belt:'#3a2a1a'});
   const cat=c.w,kind=cat==='staff'?'magic':cat==='hammer'?'hammer':cat;
@@ -3455,7 +3459,7 @@ function heldWeapon(x,y,wa,len,kind,wc,u,ts,t){
 function drawPlayer(px,py,ts,t){
   ctx.globalAlpha=P.buffs.stealth?.45:1;
   const race=P.race,sc=race==='half'?.9:race==='dwarf'?.88:1;
-  const skin=race==='orc'?'#8fc47a':race==='drac'?'#e6a58a':'#f3d7b5';
+  const skin=race==='orc'?'#8fc47a':race==='drac'?'#e6a58a':race==='delf'?'#c4b4d8':race==='fae'?'#eadcf4':race==='demon'?'#d898a0':race==='golem'?'#a8acb4':'#f3d7b5';
   const hd=drawHumanoid(px,py,ts,t,{col:P.color,skin,hair:shade(P.color,-70),sc,moving:P.moving>0,fx:P.fx,fy:P.fy,cape:true,belt:'#3a2a1a'});
   const hx=hd.hx,hy=hd.hy,hr=hd.hr,bob=hd.bob;
   if(P.moving>0&&Math.random()<.14){DUST.push({x:px+rnd(-4,4),y:py+ts*.28,t:.5,r:rnd(2,4.5)});}

@@ -212,6 +212,10 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0b1230;font-family:
    <div class="opt" data-r="elf"><span class="oi">🧝</span><span class="on">Эльф</span></div>
    <div class="opt" data-r="beast"><span class="oi">🐺</span><span class="on">Зверь</span></div>
    <div class="opt" data-r="dragon"><span class="oi">🐲</span><span class="on">Драконид</span></div>
+   <div class="opt" data-r="delf"><span class="oi">🌑</span><span class="on">Тёмный эльф</span></div>
+   <div class="opt" data-r="fae"><span class="oi">🧚</span><span class="on">Фея</span></div>
+   <div class="opt" data-r="demon"><span class="oi">😈</span><span class="on">Полудемон</span></div>
+   <div class="opt" data-r="golem"><span class="oi">🗿</span><span class="on">Каменный страж</span></div>
   </div>
   <div class="mlabel">Цвет волос</div>
   <div class="sw" id="hairRow"></div>
@@ -1223,6 +1227,47 @@ function buildHumanoid(o){
    g.add(wing);
   }
  }
+ else if(o.race==='delf'){
+  for(const sx of[-1,1]){
+   const ear=new THREE.Mesh(new THREE.ConeGeometry(.032,.3,5),skin);
+   ear.position.set(sx*.16,.02,-.01);ear.rotation.z=sx*-.95;ear.rotation.x=.15;
+   head.add(ear);
+  }
+  const circ=new THREE.Mesh(new THREE.TorusGeometry(.16,.014,6,16),glowing('#b06aff'));
+  circ.position.y=.09;circ.rotation.x=Math.PI/2;head.add(circ);
+ }else if(o.race==='fae'){
+  for(const sx of[-1,1]){
+   const wing=new THREE.Mesh(new THREE.BoxGeometry(.26,.34,.02),glowing('#ffb8e8'));
+   wing.position.set(sx*.17,hip+torsoH-.05,-.14);wing.rotation.z=sx*-.4;wing.rotation.y=sx*.5;
+   g.add(wing);
+  }
+  const circ=new THREE.Mesh(new THREE.TorusGeometry(.15,.012,6,16),glowing('#ff7ac9'));
+  circ.position.y=.08;circ.rotation.x=Math.PI/2;head.add(circ);
+ }else if(o.race==='demon'){
+  for(const sx of[-1,1]){
+   const horn=new THREE.Mesh(new THREE.ConeGeometry(.035,.2,5),mat('#5a1a1a',.6));
+   horn.position.set(sx*.09,headR+.07,-.02);horn.rotation.z=sx*-.35;horn.rotation.x=-.2;
+   head.add(horn);
+   const wing=new THREE.Mesh(new THREE.BoxGeometry(.3,.4,.02),mat('#7a2828',.7));
+   wing.position.set(sx*.19,hip+torsoH-.06,-.13);wing.rotation.z=sx*-.45;wing.rotation.y=sx*.55;
+   g.add(wing);
+  }
+  const tail=new THREE.Mesh(new THREE.CylinderGeometry(.02,.035,.5,6),mat('#8a3030',.7));
+  tail.position.set(0,hip-.02,-.2);tail.rotation.x=.9;
+  g.add(tail);
+ }else if(o.race==='golem'){
+  for(const sx of[-1,1]){
+   const plate=new THREE.Mesh(new THREE.BoxGeometry(.14,.12,.1),mat('#8a929c',.8));
+   plate.position.set(sx*(shoulder/2+.03),hip+torsoH-.02,0);
+   g.add(plate);
+   const plate2=new THREE.Mesh(new THREE.BoxGeometry(.1,.16,.09),mat('#7a828c',.8));
+   plate2.position.set(sx*.12,hip-.1,0);
+   g.add(plate2);
+  }
+  const crown=new THREE.Mesh(new THREE.BoxGeometry(.2,.06,.12),mat('#9aa2ac',.8));
+  crown.position.set(0,headR+.02,0);head.add(crown);
+  g.scale.multiplyScalar(1.08);
+ }
  g.add(head);parts.head=head;
  g.userData.parts=parts;
  return g;
@@ -1520,13 +1565,21 @@ const CLS={
 };
 let P=null;
 const PRACES={
- human:{n:'Человек',hp:1,dmg:1,spd:1},
- elf:{n:'Эльф',hp:.92,dmg:1,spd:1.15},
- beast:{n:'Зверь',hp:1.05,dmg:1.12,spd:1.05},
- dragon:{n:'Драконид',hp:1.2,dmg:1.05,spd:.95}
+ human:{n:'Человек',ico:'🧑',hp:1,dmg:1,spd:1},
+ elf:{n:'Эльф',ico:'🧝',hp:.92,dmg:1,spd:1.15},
+ beast:{n:'Зверь',ico:'🐺',hp:1.05,dmg:1.12,spd:1.05},
+ dragon:{n:'Драконид',ico:'🐲',hp:1.2,dmg:1.05,spd:.95},
+ delf:{n:'Тёмный эльф',ico:'🌑',hp:.9,dmg:1.12,spd:1.1},
+ fae:{n:'Фея',ico:'🧚',hp:.85,dmg:1.08,spd:1.2},
+ demon:{n:'Полудемон',ico:'😈',hp:1.1,dmg:1.15,spd:1},
+ golem:{n:'Каменный страж',ico:'🗿',hp:1.35,dmg:.95,spd:.85}
 };
-const RACE_EYE={human:'#3a7ac9',elf:'#4ac98a',beast:'#d4a24a',dragon:'#ffb43a'};
+const RACE_EYE={human:'#3a7ac9',elf:'#4ac98a',beast:'#d4a24a',dragon:'#ffb43a',delf:'#b06aff',fae:'#ff7ac9',demon:'#ff5a4a',golem:'#9fd88a'};
 const RACEV={
+ delf:[{id:'',n:'',w:100},{id:'nightblade',n:'Клинок ночи',w:5,skin:'#7a6a9a',hair:'#1a1030',eye:'#b06aff',glow:1}],
+ fae:[{id:'',n:'',w:100},{id:'archfairy',n:'Архифея',w:5,skin:'#ffe4f4',hair:'#ff9ad4',eye:'#ff7ac9',glow:1,sc:.95}],
+ demon:[{id:'',n:'',w:100},{id:'infernal',n:'Инфернал',w:5,skin:'#c04a3a',hair:'#2a0a0a',eye:'#ff5a3a',glow:1}],
+ golem:[{id:'',n:'',w:100},{id:'obsidian',n:'Обсидиановый',w:5,skin:'#3a3a44',hair:'#2a2a32',eye:'#7affd4',glow:1}],
  human:[{id:'',n:'',w:100},{id:'demigod',n:'Полубог',w:6,skin:'#f2ddb0',hair:'#ffe89a',eye:'#ffd76a',glow:1,sc:1.05},{id:'titan',n:'Титан',w:1,skin:'#cfd4e0',hair:'#e8ecff',eye:'#7affd4',glow:1,sc:1.17}],
  elf:[{id:'',n:'',w:100},{id:'dark_elf',n:'Тёмный эльф',w:6,skin:'#8a7a9a',hair:'#f0f0ff',eye:'#ff5a8a',glow:1,sc:1.06},{id:'light_elf',n:'Светлый эльф',w:1,skin:'#fff2e0',hair:'#ffd76a',eye:'#ffe89a',glow:1,sc:1.06}],
  beast:[{id:'',n:'',w:100},{id:'ember_beast',n:'Огненный зверь',w:6,skin:'#e8985a',hair:'#c84a1e',eye:'#ff8a3a',glow:1,sc:.97},{id:'frost_beast',n:'Ледяной зверь',w:1,skin:'#a8d4e8',hair:'#e8f6ff',eye:'#8ad4ff',glow:1,sc:1.03}],
@@ -7995,7 +8048,7 @@ function openNet3(){
  const mn=$('mnet');if(mn)mn.onclick=()=>openNet3();
 })();
 
-window.__DBG=()=>({get P(){return P;},mons,npcs,bosses,squad,spawnWanderers,startDuel,joinSquad,WRANKS,get Q(){return Q;},useSkill,playerAttack,openDlg,dlgAct,saveGame,startFromSave,loadSave,spawnMon,dropItem,invAdd,toggleInv,animChar,setAnim,gainXp,hurtPlayer,rollDrop,updQuest,startFish,hookFish,get fish(){return fish;},toggleMount,get horse(){return horse;},treasure,hatchPet,get petS(){return petS;},enterDungeon,exitDungeon,get DUN(){return DUN;},dungeonLoot,caveUse,hireMerc,get MERC(){return merc;},sailTo,get sail(){return sail;},get SHIPD(){return SHIP_DESTS;},get ship(){return ship;},openShipMenu,houseAct,get HOUSES(){return HOUSES3D;},bossCraft,get BREC(){return BREC;},get HUP(){return HUP;},invAction,damageMon,get pchest(){return pchest;},spawnIslands,denEgg,goDeeper,spawnDenMons,get DEN(){return DEN;},get dayN(){return dayN;},startArena,endArena,nextWave,openArenaMenu,get AR(){return AR;},get allies(){return allies;},rebuildWeapon,get avm(){return P&&P.avm;},updAmbient,toggleEmote,standUp,doJump,toggleDive,upDive,get dive(){return P&&P.dive;},get o2(){return P&&P.o2;},get UW(){return UW;},bizAct,openBiz,get BIZS(){return BIZS;},get IVM(){return IVM;},startInterview,custAct,updBiz,evolvePet,rebuildPet,petRide,petAct,openPetPanel,get petMount(){return petMount;},openGuild,guildAct,addGp,get ATLAS(){return ATLAS;},get GRANKS(){return GRANKS;},spawnBoss,upBoss,get WB(){return WB_DEFS;},get MATS(){return MATS;},curSkill,applySub,upCost,get SUBS(){return SUBS;},setSelC:(c)=>{selC=c;},get bloom(){return !!composer;},get cape(){return P&&P.cape;},get rainbow(){return rainbow;},get FLAGS(){return FLAGS3D;},get glitter(){return glitter;},updStar,get starEv(){return starEv;},setDay:(v)=>{dayT=v;},get lans(){return lans;},setPL:(v)=>{plActive=v;},aimDir,get plActive(){return plActive;},setPitch:(v)=>{camPitch=v;},get aimTilt(){return P&&P.aimTilt;},get aura(){return P&&P.aura;},get camPitch(){return camPitch;},get camRecoil(){return camRecoil;},setRecoil:(v)=>{camRecoil=v;},buildWeapon,get grass(){return !!window.__grassIM&&!!window.__grassWind;},get dressed(){return !!(P&&P.dressed);},get joints(){return !!(P&&P.root.userData.parts.rElbow&&P.root.userData.parts.rKnee&&P.root.userData.parts.rHand);},get reeds(){return (window.__reeds||[]).length;},get lilies(){return (window.__lilies||[]).length;},get bossAura(){return mons.some(m=>m.boss&&!m.dead);},get coll0(){return COLL[0];},get invOpen(){return invOpen;},get mapOpen(){const c2=document.getElementById('charp');return !!(c2&&c2.style.display==='block');},get npcSpread(){let mn=99,pr='';for(let i=0;i<npcs.length;i++)for(let j2=i+1;j2<npcs.length;j2++){if(npcs[i].d.name===npcs[j2].d.name)continue;const d2=npcs[i].root.position.distanceTo(npcs[j2].root.position);if(d2<mn){mn=d2;pr=npcs[i].d.name+'~'+npcs[j2].d.name;}}return mn+':'+pr;},openCharp,closeAllUi,npcByName:(nm)=>npcs.filter(n2=>n2.d.name===nm).map(n2=>n2.root),quickUse,bossZone,get sndOn(){return sfxOn;},get raysOn(){return RAYS.filter(r2=>r2.m.visible).length;},setWeather:(k)=>{weather.k=k;},rollPetB,get petB(){return petS.b;},hatchPet,applyOutfit,rebuildArmor,get armG(){return !!(P&&P.armG);},OUTFITS,rollRaceV,get raceV(){return P&&P.raceV;},get footN(){return FOOT.filter(f=>f.m.visible).length;},addFoot,addShake,addHitStop,get shakeA(){return shakeA;},get hitStopV(){return hitStop;},get slotbar(){return !!document.getElementById('slotbar');},get slotInfo(){const cnt=pre=>P.bag.filter(i2=>i2.k===pre).length;return{p:cnt('p'),f:cnt('f'),e:cnt('e')};},get nodes(){return NODES;},get zonesN(){return ZONES.length;},get bagN(){return P?P.bag.length:0;},get collN(){return COLL.length;},resolveColl:(x,z,r)=>resolveColl(x,z,r),get torsoKids(){return P&&P.root.userData.parts.torso?P.root.userData.parts.torso.children.length:0;},spawnWorldBoss,get SECRETS(){return SECRETS;},armorDef,openHouse,get AP(){return AP();},openDaily,newDailies,dqProg,doAltar,petAct,useSlot,learnSkill,checkSkUnlocks,get SKL(){return SKILLS;},get LEG(){return LEGEND_IDS;},get LSK(){return LEGEND_SK;},get SKARR(){return P&&P.skArr;},get SKLRN(){return P&&P.skLearned;},get OBELS(){return OBELISKS;},skSyn,skMastery,get OBEL(){return P&&P.obel;},get DQ(){return P&&P.dq;},get ALTARp(){return ALTAR;},get NET(){return NET;},netHost,netJoin,netSend,netRecv,netLeave,netPvp,openNet3,comboFinisher,get projs(){return projs;}});
+window.__DBG=()=>({get P(){return P;},mons,npcs,bosses,squad,spawnWanderers,startDuel,joinSquad,WRANKS,get Q(){return Q;},useSkill,playerAttack,openDlg,dlgAct,saveGame,startFromSave,loadSave,spawnMon,dropItem,invAdd,toggleInv,animChar,setAnim,gainXp,hurtPlayer,rollDrop,updQuest,startFish,hookFish,get fish(){return fish;},toggleMount,get horse(){return horse;},treasure,hatchPet,get petS(){return petS;},enterDungeon,exitDungeon,get DUN(){return DUN;},dungeonLoot,caveUse,hireMerc,get MERC(){return merc;},sailTo,get sail(){return sail;},get SHIPD(){return SHIP_DESTS;},get ship(){return ship;},openShipMenu,houseAct,get HOUSES(){return HOUSES3D;},bossCraft,get BREC(){return BREC;},get HUP(){return HUP;},invAction,damageMon,get pchest(){return pchest;},spawnIslands,denEgg,goDeeper,spawnDenMons,get DEN(){return DEN;},get dayN(){return dayN;},startArena,endArena,nextWave,openArenaMenu,get AR(){return AR;},get allies(){return allies;},rebuildWeapon,get avm(){return P&&P.avm;},updAmbient,toggleEmote,standUp,doJump,toggleDive,upDive,get dive(){return P&&P.dive;},get o2(){return P&&P.o2;},get UW(){return UW;},bizAct,openBiz,get BIZS(){return BIZS;},get IVM(){return IVM;},startInterview,custAct,updBiz,evolvePet,rebuildPet,petRide,petAct,openPetPanel,get petMount(){return petMount;},openGuild,guildAct,addGp,get ATLAS(){return ATLAS;},get GRANKS(){return GRANKS;},spawnBoss,upBoss,get WB(){return WB_DEFS;},get MATS(){return MATS;},curSkill,applySub,upCost,get SUBS(){return SUBS;},setSelC:(c)=>{selC=c;},get bloom(){return !!composer;},get cape(){return P&&P.cape;},get rainbow(){return rainbow;},get FLAGS(){return FLAGS3D;},get glitter(){return glitter;},updStar,get starEv(){return starEv;},setDay:(v)=>{dayT=v;},get lans(){return lans;},setPL:(v)=>{plActive=v;},aimDir,get plActive(){return plActive;},setPitch:(v)=>{camPitch=v;},get aimTilt(){return P&&P.aimTilt;},get aura(){return P&&P.aura;},get camPitch(){return camPitch;},get camRecoil(){return camRecoil;},setRecoil:(v)=>{camRecoil=v;},buildWeapon,get grass(){return !!window.__grassIM&&!!window.__grassWind;},get dressed(){return !!(P&&P.dressed);},get joints(){return !!(P&&P.root.userData.parts.rElbow&&P.root.userData.parts.rKnee&&P.root.userData.parts.rHand);},get reeds(){return (window.__reeds||[]).length;},get lilies(){return (window.__lilies||[]).length;},get bossAura(){return mons.some(m=>m.boss&&!m.dead);},get coll0(){return COLL[0];},get invOpen(){return invOpen;},get mapOpen(){const c2=document.getElementById('charp');return !!(c2&&c2.style.display==='block');},get npcSpread(){let mn=99,pr='';for(let i=0;i<npcs.length;i++)for(let j2=i+1;j2<npcs.length;j2++){if(npcs[i].d.name===npcs[j2].d.name)continue;const d2=npcs[i].root.position.distanceTo(npcs[j2].root.position);if(d2<mn){mn=d2;pr=npcs[i].d.name+'~'+npcs[j2].d.name;}}return mn+':'+pr;},openCharp,closeAllUi,npcByName:(nm)=>npcs.filter(n2=>n2.d.name===nm).map(n2=>n2.root),quickUse,bossZone,get sndOn(){return sfxOn;},get raysOn(){return RAYS.filter(r2=>r2.m.visible).length;},setWeather:(k)=>{weather.k=k;},rollPetB,get petB(){return petS.b;},hatchPet,applyOutfit,rebuildArmor,get armG(){return !!(P&&P.armG);},OUTFITS,rollRaceV,get raceV(){return P&&P.raceV;},get footN(){return FOOT.filter(f=>f.m.visible).length;},addFoot,addShake,addHitStop,get shakeA(){return shakeA;},get hitStopV(){return hitStop;},get slotbar(){return !!document.getElementById('slotbar');},get slotInfo(){const cnt=pre=>P.bag.filter(i2=>i2.k===pre).length;return{p:cnt('p'),f:cnt('f'),e:cnt('e')};},get nodes(){return NODES;},get zonesN(){return ZONES.length;},get bagN(){return P?P.bag.length:0;},get collN(){return COLL.length;},resolveColl:(x,z,r)=>resolveColl(x,z,r),get torsoKids(){return P&&P.root.userData.parts.torso?P.root.userData.parts.torso.children.length:0;},spawnWorldBoss,get SECRETS(){return SECRETS;},armorDef,openHouse,get AP(){return AP();},openDaily,newDailies,dqProg,doAltar,petAct,useSlot,learnSkill,checkSkUnlocks,get SKL(){return SKILLS;},get LEG(){return LEGEND_IDS;},get LSK(){return LEGEND_SK;},get SKARR(){return P&&P.skArr;},get SKLRN(){return P&&P.skLearned;},get OBELS(){return OBELISKS;},skSyn,skMastery,get OBEL(){return P&&P.obel;},get DQ(){return P&&P.dq;},get ALTARp(){return ALTAR;},get NET(){return NET;},netHost,netJoin,netSend,netRecv,netLeave,netPvp,openNet3,comboFinisher,get projs(){return projs;},makePlayer,openCharp});
 window.__booted=true;
 </script>
 </body>
