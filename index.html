@@ -1437,7 +1437,7 @@ function townAt(x,y){for(const t of towns)if(Math.abs(x-(t.x+.5))<=7.5&&Math.abs
 const FIRE_MON={imp:1,drake:1};
 function spawnMon(){
   for(let k=0;k<8;k++){
-    const a=Math.random()*6.283,r=rnd(14,26),x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r,xi=Math.floor(x),yi=Math.floor(y);
+    const a=Math.random()*6.283,r=rnd(18,30),x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r,xi=Math.floor(x),yi=Math.floor(y);
     if(xi<2||yi<2||xi>=W-2||yi>=H-2)continue;
     const list=MON_BY_BIO[BIO[B[yi*W+xi]].id];if(!list||!list.length)continue;
     if(blocked(x,y,.35,true))continue;
@@ -1557,12 +1557,17 @@ function updateMons(dt){
         else if(m.cd<=0){if(SLAMMERS[m.id]&&!m.boss){m.slam=true;m.wind=.85;}else m.wind=m.boss?.4:m.elite?.5:.42;}
       }
     }else{
-      m.wt-=dt;if(m.wt<=0){m.wt=rnd(1.5,4);m.wx=m.x+rnd(-3,3);m.wy=m.y+rnd(-3,3);}
+      m.wt-=dt;if(m.wt<=0){m.wt=rnd(1.5,4);m.wx=(m.hx!==undefined?m.hx:m.x)+rnd(-3.5,3.5);m.wy=(m.hy!==undefined?m.hy:m.y)+rnd(-3.5,3.5);}
       const wx=m.wx-m.x,wy=m.wy-m.y,wd=Math.hypot(wx,wy);if(wd>.3)moveEnt(m,wx/wd*sp*.35*dt,wy/wd*sp*.35*dt,Math.min(.3*m.sz,.5),true);
     }
   }
+  for(let i=0;i<G.mons.length;i++)for(let j=i+1;j<G.mons.length;j++){
+    const a=G.mons[i],b=G.mons[j];if(a.dead||b.dead)continue;
+    const sx2=b.x-a.x,sy2=b.y-a.y,sd=Math.hypot(sx2,sy2);
+    if(sd>0&&sd<(a.sz+b.sz)*.62+.35){const f=2.2*dt;moveEnt(a,-sx2/sd*f,-sy2/sd*f,.3,true);moveEnt(b,sx2/sd*f,sy2/sd*f,.3,true);}
+  }
   G.spawnT-=dt;
-  if(G.spawnT<=0){G.spawnT=.7;if(!safe&&G.mons.length<(isNight()?16:12))spawnMon();}
+  if(G.spawnT<=0){G.spawnT=4.5;if(!safe&&G.mons.length<(isNight()?12:9))spawnMon();}
 }
 
 /* ---------- Снаряды и зоны ---------- */
@@ -1809,7 +1814,7 @@ function doInteract(){
 function mkMon(d,x,y,lv,el){
   const s=1+.2*(lv-1),hp=d.hp*s*(el?2.6:1);
   return mkMonX({id:d.id,n:d.n,e:d.e,x,y,lv,elite:el,hp,mhp:hp,atk:d.atk*(1+.16*(lv-1))*(el?1.35:1),spd:d.spd*(el?1.1:1),sz:(d.sz||1)*(el?1.35:1),
-    xp:d.xp*(1+.2*(lv-1))*(el?3:1),st:0,sl:0,cd:rnd(.3,1),hurt:0,chase:false,wx:x,wy:y,wt:0,kx:0,ky:0,rng:d.rng,br:0,dead:false,reg:d.reg});
+    xp:d.xp*(1+.2*(lv-1))*(el?3:1),st:0,sl:0,cd:rnd(.3,1),hurt:0,chase:false,wx:x,wy:y,wt:0,kx:0,ky:0,rng:d.rng,br:0,dead:false,reg:d.reg,hx:x,hy:y});
 }
 function mkBoss(reg){
   const b=BOSS[reg],L=LAIR[reg];
@@ -1826,6 +1831,7 @@ function updateBosses(dt){
   }
 }
 function bossAI(m,dt,d){
+  if(m.chase){const t0=nearestTown(P.x,P.y);if(t0&&dist(t0.x,t0.y,P.x,P.y)<12)m.chase=false;}
   if(!m.ph2&&m.hp<m.mhp*.5){
     m.ph2=true;const md=MON[BOSS[m.reg].minion];
     for(let i=0;i<3;i++){const a=i*2.09,x=m.x+Math.cos(a)*2.8,y=m.y+Math.sin(a)*2.8;if(!blocked(x,y,.35,true))G.mons.push(mkMon(md,x,y,Math.max(1,m.lv-4),false));}
@@ -1833,8 +1839,8 @@ function bossAI(m,dt,d){
   }
   if(!m.enr&&m.hp<m.mhp*.25){m.enr=true;m.atk*=1.25;m.spd*=1.15;msg(m.n+' в ярости!','rose');}
   if(m.chase){
-    m.t1-=dt;if(m.t1<=0){m.t1=m.ph2?4.5:6.5;G.zones.push({hostile:1,x:P.x,y:P.y,r:2.7,m:0,dm:m.atk*1.7,left:1,iv:1,t:1,col:'#ff4a4a'});}
-    if(m.rng){m.t2-=dt;if(m.t2<=0){m.t2=3.5;const a0=Math.atan2(P.y-m.y,P.x-m.x);for(let k=-2;k<=2;k++){const a=a0+k*.28;spawnProj(m.x,m.y,Math.cos(a),Math.sin(a),{sp:6.5,r:11,own:'m',dm:m.atk*.8,col:'#c07bff'});}}}
+    m.t1-=dt;if(m.t1<=0){m.t1=m.ph2?6:8.5;G.zones.push({hostile:1,x:P.x,y:P.y,r:2.7,m:0,dm:m.atk*1.15,left:1,iv:1,t:1,col:'#ff4a4a'});}
+    if(m.rng){m.t2-=dt;if(m.t2<=0){m.t2=4.5;const a0=Math.atan2(P.y-m.y,P.x-m.x);for(let k=-2;k<=2;k++){const a=a0+k*.28;spawnProj(m.x,m.y,Math.cos(a),Math.sin(a),{sp:6.5,r:11,own:'m',dm:m.atk*.6,col:'#c07bff'});}}}
   }else if(dist(m.x,m.y,m.hx,m.hy)>2.5){
     const dx=m.hx-m.x,dy=m.hy-m.y,dd=Math.hypot(dx,dy)||1;moveEnt(m,dx/dd*m.spd*1.6*dt,dy/dd*m.spd*1.6*dt,.45,true);m.hp=Math.min(m.mhp,m.hp+m.mhp*.03*dt);
   }
@@ -4220,10 +4226,10 @@ function exitDun(){
 function updatePet(dt){
   if(!P.pet||G.in||P.dead>0)return;
   G.petS=G.petS||{x:P.x-1.4,y:P.y,cd:0};
-  const dx=P.x-1.4-G.petS.x,dy=P.y-.8-G.petS.y,d=Math.hypot(dx,dy);
+  const dx=P.x-1.4-G.petS.x,dy=P.y+.9-G.petS.y,d=Math.hypot(dx,dy);
   if(d>.4)moveEnt(G.petS,dx/d*Math.min(d,4.2*dt),dy/d*Math.min(d,4.2*dt),.3);
   G.petS.cd-=dt;
-  if(G.petS.cd<=0&&P.pet.evo<4||G.petS.cd<=0){
+  if(G.petS.cd<=0){
     let best=null,bd=5;
     for(const m of G.mons){if(m.dead)continue;const dd=dist(m.x,m.y,G.petS.x,G.petS.y);if(dd<bd){bd=dd;best=m;}}
     if(best){G.petS.cd=1.4;const dm2=petDmg();best.hp-=dm2;best.hurt=.15;fxHit(best);
@@ -4435,7 +4441,8 @@ function mkAdv(x,y,lv,reg,base){
 const advPrice=a=>Math.round((70+a.lv*40)*(a.cid&&P.fr&&P.fr[a.cid]?(1-Math.min(.3,P.fr[a.cid]*.01)):1));
 const PARTY_MAX=4,CONTRACT={1:1,7:5,30:16};
 function advStats(a){const r=a.mhp?a.hp/a.mhp:1;const fr=a.cid&&P.fr&&P.fr[a.cid]?P.fr[a.cid]:0;
-  a.mhp=Math.round((46+a.lv*24)*(1+fr*.004));a.hp=Math.max(1,Math.round(a.mhp*r));a.atk=(6+a.lv*3.4)*(1+fr*.005);a.rank=ADV_RANK[Math.min(6,Math.floor(a.lv/4))];}
+  const hb=a.hired?1.2:1;
+  a.mhp=Math.round((46+a.lv*24)*(1+fr*.004)*hb);a.hp=Math.max(1,Math.round(a.mhp*r));a.atk=(6+a.lv*3.4)*(1+fr*.005)*(a.hired?1.15:1);a.rank=ADV_RANK[Math.min(6,Math.floor(a.lv/4))];}
 function advGrow(a,tg){a.xp=(a.xp||0)+1+(tg&&tg.lv?tg.lv*.1:0);const need=4+a.lv*.35;if(a.xp>=need&&a.lv<100){a.xp=0;a.lv++;advStats(a);a.hp=Math.min(a.mhp,a.hp+a.mhp*.3);if(dist(a.x,a.y,P.x,P.y)<14)floater(a.x,a.y-1,'Ур. '+a.lv+'!','#62d6c4');}}
 const partySize=()=>(G.advs||[]).filter(a=>a.hired).length;
 function advGo(a,tx,ty,sp,dt){
@@ -4469,10 +4476,12 @@ function advAI(a,dt){
     return;
   }
   if(hired){
+    if(a.slot===undefined)a.slot=partySize();
+    const ang=a.slot*2.4+2.2,fx0=P.x+Math.cos(ang)*1.8,fy0=P.y+Math.sin(ang)*1.8;
     const d=dist(a.x,a.y,P.x,P.y);
-    if(d>26){const f=freeSpot(P.x-1.5,P.y+1);a.x=f[0];a.y=f[1];}
-    else if(d>3.2)advGo(a,P.x,P.y,Math.max(3.4,3+d*.25),dt);
-    else if(d<1.5)advGo(a,a.x+(a.x-P.x),a.y+(a.y-P.y),1.6,dt);
+    if(d>26){const f=freeSpot(fx0,fy0);a.x=f[0];a.y=f[1];}
+    else if(dist(a.x,a.y,fx0,fy0)>1.2)advGo(a,fx0,fy0,Math.max(3.4,3+d*.25),dt);
+    else if(d<1.2)advGo(a,a.x+(a.x-P.x),a.y+(a.y-P.y),1.6,dt);
     return;
   }
   // бродит
@@ -4503,7 +4512,7 @@ function hireAdv(a,days){
   days=CONTRACT[days]?days:1;
   if(a.hired||partySize()>=PARTY_MAX){toast(partySize()>=PARTY_MAX?'В отряде уже '+PARTY_MAX:'Уже в отряде');return;}
   const c=advPrice(a)*CONTRACT[days];if(P.gold<c){toast('Не хватает золота');return;}
-  P.gold-=c;a.hired={until:G.T+DAY*days};a.state='roam';if(!G.advs.includes(a))G.advs.push(a);
+  P.gold-=c;a.hired={until:G.T+DAY*days};a.state='roam';a.lv=Math.max(a.lv,Math.floor(P.lv*.85));advStats(a);a.hp=a.mhp;if(!G.advs.includes(a))G.advs.push(a);
   sfx('lvl');toast(a.n+' теперь в вашем отряде');msg(a.n+' ('+a.cn+', ур. '+a.lv+') идёт с вами '+(days===1?'сутки':days+' суток')+', делит добычу и растёт в уровне.','gold');
 }
 function drawAdv(a,px,py,ts,t){
@@ -4550,7 +4559,7 @@ Object.assign(LIFE_ACT,{
   L_advhire:v=>hireAdv(UI.adv,+v||1),
   L_advdismiss:()=>{const a=UI.adv;const i=G.advs.indexOf(a);if(i>=0)G.advs.splice(i,1);P.party=G.advs.filter(x=>x.hired);closeSheet();toast('Наёмник отпущен');},
   L_advbuy:()=>{if(P.gold<60)return;P.gold-=60;addItem('potion_s',1);sfx('coin');toast('Куплено: зелье здоровья');},
-  L_hirenpc:()=>{const m=UI.npc;if(!m)return;const lv=Math.max(1,levelAt(P.town?P.town.x:P.x,P.town?P.town.y:P.y)+ri(0,2));
+  L_hirenpc:()=>{const m=UI.npc;if(!m)return;const lv=Math.max(1,levelAt(P.town?P.town.x:P.x,P.town?P.town.y:P.y)+ri(0,2),Math.floor(P.lv*.85));
     const a=mkAdv(P.x+1,P.y+1,lv,m.reg,{n:m.n,skin:m.skin,hair:m.hair});const f=freeSpot(P.x+1.2,P.y+.8);a.x=f[0];a.y=f[1];UI={kind:'advtalk',tab:'x',adv:a,k:0};}
 });
 /* ---------- Больше функций: готовка для всех, банк, огород, кости, бард, манекен ---------- */
