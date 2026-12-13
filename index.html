@@ -1481,6 +1481,7 @@ function hitMon(m,mult,o){
 function killMon(m){
   m.dead=true;sfx('kill');fxKill(m);
   if(!m.boss){P.en=Math.min(S.en,P.en+6);P.atkcd=Math.max(0,P.atkcd-.18);floater(P.x,P.y-1.3,'+⚡','#ffe9a8');}
+  if(G.war&&m.war){G.war.score++;if(G.war.score===G.war.maxWave*2)msg('🎖 Вклад: '+G.war.score+'! Генерал '+G.war.genDef+' приветствует тебя на поле.','gold');}
   if(P.pet&&!P.petRide){P.pet.xp=(P.pet.xp||0)+Math.round(m.xp*.4);petLevel();}
   if(m.dun&&G.dun){G.dun.killed=(G.dun.killed||0)+1;if(G.dun.killed>=G.dun.total)dunFloorClear();}
   if(G.ar&&m.ar)G.ar.killed=(G.ar.killed||0)+1;
@@ -1843,6 +1844,144 @@ function mkBoss(reg){
   const b=BOSS[reg],L=LAIR[reg];
   return{id:'boss_'+reg,n:b.n,e:b.e,x:L.x,y:L.y,lv:b.lv,elite:false,boss:true,reg,hp:b.hp,mhp:b.hp,atk:b.atk,spd:b.spd,sz:b.sz,xp:0,st:0,sl:0,cd:1.2,hurt:0,chase:false,
     wx:L.x,wy:L.y,wt:0,kx:0,ky:0,rng:b.rng,br:0,dead:false,t1:5,t2:3,ph2:false,enr:false,hx:L.x,hy:L.y};
+}
+/* ---------- ВОЙНЫ ГОРОДОВ ---------- */
+const WAR_TTL={kingdom:'Рыцарь',samurai:'Самурай',viking:'Берсерк',sultan:'Дервиш',elf:'Лесной страж'};
+const WAR_TACTICS=[
+ {id:'wall',n:'СТЕНА ЩИТОВ',d:'враг замедлен, но бронирован — дроби тяжёлым ударом (зажать атаку) и станами',spd:.72,hp:1.7},
+ {id:'blitz',n:'МОЛНИЯ',d:'быстрые и хрупкие — встречай замахом и отбрасывай',spd:1.4,hp:.7},
+ {id:'flank',n:'ОХВАТ',d:'идут с крыльев — держись спиной к дому',spd:1.05,hp:1.15},
+ {id:'rain',n:'ЗАЛП',d:'стрелковый шквал — уклоняйся (Shift) и прерывай замахи',spd:1,hp:.9,rng:1}
+];
+const GEN_N=['Гром Дарен','Ирма Каэлин','Вольмар','Мирра Астрид','Хальдан','Наэми Сельва','Рагнард','Седрик'];
+function advLvNow(){return Math.max(1,P.cl?P.cl[P.cls].lv:1);}
+function warSpot(fx,fy,rmin,rmax){for(let k=0;k<12;k++){const a=Math.random()*6.283,r=rnd(rmin,rmax),x=fx+Math.cos(a)*r,y=fy+Math.sin(a)*r;if(x>2&&y>2&&x<W-2&&y<H-2&&!blocked(x,y,.4,true))return[x,y];}return null;}
+function startWar(){
+  let pair=null;
+  for(let k=0;k<40&&!pair;k++){
+    const A=towns[Math.floor(Math.random()*towns.length)];
+    const bs=towns.filter(t=>t!==A&&dist(t.x,t.y,A.x,A.y)<420);
+    if(bs.length)pair=[A,pick(bs)];
+  }
+  if(!pair)pair=[towns[0],towns[1]||towns[0]];
+  const horde=Math.random()<.55;
+  const gen=()=>pick(GEN_N);
+  G.war={tA:pair[0],tB:pair[1],horde,phase:'gather',t:DAY*.6,wave:0,maxWave:4,score:0,side:null,
+    genDef:gen(),genAtk:gen(),attReg:pair[1].reg,field:pair[1]};
+  const atkN=horde?'🧟 ОРДА МОНСТРОВ':'⚔️ Наёмники ('+REG[pair[1].reg].n+')';
+  msg('📜 ВОЙНА! '+atkN+' идёт на город '+pair[1].n+'! Генерал обороны: '+G.war.genDef+'. Загляни в гильдию города — переговоры и запись в ополчение.','rose');
+  toast('📜 ВОЙНА: '+pair[1].n+' в опасности!');
+}
+function spawnWarWave(){
+  const w=G.war;w.wave++;
+  const tac=WAR_TACTICS[(w.wave-1)%WAR_TACTICS.length];w.tac=tac;
+  msg('📣 Генерал '+w.genAtk+' приказывает: «'+tac.n+'!» — '+tac.d,'rose');
+  let list=MON_BY_REG[w.attReg]&&MON_BY_REG[w.attReg].length?MON_BY_REG[w.attReg]:MON_BY_REG.kingdom;
+  if(tac.rng){const r2=list.filter(m=>m.rng);if(r2.length)list=r2;}
+  const lv=Math.max(1,levelAt(w.field.x,w.field.y)+ri(0,2));
+  for(let i=0;i<5;i++){
+    const f=warSpot(w.field.x,w.field.y,13,19);if(!f)break;
+    const m=mkMon(pick(list),f[0],f[1],lv,i%4===3);
+    m.war=1;m.spd*=tac.spd;m.hp=Math.round(m.hp*tac.hp);m.mhp=m.hp;
+    G.mons.push(m);
+  }
+  w.waveT=2.5;
+}
+function spawnWarAlly(){
+  const w=G.war,f=warSpot(w.field.x,w.field.y,8,13);if(!f)return;
+  const a=mkAdv(f[0],f[1],Math.max(2,advLvNow()-2+ri(-1,1)),w.field.reg);
+  a.perm=1;a.war=1;G.advs.push(a);
+}
+function mkWarGeneral(){
+  const w=G.war;
+  let list=MON_BY_REG[w.attReg]&&MON_BY_REG[w.attReg].length?MON_BY_REG[w.attReg]:MON_BY_REG.kingdom;
+  const f=warSpot(w.field.x,w.field.y,15,19)||[w.field.x+16,w.field.y];
+  const m=mkMon(list.slice().sort((p,q)=>q.hp-p.hp)[0],f[0],f[1],Math.max(1,levelAt(w.field.x,w.field.y)+3),true);
+  m.war=1;m.genMon=1;m.n=(w.horde?'👑 Вожак орды ':'👑 Генерал наёмников ')+w.genAtk;
+  m.hp=m.mhp=Math.round(m.mhp*4);m.sz*=1.6;
+  return m;
+}
+function endWar(win){
+  const w=G.war;if(!w)return;
+  for(let i=G.advs.length-1;i>=0;i--)if(G.advs[i].war)G.advs.splice(i,1);
+  for(let i=G.mons.length-1;i>=0;i--)if(G.mons[i].war)G.mons.splice(i,1);
+  if(win==='peace'){
+    msg('🕊 Мир заключён! Генералы разошлись, города целы. Слава миротворцу!','mint');
+    if(P.guilds&&P.guilds.adv)P.guilds.adv.rep+=15;
+    G.war=null;G.warCd=DAY*4;return;
+  }
+  if(win){
+    const mult=w.side==='def'?1.5:1,g=Math.round((160+advLvNow()*14)*mult);
+    P.gold+=g;P.warsWon=(P.warsWon||0)+1;
+    const tier=clamp(Math.floor(advLvNow()/4)+(w.side==='def'?1:0),0,7);
+    const id=Math.random()<.5?('w_'+wCat()+'_'+tier):('a_'+tier);addItem(id,1,rnd(.05,.2));
+    if(P.guilds&&P.guilds.adv)P.guilds.adv.rep+=w.side==='def'?60:30;
+    msg('🏆 ПОБЕДА! '+w.field.n+' устоял. Награда: '+g+' зол. + '+IT[id].n+(w.side==='def'?' (×1.5 за службу)':''),'gold');
+    toast('🏆 Война выиграна! Награда у гильдии... уже в кармане.');
+    for(let k=0;k<2;k++){
+      const f=warSpot(w.field.x,w.field.y,3,7)||[w.field.x+2,w.field.y+2];
+      const h=mkAdv(f[0],f[1],advLvNow()+2,w.field.reg);
+      h.perm=1;h.heroT=G.T+DAY*2;h.hero=1;h.col='#ffd76a';
+      h.mhp=h.hp=Math.round(h.mhp*1.25);h.atk=Math.round(h.atk*1.25);
+      G.advs.push(h);
+      toast('🎖 Герой войны в городе: '+h.n+' ('+(WAR_TTL[w.field.reg]||'Искатель')+' '+ADV_RANK[Math.min(6,Math.floor(h.lv/4))]+', ур. '+h.lv+') — можно нанять!');
+    }
+  }else{
+    msg('💀 '+(w.horde?'Орда прорвала оборону':'Наёмники взяли верх')+'. '+w.field.n+' разграблен... награды нет.','rose');
+    toast('💀 Война проиграна');
+  }
+  G.war=null;G.warCd=DAY*4;
+}
+function warJoin(v){
+  const w=G.war;if(!w)return;
+  if(w.phase!=='gather'){toast('Переговоры окончены — исход решит бой у '+w.field.n+'!');return;}
+  if(v==='def'){
+    if(w.side==='def'){toast('Ты уже в рядах ополчения');return;}
+    w.side='def';
+    toast('🛡 Ты в ополчении '+w.field.n+'! Награда ×1.5');
+    msg('Генерал '+w.genDef+': «Держать строй! Отличившимся — двойная награда и слава!»','gold');
+  }else{
+    const c=250+advLvNow()*15;
+    if(P.gold<c){toast('Нужно '+c+' золота, чтобы выкупить мир');return;}
+    P.gold-=c;endWar('peace');
+  }
+  renderSheet();
+}
+function updWar(dt){
+  if(!G.war){
+    G.warCd=(G.warCd===undefined?DAY*3:G.warCd)-dt;
+    if(G.warCd<=0){if(advLvNow()>=4)startWar();else G.warCd=DAY*2;}
+    return;
+  }
+  const w=G.war;
+  if(w.phase==='gather'){
+    w.t-=dt;
+    if(w.t<=0){
+      w.phase='battle';w.t=DAY*.8;
+      w.genAdv=mkAdv(w.field.x+2,w.field.y+2,Math.max(6,advLvNow()+4),w.field.reg,{n:'Ген. '+w.genDef});
+      w.genAdv.perm=1;w.genAdv.war=1;w.genAdv.genAdv=1;w.genAdv.mhp=w.genAdv.hp=Math.round(w.genAdv.mhp*3);w.genAdv.atk=Math.round(w.genAdv.atk*1.5);w.genAdv.col='#e8b84a';
+      G.advs.push(w.genAdv);
+      spawnWarAlly();spawnWarAlly();spawnWarAlly();
+      msg('⚔️ БИТВА у '+w.field.n+'! Генерал '+w.genDef+' ждёт подкрепления на поле!','rose');
+      toast('⚔️ Битва началась: иди к '+w.field.n+'!');
+      spawnWarWave();
+    }
+  }else if(w.phase==='battle'){
+    w.t-=dt;
+    const alive=G.mons.filter(m=>m.war&&!m.dead).length;
+    const advs=G.advs.filter(a=>a.war&&!a.genAdv);
+    if(advs.length<3&&Math.random()<dt*.25)spawnWarAlly();
+    if(w.genMon&&w.genMon.dead){endWar(true);return;}
+    if(w.genAdv&&w.genAdv.hp<=0){endWar(false);return;}
+    if(alive===0&&w.wave>=w.maxWave&&!w.genMon){
+      w.genMon=mkWarGeneral();G.mons.push(w.genMon);
+      msg('👑 '+(w.horde?'Вожак орды':'Генерал наёмников')+' '+w.genAtk+' выходит на поле сам! Убей его!','rose');G.shake=.4;
+    }else if(alive===0&&w.wave<w.maxWave){
+      w.waveT=(w.waveT===undefined?2.5:w.waveT)-dt;
+      if(w.waveT<=0)spawnWarWave();
+    }
+    if(w.t<=0){endWar(w.score>=w.maxWave*2);return;}
+  }
 }
 function updateBosses(dt){
   for(const reg of REG_IDS){
@@ -2264,6 +2403,15 @@ function tInn(){
 }
 function tGuild(g){
   const t=UI.town,G0=GUILDS[g],me=P.guilds[g];let h=`<div class="card"><h3>${G0.n}</h3><p>${G0.d}</p><p class="gold" style="font-size:13px">Перк ранга: ${G0.perk}</p>`;
+  if(g==='adv'&&G.war){const w=G.war,here=UI.town===w.tA||UI.town===w.tB;
+    if(here){const foe=w.horde?'🧟 Орда монстров':'⚔️ Наёмники ('+REG[w.attReg].n+')';
+      h+=`<div class="card" style="border-color:#c2504a"><h3>⚔️ ВОЙНА · ${w.tA.n} ↔ ${w.tB.n}</h3>
+      <p>${foe} наступает на <b>${w.field.n}</b>! Генерал обороны: <b>${w.genDef}</b> · Генерал врага: <b>${w.genAtk}</b></p>
+      ${w.phase==='gather'?`<p>Фаза: <b>переговоры</b>. Битва вот-вот начнётся.</p>
+        <div class="row"><button class="btn pri" data-a="warjoin">🛡 Записаться в ополчение (награда ×1.5)</button>
+        <button class="btn" data-a="warpeace">🕊 Выкупить мир (${250+advLvNow()*15} зол.)</button></div>`
+      :`<p>⚔️ <b>ИДИ К ${w.field.n}!</b> Волна ${Math.min(w.wave,w.maxWave)}/${w.maxWave}${w.tac?' · Тактика врага: <b>'+w.tac.n+'</b>':''} · Твой вклад: <b>${w.score}</b></p>
+      <p class="mute">Убей генерала врага, когда выйдет на поле. Полегче врагу — не дай пасть генералу ${w.genDef}.</p>`}</div>`;}}
   if(!me)h+=`<div class="row"><button class="btn pri" data-a="join" data-v="${g}" ${P.gold>=G0.fee?'':'disabled'}>Вступить${G0.fee?' за '+G0.fee+' зол.':' бесплатно'}</button></div></div>`;
   else{const rk=gRank(g),nx=RANK_REP[rk+1];
     h+=`<div class="row"><span class="tag g">Ранг ${RANKS[rk]}</span><span class="tag">Репутация ${Math.floor(me.rep)}</span></div>${nx?xbar(me.rep-RANK_REP[rk],nx-RANK_REP[rk]):'<p class="mint">Высший ранг.</p>'}</div>`;
@@ -2284,6 +2432,8 @@ document.addEventListener('click',e=>{
   switch(a){
     case'menu':openMenu();return;
     case'close':closeSheet();return;
+    case'warjoin':warJoin('def');return;
+    case'warpeace':warJoin('peace');return;
     case'tab':UI.tab=v;UI.confirm=false;renderSheet();return;
     case'continue':if(loadGame()){startRuntime();}else toast('Не удалось загрузить сохранение');return;
     case'newgame':showScreen('create');if(!$('#cr-name'))buildCreate();return;
@@ -2613,6 +2763,7 @@ const NPC_NAMES={
   sultan:['Фарид','Лейла','Омар','Зейнаб','Хасан','Самира','Идрис','Нура','Карим','Дина'],
   elf:['Элрондил','Лириэль','Тауриэль','Фэанор','Аранэль','Мираэль','Иливэн','Сильвана','Берен','Нимродэль']
 };
+const FEM_ADV=new Set(['Лиана','Мэрион','Элисса','Беатрис','Изольда','Ханако','Сакура','Мика','Юки','Аями','Ингрид','Сигрид','Астрид','Хельга','Фрейя','Лейла','Зейнаб','Самира','Нура','Дина','Лириэль','Тауриэль','Аранэль','Мираэль','Сильвана','Нимродэль']);
 const ROLE_N={bard:'Бард',villager:'Житель',child:'Ребёнок',guard:'Стражник',merchant:'Торговец',adv:'Авантюрист',smith:'Кузнец',alch:'Алхимик',inn:'Трактирщик',clerk:'Секретарь гильдии',king:'Правитель',elder:'Старейшина',maiden:'Красавица',hostess:'Хозяйка вечера',wife:'Жена',agent:'Агент по недвижимости'};
 const SKIN=['#f3d7b5','#e8c19a','#d4a77c','#b98660','#8d5d3b'],HAIR=['#2b1d12','#4a2f1b','#7a4b28','#c9a063','#d8d8e4','#8a2f2f'];
 const CLOTH={elf:['#3f8a4a','#6ab070','#c9b87a','#3a6a5a','#8a6ab0'],kingdom:['#3f5fa8','#8a3f4f','#4a7a4a','#a8742c','#6b4fb0'],samurai:['#b8483c','#2e2b36','#3f6a8a','#8a5a3a','#6a8a4a'],viking:['#6b4a2e','#5d7a3a','#8a3f2f','#4a5a7a','#7a7a7a'],sultan:['#2fa39a','#e4cf9a','#a84a8a','#c9722c','#3f5fa8']};
@@ -4459,7 +4610,9 @@ const ADV_LINES=['Тут рядом было полно монстров. Я т�
 function mkAdv(x,y,lv,reg,base){
   const T=pick(ADV_T),names=NPC_NAMES[reg||'kingdom'];
   const a=Object.assign({id:Math.random().toString(36).slice(2,7),n:pick(names),cn:T[0],wt:T[1],col:T[2],lv,rank:ADV_RANK[Math.min(6,Math.floor(lv/4))],reg:reg||'kingdom',x,y,hx:x,hy:y,tx:x,ty:y,fx:0,fy:1,mv:0,ph:Math.random()*6.28,skin:pick(SKIN),hair:pick(HAIR),cd:rnd(0,1),wait:rnd(1,4),state:'roam',swing:0,hired:null,rng:(T[1]==='bow'||T[1]==='magic')?5:1.4,li:0},base||{});
-  a.mhp=a.hp=Math.round(46+a.lv*24);a.atk=6+a.lv*3.4;return a;
+  a.mhp=a.hp=Math.round(46+a.lv*24);a.atk=6+a.lv*3.4;
+  a.sex=FEM_ADV.has(a.n)?'ж':'м';a.ttl=(WAR_TTL[a.reg]||'Искатель')+' '+ADV_RANK[Math.min(6,Math.floor(a.lv/4))];
+  return a;
 }
 const advPrice=a=>Math.round((70+a.lv*40)*(a.cid&&P.fr&&P.fr[a.cid]?(1-Math.min(.3,P.fr[a.cid]*.01)):1));
 const PARTY_MAX=4,CONTRACT={1:1,7:5,30:16};
@@ -4527,6 +4680,7 @@ function updateAdvs(dt){
   for(let i=A.length-1;i>=0;i--){
     const a=A[i];
     if(a.hired&&G.T>a.hired.until){msg(a.n+' заканчивает службу и прощается.','gold');A.splice(i,1);continue;}
+    if(a.heroT&&G.T>a.heroT){msg(a.n+' отправляется странствовать. Слава героям войны!','mute');A.splice(i,1);continue;}
     if(!a.hired&&!a.perm&&dist(a.x,a.y,P.x,P.y)>70){A.splice(i,1);continue;}
     advAI(a,dt);
     if(a.hp<=0){if(a.hired){msg(a.n+' тяжело ранен и покидает отряд.','rose');A.splice(i,1);}else{a.hp=a.mhp*.2;a.state='rest';}}
@@ -4543,6 +4697,8 @@ function hireAdv(a,days){
 function drawAdv(a,px,py,ts,t){
   const o={col:a.col,skin:a.skin,hair:a.hair,sc:1,moving:a.mv>0,fx:a.fx,fy:a.fy,ph:a.ph,cape:true,belt:'#2b1d12'};
   const hd=drawHumanoid(px,py,ts,t,o),hr=hd.hr;
+  if(a.sex==='ж'){ctx.fillStyle=a.col||'#a85a7a';ctx.strokeStyle='#2b1d12';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(px-ts*.16,py-ts*.08);ctx.lineTo(px+ts*.16,py-ts*.08);ctx.lineTo(px+ts*.26,py+ts*.3);ctx.lineTo(px-ts*.26,py+ts*.3);ctx.closePath();ctx.fill();ctx.stroke();}
   const sw=a.swing>0?(1-a.swing/.2)-.5:0,an=Math.atan2(a.fy,a.fx)+sw*1.7,ca=Math.cos(an),sa=Math.sin(an),wt=a.wt;
   ctx.strokeStyle=wt==='bow'?'#c9a063':'#dfe6f2';ctx.lineWidth=wt==='dagger'?2.4:4;ctx.lineCap='round';
   if(wt==='bow'){ctx.beginPath();ctx.arc(px+ca*ts*.3,py+sa*ts*.3,ts*.22,an-1.1,an+1.1);ctx.stroke();}
@@ -5548,7 +5704,7 @@ function update(dt){
   if(P.town){if(G.npcTown!==P.town.id){G.npcTown=P.town.id;G.npcs=G.tn[P.town.id]||(G.tn[P.town.id]=spawnTownNpcs(P.town));}updateNpcs(dt);}else if(G.npcs.length){G.npcs=[];G.npcTown=-1;}
   {const ar=P.eq&&P.eq.a?IT[P.eq.a.id]:null;
     if(ar&&ar.lim&&!P.town){G.auraT=(G.auraT||0)-dt;if(G.auraT<=0){G.auraT=.5;G.fx.push({type:'ring',x:P.x,y:P.y,r:.3,t:.6,mt:.6,col:WB[ar.lim].col});}}}
-  updateBosses(dt);updateMons(dt);updateAdvs(dt);updateProj(dt);updateZones(dt);updateFx(dt);updEvents(dt);updStar(dt);updRelics(dt);updArena(dt);updatePet(dt);updCars(dt);updFauna(dt);updShips(dt);
+  updateBosses(dt);updateMons(dt);updateAdvs(dt);updWar(dt);updateProj(dt);updateZones(dt);updateFx(dt);updEvents(dt);updStar(dt);updRelics(dt);updArena(dt);updatePet(dt);updCars(dt);updFauna(dt);updShips(dt);
   G.saveT+=dt;if(G.saveT>30){G.saveT=0;saveGame();}
 }
 function startRuntime(){
