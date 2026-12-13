@@ -1162,7 +1162,7 @@ const buyPrice=id=>Math.max(1,Math.ceil(IT[id].v*1.35*(1-clamp(tradeBonus()*.66,
 function shopStock(town){
   const ids=['potion_s','ether','grilled','roast','wood','coal','herb','fish','meat','hide'];
   if(town.tier>=1)ids.push('potion_m','stew');if(town.tier>=3)ids.push('potion_l');
-  const lo=Math.min(town.tier,3),hi=town.kind==='village'?lo:Math.min(town.tier+1,4);
+  const lo=Math.min(town.tier,3),hi=town.kind==='village'?lo:Math.min(town.tier+2,5);
   for(let t=lo;t<=hi;t++){for(const c in WCAT)ids.push('w_'+c+'_'+t);ids.push('a_'+t);}
   if(town.tier>=1)ids.push('am_life','am_rage','am_wind','am_luck','am_guard');
   if(town.tier>=1&&!P.mount)ids.push('mount_horse');
@@ -1633,14 +1633,33 @@ function basicAttack(){
   P.fx=d.x;P.fy=d.y;
   P.atk={t:0,wd,k:CL[P.cls].atk};
 }
-function finishAttack(){
+function heavyAttack(){
+  if(P.atkcd>0||P.dead>0||G.in||P.atk)return;
+  if(P.en<12){toast('⚠️ Не хватает энергии (12) для тяжёлого удара');return;}
+  const d=aimDir();P.fx=d.x;P.fy=d.y;
+  P.en-=12;P.cmb=0;
+  P.atk={t:0,wd:.3,k:CL[P.cls].atk,heavy:1};
+  addFx({type:'ring',x:P.x,y:P.y,r:1.25,t:.3,mt:.3,col:'#ffb84a'});
+  addFx({type:'ring',x:P.x+d.x*.5,y:P.y+d.y*.5,r:.8,t:.25,mt:.25,col:'#ffd36a'});
+  sfx('skill');
+}
+function finishAttack(hv){
   if(P.dead>0||G.in)return;
   const c=CL[P.cls],a=ATYPE[c.atk],d=aimDir();P.fx=d.x;P.fy=d.y;
   const win=a.cd+.8;P.cmb=(G.T-(P.cmbT||-9)<win)?(P.cmb||0)+1:1;P.cmbT=G.T;
+  hv=!!hv;if(hv)P.cmb=0;
   const len=(c.atk==='dagger'||c.atk==='fist')?4:3,n=P.cmb,fin=n>=len;if(fin)P.cmb=0;
   P.atkcd=a.cd*(fin?1.35:1);P.swing=.15;
   if(n>=2)floater(P.x,P.y-1.1,fin?'Финишер!':'Комбо ×'+n,fin?'#ffd36a':'#cfe0ff');
   if(a.p)fxMuzzle(d,fin?'#ffd36a':a.col);
+  if(hv){
+    if(a.p)spawnProj(P.x,P.y,d.x,d.y,{m:a.m*2.4,sp:a.sp*.85,r:a.r*1.5,col:'#ffb84a',aoe:(a.aoe||0)+1.2,pierce:4});
+    else{if(d.t&&dist(d.t.x,d.t.y,P.x,P.y)>1.1)moveEnt(P,d.x*.45,d.y*.45,.28);
+      meleeHit(d,a.r+.8,3.0,a.m*2.3,{stun:.6,kb:8,int:1,crit:.1});G.shake=.2;}
+    G.fx.push({type:'crack',x:P.x+d.x*1.3,y:P.y+d.y*1.3,r:1.5,t:1.6,mt:1.6});
+    floater(P.x,P.y-1.2,'ТЯЖЁЛЫЙ УДАР!','#ffb84a');
+    return;
+  }
   if(a.p)spawnProj(P.x,P.y,d.x,d.y,{m:a.m*(fin?1.6:1),sp:a.sp,r:a.r,col:fin?'#ffd36a':a.col,aoe:a.aoe,pierce:fin?3:1});
   else{
     if(d.t&&dist(d.t.x,d.t.y,P.x,P.y)>1.1)moveEnt(P,d.x*.3,d.y*.3,.28);
@@ -5501,7 +5520,11 @@ function updatePlayer(dt){
     G.gath=null;
   }
   if(P.moving>0)P.moving-=dt;
-  if(P.atk){if(G.in){P.atk=null;}else{P.atk.t+=dt;if(P.atk.t>=P.atk.wd){P.atk=null;finishAttack();}}}
+  if(P.atk){if(G.in){P.atk=null;}else{P.atk.t+=dt;if(P.atk.t>=P.atk.wd){const hv=!!P.atk.heavy;P.atk=null;finishAttack(hv);}}}
+  else if(atkHeld&&G.holdT0!==undefined&&G.T-G.holdT0>.4&&P.atkcd<=0&&!G.in&&P.dead<=0){
+    G.chgT=(G.chgT||0)-dt;
+    if(G.chgT<=0){G.chgT=.12;addFx({type:'ring',x:P.x,y:P.y,r:.5+Math.min(.7,(G.T-G.holdT0-.4)),t:.18,mt:.18,col:'#ffd36a'});}
+  }
   else if(atkHeld)basicAttack();
   if(G.gath){const i=G.gath.i;
     if(isDep(i)||dist(P.x,P.y,i%W+.5,((i/W)|0)+.5)>2.7)G.gath=null;
@@ -6005,14 +6028,14 @@ addEventListener('keydown',e=>{
   if(isPaused())return;
   keys[e.code]=true;
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
-  if(e.code==='Space'){G.aimTo=null;atkHeld=true;if(!e.repeat)basicAttack();}
+  if(e.code==='Space'){G.aimTo=null;atkHeld=true;if(!e.repeat){basicAttack();G.holdT0=G.T;}}
   else if(e.code==='Digit1')castSkill(0);else if(e.code==='Digit2')castSkill(1);else if(e.code==='Digit3')castSkill(2);else if(e.code==='Digit4')castSkill(3);else if(e.code==='Digit5')castSkill(4);
   else if(e.code==='KeyE'||e.code==='KeyF')doInteract();
   else if(e.code==='KeyQ')quickPotion();else if(e.code==='ShiftLeft'||e.code==='ShiftRight'||e.code==='KeyX')dodge();
   else if(e.code==='KeyH'){if(P&&P.mount&&!G.in){P.mnt=!P.mnt;toast(P.mnt?'Вы сели на коня':'Вы слезли с коня');}}
   else if(e.code==='KeyM')openMenu('map');else if(e.code==='KeyI')openMenu('bag');else if(e.code==='KeyC')openMenu('classes');else if(e.code==='KeyJ')openMenu('quests');
 });
-addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='Enter')fgHold=false;keys[e.code]=false;if(e.code==='Space')atkHeld=false;});
+addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='Enter')fgHold=false;keys[e.code]=false;if(e.code==='Space'){atkHeld=false;if(G.holdT0!==undefined&&G.T-G.holdT0>=.55)heavyAttack();G.holdT0=undefined;}});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;atkHeld=false;});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&P)saveGame();});
 addEventListener('pagehide',()=>{if(G&&P)saveGame();});
