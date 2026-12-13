@@ -7433,7 +7433,7 @@ function sheet(paths){
 const an2=an=>an==='idle'?[an,'walk']:[an];
 const L_body=(sex,an)=>sheet(an2(an).map(a=>A+'body/bodies/'+sex+'/'+a+'.png').concat([A+'body/bodies/male/'+an+'.png']));
 const L_child=an=>sheet(an2(an).map(a=>A+'body/bodies/child/'+a+'.png').concat([A+'body/bodies/male/'+an+'.png']));
-const L_ears=(st,an)=>st?sheet(an2(an).map(a=>A+'head/ears/'+st+'/adult/'+a+'.png').concat(an2(an).map(a=>A+'head/ears/'+st+'/child/'+a+'.png'))):null;
+const L_ears=(st,an)=>st?sheet(an2(an).map(a=>A+'head/ears/'+st+'/adult/'+a+'.png').concat(an2(an).map(a=>A+'head/ears/'+st+'/adult/fg/'+a+'.png'),an2(an).map(a=>A+'head/ears/'+st+'/child/'+a+'.png'))):null;
 const L_horns=(part,an)=>sheet(an2(an).map(a=>A+'head/horns/backwards/adult/'+part+'/'+a+'.png'));
 const L_wings=(part,an,cols)=>{for(const c of cols){const e=sheet(an2(an).map(a=>A+'body/wings/feathered/adult/'+part+'/'+a+'/'+c+'.png'));if(e)return e;}return null;};
 const L_hair=(st,sex,an)=>sheet(an2(an).map(a=>A+'hair/'+st+'/adult/'+a+'.png').concat(an2(an).map(a=>A+'hair/'+st+'/'+sex+'/'+a+'.png'),an2(an).map(a=>A+'hair/bangs/adult/'+a+'.png')));
@@ -7519,14 +7519,14 @@ function lpcDraw(o){
     if(!body||!body.ok)return{ok:false,wspr:false};
     if(look.skin&&look.skin!=='#f3d7b5')body=tinted(body,look.skin,.32);
     drawL(body);
+    drawL(L_ears(look.ears,an));
+    if(look.horns)drawL(L_horns('fg',an));
+    drawL(L_hair(o.hairStyle||'bangs',sex,an));
     drawL(L_pants(sex,an));
     drawL(L_shoes(sex,an));
     const torso=(o.tier!=null)?L_armor(o.tier,sex,an):null;
     if(torso)drawL(torso);
     else drawL(tinted(L_clothes(sex,an,o.colHex),o.colHex,.25));
-    drawL(L_ears(look.ears,an));
-    drawL(L_hair(o.hairStyle||'bangs',sex,an));
-    if(look.horns)drawL(L_horns('fg',an));
     if(look.wings)drawL(L_wings('fg',an,['white','gray','chestnut']));
     if(wepFront){ctx.save();if(o.wglow){ctx.shadowColor=o.wglow;ctx.shadowBlur=12;}drawL(wepFront);ctx.restore();}
     return{ok:true,wspr};
@@ -7859,6 +7859,47 @@ if(typeof drawIntObj==='function'&&!window.__LPC._intWrapped){
     return _di(o,ox,oy,ts,hot,t);
   };
 }
+
+/* ---------- легендарное оружие: свечение-аура и шлейф частиц при ударе ---------- */
+if(typeof fxHit==='function'&&!window.__LPC._fxWrapped){
+  window.__LPC._fxWrapped=true;
+  const _fx=fxHit;
+  fxHit=function(m,dmg,crit,o){
+    try{
+      const w=P&&P.eq&&P.eq.w&&IT[P.eq.w.id];
+      if(w&&w.leg&&m){
+        const gl=w.glow||w.col||'#ffd76a';
+        for(let i=0;i<10;i++){const a2=rnd(0,6.283),sp=rnd(3,8);pt({ty:'streak',x:m.x,y:m.y,z:.4,vx:Math.cos(a2)*sp,vy:Math.sin(a2)*sp*.6,vz:rnd(0,3),g:8,l:rnd(.3,.55),c:gl,s:.06});}
+        pt({ty:'star',x:m.x,y:m.y,z:.6,l:.4,s:.55,c:gl,vr:7});
+      }
+    }catch(e){}
+    return _fx.apply(this,arguments);
+  };
+}
+
+/* ---------- AssetManager: неблокирующий прогрев всех спрайт-листов ---------- */
+window.AssetManager={
+  get:ld,
+  stats(){let bad=0;for(const k in LPC.img)if(LPC.img[k].bad)bad++;return{total:LPC.n,loaded:LPC.ok,failed:bad};},
+  preload(){
+    try{
+      const anims=['walk','idle','slash','thrust','shoot','spellcast'];
+      for(const sex of['male','female'])for(const a of anims){
+        L_body(sex,a);L_pants(sex,a);L_shoes(sex,a);
+        L_clothes(sex,a,'#c65a2e');L_armor(0,sex,a);L_armor(2,sex,a);L_armor(5,sex,a);
+      }
+      for(const st of HAIR_STYLES)for(const a of anims){L_hair(st,'male',a);L_hair(st,'female',a);}
+      for(const st of['elven','dragon','big'])for(const a of anims)L_ears(st,a);
+      for(const p of['bg','fg'])for(const a of anims)L_horns(p,a);
+      for(const p of['bg','fg'])for(const a of anims)L_wings(p,a,['white','gray','chestnut']);
+      for(const k of['sword','dagger','hammer','bow','staff','spear'])for(const a of anims)weaponSheet(k,a,'down',null);
+      ld(V);ld(MP+'CatMegaFree/CatRoomFree/Furnitures.png');
+      ld(ANIM2.cat[0]);ld(ANIM2.dog[0]);ld(ANIM2.dogSleep[0]);ld(ANIM2.bird[0]);ld(ANIM2.frog[0]);
+      ld(MP+'UIBundleFree/freefantasy.png');
+    }catch(e){}
+  }
+};
+setTimeout(()=>{try{window.AssetManager.preload();}catch(e){}},80);
 
 /* ---------- UI-рамки из UIBundleFree ---------- */
 (function(){
