@@ -13,7 +13,7 @@ eval(js + `
  towns0:()=>towns[0],stashCapWrap:()=>stashCap(),
  hitMon,mkMon,updEvents,updStar,updStar2:updStar,spawnProj,updateProj,MON,elemOf,openRiftChest,tAuc,aucGet,aucBuy,tFaction,meetCompanion,buyHouse,houseTypeOf,tHome,tWshop,wsDaily,wsOrders,stOK,LIFE_ACT,renderSheet,stPts,towns:()=>towns,
  get G(){return G},get P(){return P},get S(){return S},get UI(){return UI},set UI(v){UI=v},
- get WX(){return WX},get WEATHER_EFF(){return WEATHER_EFF},weatherEff,weatherName,tMap,gearDesc,weaponSkillEntry,tWstyle,ACT_X,get FG(){return FG},set FG(v){FG=v},get ROADP(){return ROADP},spawnCars,carPos,drawCar,drawBird,drawBfly,seasonMix,updShips,drawShip,drawBoat,dq2,dayEvt,updRelics,petDmg,petLevel,rollPetR,hatchPet,feedPet,evolvePet,hurtPlayer,petRideToggle,updatePet,drawPet,startArena,updArena,endArena,enterDun,goDeeper,exitDun,dunFloorClear,tPet,tLife,freeSpot,levelAt,REG_IDS,get LAIR(){return LAIR},get BOSS(){return BOSS},MON_BY_BIO,BIO,startWar,updWar,warJoin,endWar,advLvNow,WAR_TACTICS,WAR_TTL,MON_BY_REG,REG_WCAT,get W(){return W},get H(){return H},get DENS(){return DENS},DEN_TIER,updDens,genDens,tV25,get V25(){return V25}};
+ get WX(){return WX},get WEATHER_EFF(){return WEATHER_EFF},weatherEff,weatherName,tMap,gearDesc,weaponSkillEntry,tWstyle,ACT_X,get FG(){return FG},set FG(v){FG=v},get ROADP(){return ROADP},spawnCars,carPos,drawCar,drawBird,drawBfly,seasonMix,updShips,drawShip,drawBoat,dq2,dayEvt,updRelics,petDmg,petLevel,rollPetR,hatchPet,feedPet,evolvePet,hurtPlayer,petRideToggle,updatePet,drawPet,startArena,updArena,endArena,enterDun,goDeeper,exitDun,dunFloorClear,tPet,tLife,freeSpot,levelAt,REG_IDS,get LAIR(){return LAIR},get BOSS(){return BOSS},MON_BY_BIO,BIO,startWar,updWar,warJoin,endWar,advLvNow,WAR_TACTICS,WAR_TTL,MON_BY_REG,REG_WCAT,get W(){return W},get H(){return H},get DENS(){return DENS},DEN_TIER,updDens,genDens,tV25,get V25(){return V25},worldAt};
 `);
 
 global.document_body_click=(a,v)=>{
@@ -73,14 +73,13 @@ async function main() {
   ok('den pack spawned', mons >= 6, 'N=' + mons);
   const alpha = T.G.mons.find(m => m.alpha);
   ok('den boss (alpha) exists', !!alpha, alpha?('hp='+alpha.mhp):'');
-  { const others=T.G.mons.filter(m=>!m.alpha).map(m=>m.mhp);
+  { const others=T.G.mons.filter(m=>m.di===0&&!m.alpha).map(m=>m.mhp);
   const mx=others.length?Math.max(...others):0;
   ok('alpha is strongest', alpha && alpha.mhp >= mx*0.9, 'alpha='+alpha.mhp+' max='+mx); }
   T.G.mons.length = 0; {const d0=T.DENS[0]; d0.pop=0; d0.rt=0; T.updDens(1);}
   ok('den repopulates', T.G.mons.length >= 6, 'N='+T.G.mons.length);
   // тиры: у сильных логовищ награда выше
-  const strongDen = T.DENS.find(d=>d.tier===2), weakDen = T.DENS.find(d=>d.tier===0);
-  ok('weak and strong dens exist', !!strongDen && !!weakDen, '');
+  ok('den reward scale (weak<strong)', T.DEN_TIER[0].mul < T.DEN_TIER[1].mul && T.DEN_TIER[1].mul < T.DEN_TIER[2].mul, T.DEN_TIER.map(t=>t.mul).join('<'));
 
   // бой
   const m0 = T.G.mons[0];
@@ -799,6 +798,14 @@ async function main() {
     P.hp = S.hp; P.x = T.towns()[0].x; P.y = T.towns()[0].y; P.dead = 0;
     for (let i = 0; i < 30; i++) T.update(1 / 60);
     ok('update runs in 2.5D', errors.length === 0, errors[0] ? errors[0].slice(0, 120) : '');
+    T.P.x = 500; T.P.y = 500;
+    const ts0 = 46, WEXP0 = 1.72;
+    const dyP = innerHeight * Math.pow((innerHeight / 2 + 3 * ts0) / innerHeight, WEXP0);
+    const wp2 = T.worldAt(innerWidth / 2, dyP);
+    ok('worldAt round-trip (player screen pos)', Math.abs(wp2.x - T.P.x) < .8 && Math.abs(wp2.y - T.P.y) < .8, 'd=' + (Math.abs(wp2.x - T.P.x) + Math.abs(wp2.y - T.P.y)).toFixed(3));
+    const wTop = T.worldAt(innerWidth / 2, innerHeight * .08), wBot = T.worldAt(innerWidth / 2, innerHeight * .92);
+    ok('worldAt monotonic (top<bot)', wTop.y < wBot.y, wTop.y.toFixed(1) + '<' + wBot.y.toFixed(1));
+    ok('worldAt top compressed (perspective)', (T.P.y - wTop.y) > (wBot.y - T.P.y), 'top=' + (T.P.y - wTop.y).toFixed(1) + ' bot=' + (wBot.y - T.P.y).toFixed(1));
   }
 
   console.error = origError;
