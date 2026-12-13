@@ -214,7 +214,7 @@ input[type=text]{background:#0b1020;border:1px solid var(--line);border-radius:1
 <div id="toast" role="status"></div>
 <script>
 'use strict';
-const W=1008,H=1008,CAP=100,MASTER_LV=30,GK=.22,DAY=480;
+const W=1360,H=1360,CAP=100,MASTER_LV=30,GK=.22,DAY=480;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const ri=(a,b)=>Math.floor(rnd(a,b+1));
@@ -533,6 +533,7 @@ const GUILDS={
  trade:{n:'Торговая гильдия',d:'Доставка грузов и торговые заказы.',fee:120,perk:'+2% к ценам продажи и −2% к покупке за ранг'},
  craft:{n:'Гильдия ремесленников',d:'Заказы на сбор и изготовление.',fee:120,perk:'+2% качества изделий за ранг'}
 };
+const REG_WCAT={kingdom:['sword','hammer'],samurai:['sword','dagger'],viking:['hammer','fist'],sultan:['dagger','staff'],elf:['bow','staff']};
 const RANKS=['F','E','D','C','B','A','S'];
 const RANK_REP=[0,60,160,340,650,1200,2200];
 const T_PRE=['Эль','Кар','Вал','Рив','Мор','Тар','Бел','Нор','Ост','Зен','Лор','Фен','Дра','Сил','Горн','Ав','Иль','Кор'];
@@ -598,34 +599,45 @@ const REGMON={
   ronin:{n:'Ронин',e:'🥋',hp:72,atk:16,spd:3,xp:22,g:[8,24],dr:[['iron_ing',.25],['potion_s',.2],['hide',.3]]},
   tengu:{n:'Тэнгу',e:'🦅',hp:58,atk:18,spd:3.9,xp:24,g:[6,20],dr:[['fang',.3],['moon',.4]]},
   kappa:{n:'Каппа',e:'🐢',hp:62,atk:12,spd:2,xp:16,g:[3,10],dr:[['fish',.5],['moss',.4]]},
-  oni:{n:'Они',e:'👹',hp:180,atk:24,spd:2.2,xp:44,g:[20,55],dr:[['steel_ing',.3],['ember',.5],['bone',.5]]}},
+  oni:{n:'Они',e:'👹',hp:180,atk:24,spd:2.2,xp:44,g:[20,55],dr:[['steel_ing',.3],['ember',.5],['bone',.5]]},
+  ashigaru:{n:'Асигару-дезертир',e:'🗡️',bio:['forest','plains'],hp:54,atk:15,spd:2.8,xp:18,g:[4,14],dr:[['iron_ing',.2],['hide',.3],['bone',.3]]},
+  shinobi:{n:'Синоби',e:'🥷',bio:['forest','hills'],hp:46,atk:19,spd:4,xp:26,g:[8,22],dr:[['fang',.3],['potion_s',.2],['ember',.3]]}},
  viking:{
   draugr:{n:'Драугр',e:'☠️',hp:78,atk:16,spd:2.4,xp:22,g:[5,16],dr:[['bone',.7],['iron_ore',.3]]},
   raider:{n:'Морской налётчик',e:'⚔️',hp:92,atk:18,spd:2.9,xp:26,g:[8,26],dr:[['hide',.5],['iron_ing',.25]]},
   fjordwolf:{n:'Волк фьорда',e:'🐺',hp:58,atk:15,spd:3.8,xp:18,g:[2,8],dr:[['hide',.6],['fang',.5]]},
   skald:{n:'Дух скальда',e:'👻',hp:52,atk:17,spd:2.2,xp:24,g:[6,18],rng:1,dr:[['ice',.4],['ember',.3]]},
-  jotun:{n:'Ледяной йотун',e:'⛄',hp:210,atk:26,spd:1.8,xp:46,g:[20,55],dr:[['ice',.8],['steel_ing',.25],['hide',.5]]}},
+  jotun:{n:'Ледяной йотун',e:'⛄',hp:210,atk:26,spd:1.8,xp:46,g:[20,55],dr:[['ice',.8],['steel_ing',.25],['hide',.5]]},
+  berserker:{n:'Берсерк',e:'🪓',bio:['tundra','hills'],hp:120,atk:22,spd:3.1,xp:38,g:[12,34],dr:[['hide',.6],['iron_ing',.25],['meat',.4]]},
+  icetroll:{n:'Ледяной тролль',e:'🧊',bio:['tundra'],hp:240,atk:27,spd:1.7,xp:52,g:[22,60],sz:1.4,dr:[['ice',.8],['hide',.5],['steel_ing',.2]]}},
  kingdom:{
   knight:{n:'Рыцарь-отступник',e:'🛡️',hp:98,atk:17,spd:2.6,xp:26,g:[10,30],dr:[['iron_ing',.3],['potion_m',.12]]},
   harpy:{n:'Гарпия',e:'🦇',hp:50,atk:14,spd:3.9,xp:17,g:[3,10],dr:[['fang',.4],['web',.3]]},
   darkmage:{n:'Тёмный маг',e:'🔮',hp:56,atk:19,spd:2.2,xp:27,g:[10,30],rng:1,dr:[['moon',.5],['ether',.12]]},
   vampire:{n:'Вампир',e:'🧛',hp:84,atk:18,spd:3,xp:25,g:[8,24],dr:[['bone',.4],['ember',.3],['potion_s',.2]]},
-  ghoul:{n:'Упырь',e:'🧟',hp:110,atk:21,spd:2,xp:34,g:[10,28],dr:[['bone',.6],['ember',.2]]}},
+  ghoul:{n:'Упырь',e:'🧟',hp:110,atk:21,spd:2,xp:34,g:[10,28],dr:[['bone',.6],['ember',.2]]},
+  arbalest:{n:'Арбалетчик',e:'🏹',bio:['plains','hills'],hp:64,atk:20,spd:2.2,xp:24,g:[8,24],rng:1,dr:[['iron_ing',.25],['bone',.3]]},
+  fallenpaladin:{n:'Падший паладин',e:'⚜️',bio:['plains','swamp'],hp:150,atk:23,spd:2.4,xp:40,g:[14,40],dr:[['iron_ing',.35],['potion_m',.15],['ember',.3]]}},
  sultan:{
   jinn:{n:'Песчаный джинн',e:'🧞',hp:62,atk:18,spd:2.6,xp:25,g:[8,24],rng:1,dr:[['ember',.4],['scale',.4]]},
   scarab:{n:'Скарабей',e:'🐞',hp:42,atk:13,spd:3.5,xp:14,g:[2,8],dr:[['scale',.5]]},
   nomad:{n:'Кочевник-налётчик',e:'🐪',hp:90,atk:18,spd:3.2,xp:25,g:[8,26],dr:[['hide',.4],['scale',.3],['potion_s',.2]]},
   tombguard:{n:'Страж гробницы',e:'🏺',hp:130,atk:20,spd:1.8,xp:32,g:[10,30],dr:[['bone',.5],['mithril_ore',.15],['ember',.3]]},
-  cobra:{n:'Королевская кобра',e:'🐍',hp:66,atk:20,spd:3.3,xp:28,g:[4,14],dr:[['scale',.6],['meat',.3]]}},
+  cobra:{n:'Королевская кобра',e:'🐍',hp:66,atk:20,spd:3.3,xp:28,g:[4,14],dr:[['scale',.6],['meat',.3]]},
+  dervish:{n:'Дервиш-убийца',e:'🌀',bio:['desert'],hp:70,atk:21,spd:3.8,xp:30,g:[10,28],dr:[['scale',.4],['potion_s',.2]]},
+  manticore:{n:'Мантикора',e:'🦁',bio:['desert','hills'],hp:190,atk:26,spd:3,xp:48,g:[18,50],rng:1,dr:[['scale',.7],['fang',.5],['ember',.3]]}},
  elf:{
   dryad:{n:'Дриада',e:'🌿',hp:56,atk:17,spd:2.4,xp:23,g:[6,18],rng:1,dr:[['moss',.5],['moon',.4],['ether',.12]]},
   woodguard:{n:'Лесной страж',e:'🏹',hp:88,atk:18,spd:2.9,xp:26,g:[8,26],dr:[['hide',.4],['potion_s',.2],['iron_ing',.2]]},
   stag:{n:'Светлый олень',e:'🦌',hp:64,atk:15,spd:3.9,xp:19,g:[3,10],dr:[['hide',.6],['moon',.3],['meat',.4]]},
   wisp:{n:'Блуждающий огонёк',e:'💚',hp:46,atk:16,spd:3.1,xp:20,g:[5,15],rng:1,dr:[['ember',.3],['moon',.5]]},
-  treant:{n:'Древний энт',e:'🌳',hp:220,atk:26,spd:1.7,xp:46,g:[20,55],dr:[['wood',.9],['moss',.6],['steel_ing',.2]]}}
+  treant:{n:'Древний энт',e:'🌳',hp:220,atk:26,spd:1.7,xp:46,g:[20,55],dr:[['wood',.9],['moss',.6],['steel_ing',.2]]},
+  sprite:{n:'Лесная фея',e:'🧚',bio:['forest','jungle'],hp:50,atk:18,spd:3.5,xp:24,g:[6,18],rng:1,dr:[['moon',.5],['moss',.4]]},
+  beetle:{n:'Рогатый жук',e:'🪲',bio:['jungle','forest'],hp:170,atk:22,spd:2.2,xp:40,g:[12,34],sz:1.2,dr:[['scale',.6],['wood',.5]]}}
 };
 const MON_BY_REG={};
-for(const r in REGMON){MON_BY_REG[r]=[];for(const k in REGMON[r]){const m=REGMON[r][k];m.id=k;m.bio=[];m.reg=r;MON[k]=m;MON_BY_REG[r].push(m);}}
+for(const r in REGMON){MON_BY_REG[r]=[];for(const k in REGMON[r]){const m=REGMON[r][k];m.id=k;m.bio=m.bio||[];m.reg=r;MON[k]=m;MON_BY_REG[r].push(m);}}
+for(const k in MON){const m=MON[k];if(m.reg&&m.bio.length)for(const bb of m.bio)MON_BY_BIO[bb].push(m);}
 MON.imp.e='👿';
 
 /* ---------- Мировые боссы ---------- */
@@ -761,7 +773,7 @@ let RIFTS=[];
 function genRifts(){
   const rng=mulberry(SEED+777);RIFTS.length=0;
   let tries=0;
-  while(RIFTS.length<4&&tries++<40000){
+  while(RIFTS.length<6&&tries++<50000){
     const x=Math.floor(20+rng()*(W-40)),y=Math.floor(20+rng()*(H-40));
     if(B[y*W+x]!==BI.mountain)continue;
     if(towns.some(t=>dist(t.x,t.y,x,y)<60))continue;
@@ -811,7 +823,7 @@ function placeTowns(){
   }
   if(!first)first=[W>>1,H>>1];
   cand.push({x:first[0],y:first[1],reg:regionAt(first[0],first[1])});
-  const WANT={kingdom:6,samurai:5,viking:5,sultan:5,elf:5};
+  const WANT={kingdom:7,samurai:6,viking:6,sultan:6,elf:6};
   for(const md of [150,120,95,70,52]){
     const far=(cx,cy)=>!cand.some(c=>dist(c.x,c.y,cx,cy)<md);
     for(const r of REG_IDS){
@@ -824,7 +836,7 @@ function placeTowns(){
   }
   const seen=reachable(first[0],first[1]);REACH=seen;
   towns=[];const used=new Set(),ord={};
-  const cap={kingdom:5,samurai:4,viking:4,sultan:4,elf:4},cnt={};
+  const cap={kingdom:7,samurai:6,viking:6,sultan:6,elf:6},cnt={};
   cand.forEach(c=>{
     if(!seen[c.y*W+c.x]&&towns.length)return;
     if((cnt[c.reg]||0)>=cap[c.reg])return;cnt[c.reg]=(cnt[c.reg]||0)+1;
@@ -1199,7 +1211,8 @@ function shopStock(town){
   const ids=['potion_s','ether','grilled','roast','wood','coal','herb','fish','meat','hide'];
   if(town.tier>=1)ids.push('potion_m','stew');if(town.tier>=3)ids.push('potion_l');
   const lo=Math.min(town.tier,3),hi=town.kind==='village'?lo:Math.min(town.tier+2,5);
-  for(let t=lo;t<=hi;t++){for(const c in WCAT)ids.push('w_'+c+'_'+t);ids.push('a_'+t);}
+  const cats=(town.kind==='capital'||town.tier>=3)?Object.keys(WCAT):(REG_WCAT[town.reg]||Object.keys(WCAT));
+  for(let t=lo;t<=hi;t++){for(const c of cats)ids.push('w_'+c+'_'+t);ids.push('a_'+t);}
   if(town.tier>=1)ids.push('am_life','am_rage','am_wind','am_luck','am_guard');
   if(town.tier>=1&&!P.mount)ids.push('mount_horse');
   if(town.tier>=2)ids.push('egg_wild');
@@ -3226,6 +3239,32 @@ function rrect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);
 function softShadow(px,py,rx,ry){const g=ctx.createRadialGradient(px,py,0,px,py,rx);g.addColorStop(0,'rgba(0,0,0,.42)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.save();ctx.translate(0,py);ctx.scale(1,ry/rx);ctx.translate(0,-py);ctx.fillStyle=g;ctx.beginPath();ctx.arc(px,py,rx,0,6.283);ctx.fill();ctx.restore();}
 
 /* Человечек: тень, ноги, туловище с градиентом, руки, голова с бликом, волосы, глаза */
+function drawRegionOutfit(reg,px,py,ts,hx,hy,hr){
+  if(reg==='samurai'){
+    ctx.fillStyle='#d8c088';ctx.beginPath();ctx.moveTo(hx-hr*1.7,hy+hr*.15);ctx.lineTo(hx,hy-hr*1.35);ctx.lineTo(hx+hr*1.7,hy+hr*.15);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#8a6a3a';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.strokeStyle='rgba(0,0,0,.18)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(hx-hr*1.1,hy-hr*.35);ctx.lineTo(hx+hr*1.1,hy-hr*.35);ctx.moveTo(hx-hr*.6,hy-hr*.75);ctx.lineTo(hx+hr*.6,hy-hr*.75);ctx.stroke();
+  }else if(reg==='viking'){
+    ctx.fillStyle='#6a4a2e';ctx.beginPath();ctx.arc(hx,hy-hr*.15,hr*1.18,3.14,6.283);ctx.fill();
+    ctx.fillStyle='#c9b18a';ctx.beginPath();ctx.arc(hx,hy-hr*.32,hr*1.02,3.25,6.05);ctx.fill();
+    ctx.strokeStyle='#e8e0cc';ctx.lineWidth=Math.max(2,ts*.06);ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(hx-hr*1.05,hy-hr*.4);ctx.quadraticCurveTo(hx-hr*1.65,hy-hr*1.15,hx-hr*1.15,hy-hr*1.75);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(hx+hr*1.05,hy-hr*.4);ctx.quadraticCurveTo(hx+hr*1.65,hy-hr*1.15,hx+hr*1.15,hy-hr*1.75);ctx.stroke();ctx.lineCap='butt';
+  }else if(reg==='sultan'){
+    ctx.fillStyle='#efe6d0';ctx.beginPath();ctx.ellipse(hx,hy-hr*.5,hr*1.14,hr*.75,0,3.14,6.283);ctx.fill();
+    ctx.fillStyle='#d8c8a8';ctx.beginPath();ctx.ellipse(hx,hy-hr*.85,hr*1.02,hr*.45,0,3.14,6.283);ctx.fill();
+    ctx.fillStyle='#2fa39a';ctx.beginPath();ctx.arc(hx,hy-hr*1.02,hr*.3,0,6.283);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.arc(hx-hr*.1,hy-hr*1.1,hr*.11,0,6.283);ctx.fill();
+  }else if(reg==='elf'){
+    ctx.fillStyle='#4aa85a';ctx.beginPath();ctx.arc(hx,hy-hr*.15,hr*1.2,3.14,6.283);ctx.fill();
+    ctx.fillStyle='#3f8a4e';ctx.beginPath();ctx.moveTo(hx,hy-hr*1.55);ctx.quadraticCurveTo(hx+hr*.85,hy-hr*1.15,hx,hy-hr*.6);ctx.quadraticCurveTo(hx-hr*.85,hy-hr*1.15,hx,hy-hr*1.55);ctx.fill();
+    ctx.fillStyle='rgba(240,230,160,.85)';ctx.beginPath();ctx.arc(hx,hy-hr*1.02,hr*.17,0,6.283);ctx.fill();
+  }else{
+    ctx.strokeStyle='#aab7c6';ctx.lineWidth=Math.max(2,ts*.05);
+    ctx.beginPath();ctx.arc(hx,hy,hr*1.05,3.45,6.05);ctx.stroke();
+    ctx.fillStyle='#d7dfe9';for(const k of[-1,1]){ctx.beginPath();ctx.arc(hx+k*hr*.7,hy-hr*.85,hr*.14,0,6.283);ctx.fill();}
+  }
+}
 function drawHumanoid(px,py,ts,t,o){
   const sc=o.sc||1,ph=o.ph||0,mv=!!o.moving,bob=mv?Math.sin(t*12+ph)*ts*.035:Math.sin(t*2+ph)*ts*.008,step=mv?Math.sin(t*12+ph):0;
   const fx=o.fx||0,fy=o.fy==null?1:o.fy,up=fy<-.35;
@@ -3409,6 +3448,7 @@ function drawNpc(m,px,py,ts,t,near){
   const o={col,skin:m.skin,hair:r==='elder'?'#e6e6ee':m.hair,sc,moving:(m.mv||0)>0,fx:m.fx,fy:m.fy,ph:m.ph,belt:'#2b1d12'};
   if(r==='smith'||r==='inn')o.apron=r==='smith'?'#3a2f2a':'#e9e4d4';
   const hd=drawHumanoid(px,py,ts,t,o),hx=hd.hx,hy=hd.hy,hr=hd.hr;
+  if(!['guard','king','merchant','alch','elder'].includes(r)){const rg2=(G.npcTown>=0&&towns[G.npcTown])?towns[G.npcTown].reg:(G.in&&G.in.town?G.in.town.reg:'kingdom');drawRegionOutfit(rg2,px,py,ts,hx,hy,hr);}
   if(m.race==='elf'){ctx.fillStyle=m.hair||'#e8d8b0';for(const s2 of[-1,1]){ctx.beginPath();ctx.moveTo(hx+s2*hr*.6,hy-hr*.1);ctx.lineTo(hx+s2*hr*1.4,hy-hr*.7);ctx.lineTo(hx+s2*hr*.7,hy-hr*.4);ctx.closePath();ctx.fill();}}
   else if(m.race==='beast'){ctx.fillStyle=m.hair||'#a8683a';for(const s2 of[-1,1]){ctx.beginPath();ctx.moveTo(hx+s2*hr*.4,hy-hr*.7);ctx.lineTo(hx+s2*hr*.9,hy-hr*1.5);ctx.lineTo(hx+s2*hr*1.05,hy-hr*.6);ctx.closePath();ctx.fill();}}
   else if(m.race==='drac'){ctx.strokeStyle='#e8e3d0';ctx.lineWidth=2;ctx.lineCap='round';for(const s2 of[-1,1]){ctx.beginPath();ctx.moveTo(hx+s2*hr*.5,hy-hr*.7);ctx.lineTo(hx+s2*hr*1.1,hy-hr*1.3);ctx.stroke();}ctx.lineCap='butt';}
@@ -4735,6 +4775,7 @@ function drawAdv(a,px,py,ts,t){
   const hd=drawHumanoid(px,py,ts,t,o),hr=hd.hr;
   if(a.sex==='ж'){ctx.fillStyle=a.col||'#a85a7a';ctx.strokeStyle='#2b1d12';ctx.lineWidth=1.5;
     ctx.beginPath();ctx.moveTo(px-ts*.16,py-ts*.08);ctx.lineTo(px+ts*.16,py-ts*.08);ctx.lineTo(px+ts*.26,py+ts*.3);ctx.lineTo(px-ts*.26,py+ts*.3);ctx.closePath();ctx.fill();ctx.stroke();}
+  if(a.reg)drawRegionOutfit(a.reg,px,py,ts,hd.hx,hd.hy,hr);
   const sw=a.swing>0?(1-a.swing/.2)-.5:0,an=Math.atan2(a.fy,a.fx)+sw*1.7,ca=Math.cos(an),sa=Math.sin(an),wt=a.wt;
   ctx.strokeStyle=wt==='bow'?'#c9a063':'#dfe6f2';ctx.lineWidth=wt==='dagger'?2.4:4;ctx.lineCap='round';
   if(wt==='bow'){ctx.beginPath();ctx.arc(px+ca*ts*.3,py+sa*ts*.3,ts*.22,an-1.1,an+1.1);ctx.stroke();}

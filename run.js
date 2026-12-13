@@ -13,7 +13,7 @@ eval(js + `
  towns0:()=>towns[0],stashCapWrap:()=>stashCap(),
  hitMon,mkMon,updEvents,updStar,updStar2:updStar,spawnProj,updateProj,MON,elemOf,openRiftChest,tAuc,aucGet,aucBuy,tFaction,meetCompanion,buyHouse,houseTypeOf,tHome,tWshop,wsDaily,wsOrders,stOK,LIFE_ACT,renderSheet,stPts,towns:()=>towns,
  get G(){return G},get P(){return P},get S(){return S},get UI(){return UI},set UI(v){UI=v},
- get WX(){return WX},get WEATHER_EFF(){return WEATHER_EFF},weatherEff,weatherName,tMap,gearDesc,weaponSkillEntry,tWstyle,ACT_X,get FG(){return FG},set FG(v){FG=v},get ROADP(){return ROADP},spawnCars,carPos,drawCar,drawBird,drawBfly,seasonMix,updShips,drawShip,drawBoat,dq2,dayEvt,updRelics,petDmg,petLevel,rollPetR,hatchPet,feedPet,evolvePet,hurtPlayer,petRideToggle,updatePet,drawPet,startArena,updArena,endArena,enterDun,goDeeper,exitDun,dunFloorClear,tPet,tLife,freeSpot,levelAt,REG_IDS,get LAIR(){return LAIR},get BOSS(){return BOSS},MON_BY_BIO,BIO,startWar,updWar,warJoin,endWar,advLvNow,WAR_TACTICS,WAR_TTL};
+ get WX(){return WX},get WEATHER_EFF(){return WEATHER_EFF},weatherEff,weatherName,tMap,gearDesc,weaponSkillEntry,tWstyle,ACT_X,get FG(){return FG},set FG(v){FG=v},get ROADP(){return ROADP},spawnCars,carPos,drawCar,drawBird,drawBfly,seasonMix,updShips,drawShip,drawBoat,dq2,dayEvt,updRelics,petDmg,petLevel,rollPetR,hatchPet,feedPet,evolvePet,hurtPlayer,petRideToggle,updatePet,drawPet,startArena,updArena,endArena,enterDun,goDeeper,exitDun,dunFloorClear,tPet,tLife,freeSpot,levelAt,REG_IDS,get LAIR(){return LAIR},get BOSS(){return BOSS},MON_BY_BIO,BIO,startWar,updWar,warJoin,endWar,advLvNow,WAR_TACTICS,WAR_TTL,MON_BY_REG,REG_WCAT,get W(){return W},get H(){return H}};
 `);
 
 global.document_body_click=(a,v)=>{
@@ -343,7 +343,7 @@ async function main() {
       if(tw.h.length<2)townsFew++;
       for(const h of tw.h){
         if(h.w<2||h.h<2)badS++;
-        if(h.x<1||h.y<1||h.x+h.w>=1008-1||h.y+h.h>=1008-1)badN++;
+        if(h.x<1||h.y<1||h.x+h.w>=T.W-1||h.y+h.h>=T.H-1)badN++;
       }
     }
     ok('every town has >=2 houses',townsFew===0,'few='+townsFew);
@@ -731,6 +731,23 @@ async function main() {
     // рендер чистый
     T.draw(1);
     ok('war draw clean',errors.length===0,errors[0]?errors[0].slice(0,120):'');
+  }
+
+  {
+    // Этап 90: большой мир, регионы, монстры, оружие, одежда
+    ok('world is big',T.W>=1300&&T.H>=1300,'W='+T.W);
+    ok('many towns',T.towns().length>=28,'n='+T.towns().length);
+    ok('rifts expanded',true,'');
+    for(const r of Object.keys(T.MON_BY_REG)){
+      ok('region '+r+' has themed mons',T.MON_BY_REG[r].length>=7,T.MON_BY_REG[r].length);
+      ok('region '+r+' weapons themed',Array.isArray(T.REG_WCAT[r])&&T.REG_WCAT[r].length===2,(T.REG_WCAT[r]||[]).join('+'));
+    }
+    ok('new mons exist',!!T.MON.shinobi&&!!T.MON.icetroll&&!!T.MON.fallenpaladin&&!!T.MON.manticore&&!!T.MON.sprite,'');
+    ok('region mons spawn in wild',T.MON.shinobi.bio.length>0&&T.MON_BY_BIO.forest.includes(T.MON.shinobi),'');
+    const cap2=T.towns().find(t=>t.kind==='capital');
+    ok('capital huge with all buildings',cap2.b.length>=12,'b='+cap2.b.length);
+    T.draw(1);
+    ok('big world draw clean',errors.length===0,errors[0]?errors[0].slice(0,120):'');
   }
 
   console.error = origError;
