@@ -2239,7 +2239,7 @@ function crPrevDraw(t){
   const ts=44,px=RW/2,py=RH*.56;
   const hd=drawHumanoid(px,py,ts,t,{col:CR.color||'#c65a2e',skin,hair:shade(CR.color||'#c65a2e',-70),moving:true,fx:0,fy:1,cape:true,belt:'#3a2a1a',race:CR.race,wkind:(function(){const w=CL[CR.cls]&&CL[CR.cls].w;return (w==='sword'||w==='dagger'||w==='bow'||w==='staff'||w==='hammer')?w:null;})()});
   const cat=c.w,kind=cat==='staff'?'magic':cat==='hammer'?'hammer':cat;
-  if(!hd.wspr)heldWeapon(hd.handR.x,hd.handR.y,Math.sin(t*1.8)*.06-.5,ts*(cat==='dagger'?.38:cat==='staff'?.55:.6),kind,'#dfe6f2',0,ts,t);
+  if(!hd.spr)heldWeapon(hd.handR.x,hd.handR.y,Math.sin(t*1.8)*.06-.5,ts*(cat==='dagger'?.38:cat==='staff'?.55:.6),kind,'#dfe6f2',0,ts,t);
   ctx.restore();
   try{crCtx.clearRect(0,0,RW,RH);crCtx.drawImage(cv,0,0,RW*dpr,RH*dpr,0,0,RW,RH);}catch(e){}
 }
@@ -3521,7 +3521,7 @@ function drawPlayer(px,py,ts,t){
   const wst=P.wstyle||{},wc=wp?(wst.col||(IT[wp.id].leg?'#ffd76a':TIER_COL[IT[wp.id].tier]||'#e6e8f2')):'#e6e8f2';
   const hand=P.fx<0?hd.handL:hd.handR;
   ctx.lineCap='round';
-  if(wt==='bow'&&!hd.wspr){ // лук: дуга + натягивающаяся тетива
+  if(wt==='bow'&&!hd.spr){ // лук: дуга + натягивающаяся тетива (только в кодовом фолбэке)
     const bx=hand.x+Math.cos(base)*ts*.08,by=hand.y+Math.sin(base)*ts*.08;
     ctx.strokeStyle='#c9a063';ctx.lineWidth=3.6;
     ctx.beginPath();ctx.arc(bx,by,ts*.24,base-1.15,base+1.15);ctx.stroke();
@@ -3555,7 +3555,7 @@ function drawPlayer(px,py,ts,t){
       else{const lg=(wp&&IT[wp.id].leg)?'rgba(255,215,106,':'rgba(240,244,255,';
         ctx.strokeStyle=lg+(.4*(1-prog))+')';ctx.lineWidth=ts*.07;
         ctx.beginPath();ctx.arc(px,py,ts*.52,base-.9+prog*2.1-.75,base-.9+prog*2.1);ctx.stroke();}}
-    if(!hd.wspr)heldWeapon(hand.x,hand.y,wa,len,kind,wc,u,ts,t);
+    if(!hd.spr)heldWeapon(hand.x,hand.y,wa,len,kind,wc,u,ts,t);
   }
   ctx.lineCap='butt';ctx.globalAlpha=1;
   ctx.font='800 '+Math.round(ts*.3)+'px Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.lineWidth=3;ctx.strokeStyle='#000';ctx.strokeText(P.name,px,py-ts*.56);ctx.fillStyle='#fff';ctx.fillText(P.name,px,py-ts*.56);
@@ -6597,7 +6597,7 @@ function drawMon(m,px,py,ts,t){
   if(m.lg&&m.lg.ph===0){const L=m.lg,k=1-L.t/.5;ctx.save();ctx.translate(px,py+sz*.25);ctx.rotate(Math.atan2(L.dy,L.dx));ctx.fillStyle='rgba(255,60,60,'+(.12+.3*k)+')';ctx.fillRect(0,-ts*.3,ts*4.2,ts*.6);ctx.strokeStyle='rgba(255,90,90,'+(.4+.5*k)+')';ctx.lineWidth=2;ctx.strokeRect(0,-ts*.3,ts*4.2,ts*.6);ctx.restore();}
   if(m.wind>0){const k=1-m.wind/(m.slam?.85:m.boss?.4:m.elite?.5:.42),rr=m.slam?ts*2.6:sz*(.5+.7*(1-k));ctx.strokeStyle='rgba(255,60,60,'+(.35+.5*k)+')';ctx.lineWidth=3;ctx.beginPath();ctx.arc(px,py+sz*.2,rr,0,6.283);ctx.stroke();ctx.fillStyle='rgba(255,60,60,'+(.12+.2*k)+')';ctx.beginPath();ctx.arc(px,py+sz*.2,m.slam?rr*k:sz*.5*(1+k*.4),0,6.283);ctx.fill();ctx.font='900 '+Math.round(ts*.5)+'px Nunito,sans-serif';ctx.textAlign='center';ctx.fillStyle='#ff5a5a';ctx.strokeStyle='#000';ctx.lineWidth=3;ctx.strokeText('!',px,py-sz*.7);ctx.fillText('!',px,py-sz*.7);}
   const j=m.st>0?Math.sin(t*40)*2:0;if(m.sl>0){ctx.globalAlpha=.8;}
-  if(!drawMonSprite(m,px+j,py,sz,t)&&!drawCreature(m,px+j,py,sz,t)){ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=6;ctx.shadowOffsetY=3;emo(m.e,px+j,py+Math.sin(t*6+m.x)*ts*.02,sz);ctx.shadowBlur=0;ctx.shadowOffsetY=0;}ctx.globalAlpha=1;
+  if(!drawMonLpc(m,px+j,py,sz,t)&&!drawMonSprite(m,px+j,py,sz,t)&&!drawCreature(m,px+j,py,sz,t)){ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=6;ctx.shadowOffsetY=3;emo(m.e,px+j,py+Math.sin(t*6+m.x)*ts*.02,sz);ctx.shadowBlur=0;ctx.shadowOffsetY=0;}ctx.globalAlpha=1;
   if(m.burn>0){ctx.globalAlpha=.3+.14*Math.sin(t*9);ctx.fillStyle='#ff8a3a';ctx.beginPath();ctx.arc(px,py-sz*.15,sz*.42,0,6.283);ctx.fill();ctx.globalAlpha=1;}
   if(m.chill>0){ctx.globalAlpha=.3;ctx.fillStyle='#9fd8ff';ctx.beginPath();ctx.arc(px,py-sz*.1,sz*.45,0,6.283);ctx.fill();ctx.globalAlpha=1;}
   if(m.psn>0){ctx.globalAlpha=.28;ctx.fillStyle='#7ed67e';ctx.beginPath();ctx.arc(px,py-sz*.15,sz*.4,0,6.283);ctx.fill();ctx.globalAlpha=1;}
@@ -7412,7 +7412,7 @@ function lpcDraw(o){
     const sx=fr*64,sy=row*64;
     const drawL=e=>{if(!e||!e.ok)return;try{ctx.drawImage(e.im,sx,sy,64,64,dx,dy,S,S);}catch(err){}};
     if(look.wings)drawL(L_wings('bg',an,['white','gray','chestnut']));
-    if(look.horns)drawL(L_horns('bg',an));
+    if(look.horns||o.horns)drawL(L_horns('bg',an));
     let wspr=false,wepBack=null,wepFront=null;
     if(o.wkind){
       const w=weaponSheet(o.wkind,an,dir,o.wtier);
@@ -7423,12 +7423,13 @@ function lpcDraw(o){
     let body=o.child?L_child(an):L_body(sex,an);
     if(!body||!body.ok)return{ok:false,bad:!!(body&&body.bad),wspr:false};
     if(skinHex&&skinHex!=='#f3d7b5')body=tinted(body,skinHex,.4);
-    const ears=look.ears?earSheets(look.ears,an):null;
+    const earSt=look.ears||o.ears;
+    const ears=earSt?earSheets(earSt,an):null;
     if(ears&&ears.bg)drawL(ears.bg);
     drawL(body);
-    drawL(L_hair(o.hairStyle||'bangs',sex,an));
+    if(o.hairStyle!=='none')drawL(L_hair(o.hairStyle||'bangs',sex,an));
     if(ears&&ears.fg)drawL(ears.fg);
-    if(look.horns)drawL(L_horns('fg',an));
+    if(look.horns||o.horns)drawL(L_horns('fg',an));
     drawL(L_pants(sex,an));
     drawL(L_shoes(sex,an));
     const torso=(o.tier!=null)?L_armor(o.tier,sex,an):null;
@@ -7509,8 +7510,7 @@ function animalDraw(m,px,py,ts,t,near){
   }catch(e){return false;}
 }
 /* монстры-звери из megapack: кабан→свинья, волк→пёс, жаба→жаба */
-const MONSPR={boar:{sp:'pig'},wolf:{sp:'dog'},icewolf:{sp:'dog',tint:'#9fd8ff'},frog:{sp:'frog'}};
-function drawMonSprite(m,px,py,sz,t){
+const MONSPR={boar:{sp:'pig'},wolf:{sp:'dog'},icewolf:{sp:'dog',tint:'#9fd8ff'},frog:{sp:'frog'}};function drawMonSprite(m,px,py,sz,t){
   try{
     const c=MONSPR[m.id];if(!c)return false;
     const moving=(m.mv||0)>0;
@@ -7527,6 +7527,34 @@ function drawMonSprite(m,px,py,sz,t){
     ctx.drawImage(img,f*s.fw,0,s.fw,s.fh,-S/2,-S,S,S);
     ctx.restore();
     return true;
+  }catch(e){return false;}
+}
+/* монстры-гуманоиды, слепленные из LPC-частей по описанию бестиария; оружие — в руках */
+const MON_LPC={
+  goblin:{skin:'#7ea24e',ears:'big',tier:1,wkind:'dagger',wtier:1,cloth:'#4a7a3a',hair:'none'},
+  bandit:{skin:'#e8c8a0',tier:1,wkind:'sword',wtier:2,cloth:'#6a4a2e',hair:'bedhead'},
+  mummy:{skin:'#d8cdb0',cloth:'#e8e2d0',hair:'none',wkind:null},
+  witch:{sex:'female',skin:'#e0d0c0',cloth:'#7a4fc0',hair:'long',wkind:'staff',wtier:2},
+  skeleton:{skin:'#e8e8ee',cloth:'#9aa0ac',hair:'none',wkind:'sword',wtier:2},
+  imp:{skin:'#d86a4a',horns:true,wkind:'dagger',wtier:2,cloth:'#8a2f2a',hair:'none'},
+  yeti:{skin:'#eef2f6',cloth:'#dfe8f0',hair:'none',wkind:null,sc:1.15},
+  banshee:{sex:'female',skin:'#dfe6f2',cloth:'#5a6a8a',hair:'loose',wkind:'staff',wtier:3},
+  abyssknight:{skin:'#3a3f5a',tier:5,wkind:'sword',wtier:5,cloth:'#2a2f4a',hair:'none'},
+  cursedknight:{skin:'#8a94a8',tier:4,wkind:'sword',wtier:4,cloth:'#4a4a58',hair:'none'},
+  ancientconstruct:{skin:'#a8acb4',cloth:'#8a8e98',hair:'none',wkind:null,sc:1.1},
+  golem:{skin:'#a8acb4',cloth:'#8a8e98',hair:'none',wkind:null,sc:1.1},
+  crystalgolem:{skin:'#b8a6e0',cloth:'#8a7ab8',hair:'none',wkind:null,sc:1.2},
+  magmagolem:{skin:'#c86a3a',cloth:'#a84a2a',hair:'none',wkind:null,sc:1.25}
+};
+function drawMonLpc(m,px,py,sz,t){
+  try{
+    const c=MON_LPC[m.id];if(!c)return false;
+    const st=animOf({mv:m.mv,fx:m.fx,fy:m.fy,ph:m.ph,li:m.li,x:m.x,atk:m.atk},false);
+    const r=lpcDraw({px,py,ts:sz/1.14,t,race:'human',sex:c.sex==='female'?'female':'male',
+      anim:st.an,frame:st.fr,dir:st.dir,colHex:c.cloth,tier:(c.tier!=null)?c.tier:null,
+      wkind:c.wkind||null,wtier:c.wtier||1,wglow:null,sc:c.sc||1,child:0,
+      skin:c.skin,hairStyle:c.hair||undefined});
+    return !!(r&&r.ok);
   }catch(e){return false;}
 }
 
