@@ -6705,7 +6705,7 @@ function drawMini(){
   for(const t of towns){const x=(t.x+.5-sx)*s,y=(t.y+.5-sy)*s;if(x>0&&y>0&&x<mini.width&&y<mini.height){mg.fillStyle='#f0b84a';const q=t.kind==='castle'?4:t.kind==='village'?2:3;mg.fillRect(x-q,y-q,q*2,q*2);}}
   for(let di=0;di<DENS.length;di++){const d=DENS[di];if(!isDisc(d.x,d.y))continue;const x=(d.x-sx)*s,y=(d.y-sy)*s;if(x>0&&y>0&&x<mini.width&&y<mini.height){mg.fillStyle=DEN_TIER[d.tier].col;mg.fillRect(x-2,y-2,4,4);}}
   for(const r in LAIR){const L=LAIR[r];if(!L||!isDisc(L.x,L.y))continue;const x=(L.x-sx)*s,y=(L.y-sy)*s;if(x>0&&y>0&&x<mini.width&&y<mini.height){mg.fillStyle=G.bs[r]&&G.bs[r].dead?'#777':(WB[r]&&WB[r].ax?'#c28aff':'#ff4a4a');mg.beginPath();mg.moveTo(x,y-4);mg.lineTo(x+4,y+3);mg.lineTo(x-4,y+3);mg.fill();}}
-  mg.fillStyle='#ef6b73';for(const m of G.mons){if(m.dead)continue;const x=(m.x-sx)*s,y=(m.y-sy)*s;if(x>0&&y>0&&x<mini.width&&y<mini.height)mg.fillRect(x-1,y-1,3,3);}
+  for(const m of G.mons){if(m.dead)continue;const x=(m.x-sx)*s,y=(m.y-sy)*s;if(x>0&&y>0&&x<mini.width&&y<mini.height){mg.fillStyle='#1c060a';mg.fillRect(x-2.5,y-2.5,5,5);mg.fillStyle=m.boss?'#ff2a3a':m.elite?'#ffa04a':'#ff5a5a';mg.fillRect(x-1.5,y-1.5,3,3);}}
   for(const a of (G.advs||[])){const x=(a.x-sx)*s,y=(a.y-sy)*s;if(x>0&&y>0&&x<mini.width&&y<mini.height){mg.fillStyle=a.hired?'#62d6c4':'#ffd36a';mg.fillRect(x-2,y-2,4,4);}}
   mg.fillStyle='#fff';mg.beginPath();mg.arc(mini.width/2,mini.height/2,3.5,0,6.283);mg.fill();
 }
@@ -7498,7 +7498,7 @@ function animalDraw(m,px,py,ts,t,near){
     if(!s)return false;
     const f=Math.floor(t*(r==='bird'?10:r==='cat'||r==='dog'?8:5))%s.n;
     const moving=(m.mv||0)>0;
-    const S=ts*(r==='bird'?.55:r==='cat'?.85:r==='frog'?.7:.95)*(m.sz||1);
+    const S=ts*(r==='bird'?.9:r==='cat'?1.35:r==='frog'?1.1:1.5)*(m.sz||1);
     const bob=moving?-Math.abs(Math.sin(t*10))*ts*.08:(r==='bird'?-ts*.5+Math.sin(t*3+(m.ph||0))*ts*.1:Math.sin(t*2+(m.ph||0))*ts*.02);
     const fx=(m.fx||0)<0?-1:1;
     ctx.save();ctx.translate(px,py+ts*.32+bob);ctx.scale(fx,1);
@@ -7752,6 +7752,39 @@ if(typeof drawHouse==='function'&&!window.__LPC._houseWrapped){
       }
     }catch(e){}
     return _dh(hs,ox,oy,ts,reg);
+  };
+}
+/* спецздания (рынок, гильдия, кузница, дворец...) — готовые спрайты домов вместо кодовых треугольников */
+if(typeof drawBld==='function'&&!window.__LPC._bldWrapped){
+  window.__LPC._bldWrapped=true;
+  const _db=drawBld;
+  const BLD_BIG={court:1,estate:1,dragonh:1,moonh:1,beasth:1,guild:1};
+  const BLD_SIGN={court:'#ffd36a',smith:'#ffb070',alch:'#7ee5d8',inn:'#ffd36a',market:'#f0d070'};
+  drawBld=function(b,ox,oy,ts,hot,reg){
+    try{
+      if(VIL.ok){
+        const d=BLD[b.k]||{n:b.k},x=ox+b.x*ts,y=oy+b.y*ts,w=b.w*ts,h=b.h*ts,t=performance.now()/1000;
+        const sets=HOUSE_REG[reg]||['red','blue','green'];
+        const set=(b.k==='dragonh'||b.k==='beasth')?'red':(b.k==='moonh'||b.k==='cabaret')?'blue':sets[Math.floor(hash01(b.x||0,b.y||0,3)*sets.length)%sets.length];
+        const SS=HOUSE_SETS[set];
+        const big=BLD_BIG[b.k]||w>ts*2.4;
+        const arr=big?SS.b:SS.s;
+        const spr=arr[Math.floor(hash01(b.x||0,(b.y||0)+11,9)*arr.length)%arr.length];
+        let dw=Math.max(w,ts*2.1)*(big?1.06:1),dh=dw*(spr[3]/spr[2]);
+        const dx=x+w*.5-dw*.5,dy=y+h-dh+ts*.12;
+        softShadow(x+w*.5,y+h*.95,w*.55,ts*.15);
+        ctx.drawImage(VIL.im,spr[0],spr[1],spr[2],spr[3],dx,dy,dw,dh);
+        if(P&&typeof isNight==='function'&&isNight()&&!P.town){glowHex(dx+dw*.22,dy+dh*.52,ts*.62,'#ffd986',.22);glowHex(dx+dw*.78,dy+dh*.52,ts*.62,'#ffd986',.22);}
+        {const sx2=dx+dw*.5,sy2=dy+dh*.3,sw2=ts*.58;
+         ctx.strokeStyle='#2a2a32';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(sx2-sw2*.35,sy2);ctx.lineTo(sx2-sw2*.35,sy2+ts*.12);ctx.moveTo(sx2+sw2*.35,sy2);ctx.lineTo(sx2+sw2*.35,sy2+ts*.12);ctx.stroke();
+         ctx.fillStyle=lgrad(0,sy2+ts*.1,0,sy2+ts*.1+sw2,'#a8743c','#5a3a1a');rrect(sx2-sw2*.5,sy2+ts*.1,sw2,sw2*.8,5);ctx.fill();ctx.strokeStyle='#2a1a0a';ctx.lineWidth=1.5;ctx.stroke();
+         if(typeof canvasGlyph==='function')canvasGlyph(BLD_GLYPH[b.k]||'gem',sx2,sy2+ts*.1+sw2*.4,sw2*.66,BLD_SIGN[b.k]||'#d8c8ff');}
+        ctx.font='800 '+Math.round(ts*.32)+'px Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.strokeStyle='#000';ctx.lineWidth=3;ctx.strokeText(d.n,x+w/2,y-h*.5);ctx.fillStyle=hot?'#62d6c4':'#fff';ctx.fillText(d.n,x+w/2,y-h*.5);
+        if(hot){ctx.strokeStyle='#62d6c4';ctx.lineWidth=2;ctx.strokeRect(x-2,y+ts*.15,w+4,h-ts*.15+4);}
+        return;
+      }
+    }catch(e){}
+    return _db(b,ox,oy,ts,hot,reg);
   };
 }
 /* городские деревья-декор 'oak' — целым спрайтом */
