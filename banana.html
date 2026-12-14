@@ -4397,13 +4397,27 @@ function broGirls(tw){
   return out;
 }
 function broVisitsLeft(){if(P.broD!==dayN()){P.broD=dayN();P.broN=0;}return Math.max(0,3-(P.broN||0));}
-let NT=null,ntRaf=0;
+let NT=null,ntRaf=0,NTH=null;
 function nightStart(o){
   if(screen!=='game'||!P||NT)return;
+  NTH=null;
   NT=Object.assign({ph:Math.random()*6,zc:.5,zw:NIGHT_POSES[0].zw,p:0,hits:0,sum:0,perPose:{},pose:0,poses:[0],over:false,overT:0,fade:0,msg:'Ловите ритм — тапайте, когда бегунок в розовой зоне',msgT:1.8,waiting:.8,last:0,favHit:false},o);
   NT.zw=NIGHT_POSES[NT.pose].zw;
   UI={kind:'night',tab:'x',town:null};$('#sheet').hidden=true;$('#night').hidden=false;
-  $('#nt-title').textContent=o.title;$('#nt-hint').textContent=o.hint||'';
+  $('#nt-title').textContent=o.title;$('#nt-hint').textContent=(o.hint||'')+' Клавиши: «=» — быстро прервать, «_» — продолжить.';
+  ntRenderPoses();cancelAnimationFrame(ntRaf);ntRaf=requestAnimationFrame(ntFrame);
+}
+function nightPause(){
+  if(!NT||NTH)return;
+  cancelAnimationFrame(ntRaf);$('#night').hidden=true;
+  NTH=NT;NT=null;
+  UI={kind:null,tab:'x',town:null};
+  toast('Сцена приостановлена. «_» — продолжить');
+}
+function nightResume(){
+  if(!NTH||NT||screen!=='game'||!P)return;
+  NT=NTH;NTH=null;NT.last=0;
+  UI={kind:'night',tab:'x',town:null};$('#sheet').hidden=true;$('#night').hidden=false;
   ntRenderPoses();cancelAnimationFrame(ntRaf);ntRaf=requestAnimationFrame(ntFrame);
 }
 function ntRenderPoses(){
@@ -7030,8 +7044,9 @@ addEventListener('keydown',e=>{
   if(e.target&&e.target.tagName==='INPUT')return;
   if(screen!=='game'||!P){return;}
   if(UI.kind==='forge'){if(e.code==='Space'||e.code==='Enter'){e.preventDefault();if(!e.repeat){if(FG&&FG.kind==='hold')fgHold=true;else forgeHit();}}return;}
-  if(UI.kind==='night'){if(e.code==='Escape'){e.preventDefault();ntQuit();return;}if((e.code==='Space'||e.code==='Enter')&&!e.repeat){e.preventDefault();ntTap();}return;}
+  if(UI.kind==='night'){if(e.code==='Equal'){e.preventDefault();nightPause();return;}if(e.code==='Escape'){e.preventDefault();ntQuit();return;}if((e.code==='Space'||e.code==='Enter')&&!e.repeat){e.preventDefault();ntTap();}return;}
   if(e.code==='Escape'){isPaused()?closeSheet():openMenu();return;}
+  if(e.code==='Minus'&&NTH){e.preventDefault();nightResume();return;}
   if(isPaused())return;
   keys[e.code]=true;
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
@@ -7066,7 +7081,7 @@ function frame(ms){
 resize();addEventListener('resize',resize);
 showScreen('title');requestAnimationFrame(frame);
 window.__game={get G(){return G;},get P(){return P;},get S(){return S;},startRuntime,newGame,update,draw,frame,saveGame,loadGame,castSkill,basicAttack,spawnMon,craft,addItem,addXp,doInteract,findInteract,openMenu,openStation,renderSheet,get UI(){return UI;},towns:()=>towns,B:()=>B,F:()=>F,tV25,get V25(){return V25},tR3,get R3(){return R3},netHost,netJoin,netSend,netRecv,get NET(){return NET},openNet,
-  get NT(){return NT;},set NT(v){NT=v;},ntTap,nightPose,nightDate,broVisit,broBuyUp,broGirls,nightUnlocked,broPrice,broVisitsLeft};
+  get NT(){return NT;},set NT(v){NT=v;},get NTH(){return NTH;},ntTap,nightPose,nightDate,broVisit,broBuyUp,broGirls,nightUnlocked,broPrice,broVisitsLeft,nightPause,nightResume};
 $('#fg-hit').addEventListener('pointerdown',e=>{e.preventDefault();if(FG&&FG.kind==='hold')fgHold=true;else forgeHit();});
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>$('#fg-hit').addEventListener(ev,()=>{fgHold=false;}));
 $('#fg-done').addEventListener('click',()=>forgeFinish());
