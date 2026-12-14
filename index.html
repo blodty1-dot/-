@@ -7604,6 +7604,8 @@ const L_ears=(st,an)=>st?earSheets(st,an).fg:null;
 const L_horns=(part,an)=>sheet(an2(an).map(a=>A+'head/horns/backwards/adult/'+part+'/'+a+'.png'));
 const L_wings=(part,an,cols)=>{for(const c of cols){const e=sheet(an2(an).map(a=>A+'body/wings/feathered/adult/'+part+'/'+a+'/'+c+'.png'));if(e)return e;}return null;};
 const L_hair=(st,sex,an)=>sheet(an2(an).map(a=>A+'hair/'+st+'/adult/'+a+'.png').concat(an2(an).map(a=>A+'hair/'+st+'/'+sex+'/'+a+'.png'),an2(an).map(a=>A+'hair/bangs/adult/'+a+'.png')));
+const HEAD_RACE={human:'human',elf:'human',delf:'human',orc:'orc',dwarf:'human',lizard:'lizard',demon:'human',angel:'human',beast:'wolf',drac:'lizard',fae:'human',golem:'human',half:'human'};
+const L_head=(hr,hs,an)=>sheet(an2(an).map(a=>A+'head/heads/'+hr+'/'+hs+'/'+a+'.png').concat([A+'head/heads/'+hr+'/male/'+an+'.png']));
 const L_pants=(sex,an)=>sheet(an2(an).map(a=>A+'legs/pants2/thin/'+a+'.png').concat(an2(an).map(a=>A+'legs/pants2/male/'+a+'.png')));
 const L_shoes=(sex,an)=>sheet(an2(an).map(a=>A+'feet/shoes/basic/thin/'+a+'.png').concat(an2(an).map(a=>A+'feet/shoes/basic/male/'+a+'.png')));
 
@@ -7690,9 +7692,7 @@ function lpcDraw(o){
     const dx=o.px-S/2,dy=o.py+ts*.34*sc-S;
     const sx=fr*64,sy=row*64;
     const drawL=(e,f)=>{if(!e||!e.ok)return;try{ctx.drawImage(e.im,(f!=null?f:fr)*64,sy,64,64,dx,dy,S,S);}catch(err){}};
-    /* листы волос/ушей/рогов рассчитаны на голову на 19-25px выше — опускаем к реальной голове тела */
-    const headDrop=o.child?25:(sex==='female'?21:19);
-    const drawLH=e=>{if(!e||!e.ok)return;try{ctx.drawImage(e.im,sx,sy,64,64,dx,dy+headDrop*S/64,S,S);}catch(err){}};
+    const drawLH=e=>{if(!e||!e.ok)return;try{ctx.drawImage(e.im,sx,sy,64,64,dx,dy,S,S);}catch(err){}};
     if(look.wings)drawL(L_wings('bg',an,['white','gray','chestnut']));
     if(look.horns||o.horns)drawLH(L_horns('bg',an));
     let wspr=false,wepBack=null,wepFront=null,wepFr=null;
@@ -7709,6 +7709,10 @@ function lpcDraw(o){
     const ears=earSt?earSheets(earSt,an):null;
     if(ears&&ears.bg)drawLH(ears.bg);
     drawL(body);
+    const hsex=o.child?'child':sex;
+    let head=L_head(HEAD_RACE[o.race]||'human',hsex,an);
+    if(head&&head.ok&&skinHex&&skinHex!=='#f3d7b5')head=tinted(head,skinHex,.4);
+    drawL(head);
     if(o.hairStyle!=='none')drawLH(L_hair(o.hairStyle||'bangs',sex,an));
     if(ears&&ears.fg)drawLH(ears.fg);
     if(look.horns||o.horns)drawLH(L_horns('fg',an));
