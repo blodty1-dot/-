@@ -90,7 +90,7 @@ h4.tier-h{margin:14px 0 6px;font-size:13px;color:var(--mute);font-weight:800;let
 #gprog{position:absolute;left:50%;bottom:30%;width:130px;margin-left:-65px;height:10px;border-radius:6px;background:rgba(5,8,18,.8);border:1px solid var(--line);overflow:hidden}
 #gprog i{display:block;height:100%;width:0;background:var(--mint)}
 @media(max-width:700px){.ab.sk{width:54px;height:54px}.ab.big{width:80px;height:80px}#acts{width:236px}}
-@media(min-width:900px){.hint-k{display:block!important}}
+@media(min-width:900px){.hint-k{display:none!important}}
 
 /* Screens */
 .screen{position:fixed;inset:0;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;z-index:15;background:radial-gradient(1100px 700px at 50% 20%,#1c2550 0%,#0d1222 62%)}
@@ -6255,7 +6255,8 @@ function update(dt){
   if(G.in){updateInterior(dt);G.saveT+=dt;if(G.saveT>30){G.saveT=0;saveGame();}return;}
   G.tn=G.tn||{};
   if(P.town){P.visited=P.visited||{};P.visited[P.town.id]=1;}
-  if(P.town){if(G.npcTown!==P.town.id){G.npcTown=P.town.id;G.npcs=G.tn[P.town.id]||(G.tn[P.town.id]=spawnTownNpcs(P.town));}updateNpcs(dt);}else if(G.npcs.length){G.npcs=[];G.npcTown=-1;}
+  if(P.town){if(G.npcTown!==P.town.id){const keepN=G.npcs.filter(m=>m&&(m.fl||m.wild));G.npcTown=P.town.id;G.npcs=G.tn[P.town.id]||(G.tn[P.town.id]=spawnTownNpcs(P.town));for(const kn of keepN)if(G.npcs.indexOf(kn)<0)G.npcs.push(kn);}updateNpcs(dt);}
+  else{if(G.npcs.some(m=>m&&!m.fl&&!m.wild))G.npcs=G.npcs.filter(m=>m&&(m.fl||m.wild));G.npcTown=-1;updateNpcs(dt);}
   {const ar=P.eq&&P.eq.a?IT[P.eq.a.id]:null;
     if(ar&&ar.lim&&!P.town){G.auraT=(G.auraT||0)-dt;if(G.auraT<=0){G.auraT=.5;G.fx.push({type:'ring',x:P.x,y:P.y,r:.3,t:.6,mt:.6,col:WB[ar.lim].col});}}}
   updateBosses(dt);updateMons(dt);updMonSpawn(dt);updateAdvs(dt);updWar(dt);updateProj(dt);updateZones(dt);updateFx(dt);updEvents(dt);updStar(dt);updRelics(dt);updArena(dt);updatePet(dt);updCars(dt);updFauna(dt);updShips(dt);updJob(dt);
@@ -7605,7 +7606,7 @@ if(window.__ART&&!window.__LPC._npcWrapped){
   const _npc=window.__ART.npc?window.__ART.npc.bind(window.__ART):null;
   window.__ART.npc=function(m,px,py,ts,t,near){
     try{
-      if(m&&(m.role==='cat'||m.role==='dog'||m.role==='bird'||m.role==='frog'))return animalDraw(m,px,py,ts,t,near);
+      if(m&&(m.role==='cat'||m.role==='dog'||m.role==='bird'||m.role==='frog'||m.role==='pig'))return animalDraw(m,px,py,ts,t,near);
       if(m&&(m.role==='guard'||m.role==='thief'||m.role==='villager'||m.role==='adv'||m.role==='child'||m.role==='merchant')){
         if(npcLpcDraw(m,px,py,ts,t)){
           if(near){
@@ -7626,10 +7627,13 @@ if(window.__ART&&!window.__LPC._npcWrapped){
 /* ---------- животные из megapack ---------- */
 const ANIM2={
   cat:[MP+'CatMegaFree/MochiFree/Idle.png',32,32],
+  catRun:[MP+'FreeAnimalPack/JumpCattt.png',32,32],
   dog:[MP+'FreeAnimalPack/GoldenBarking.png',64,64],
+  dogRun:[MP+'FreeAnimalPack/Jumping.png',32,32],
   dogSleep:[MP+'FreeAnimalPack/SleepDog.png',64,64],
   bird:[MP+'FreeAnimalPack/BirdFly.png',16,16],
-  frog:[MP+'FreeAnimalPack/FrogIdle.png',32,32]
+  frog:[MP+'FreeAnimalPack/FrogIdle.png',32,32],
+  pig:[MP+'FreeAnimalPack/PigIdle.png',64,64]
 };
 function strip(src,fw,fh){
   const e=ld(src);
@@ -7640,12 +7644,12 @@ function strip(src,fw,fh){
 function animalDraw(m,px,py,ts,t,near){
   try{
     const r=m.role;
-    const cfg=r==='cat'?ANIM2.cat:r==='dog'?((m.mv||0)>0?ANIM2.dog:ANIM2.dogSleep):r==='bird'?ANIM2.bird:ANIM2.frog;
+    const cfg=r==='cat'?((m.mv||0)>0?ANIM2.catRun:ANIM2.cat):r==='dog'?((m.mv||0)>0?ANIM2.dogRun:ANIM2.dogSleep):r==='bird'?ANIM2.bird:r==='frog'?ANIM2.frog:r==='pig'?ANIM2.pig:ANIM2.cat;
     const s=strip(cfg[0],cfg[1],cfg[2]);
     if(!s)return false;
-    const f=Math.floor(t*(r==='bird'?10:6))%s.n;
+    const f=Math.floor(t*(r==='bird'?10:r==='cat'||r==='dog'?8:5))%s.n;
     const moving=(m.mv||0)>0;
-    const S=ts*(r==='bird'?.55:r==='cat'?.85:.95)*(m.sz||1);
+    const S=ts*(r==='bird'?.55:r==='cat'?.85:r==='frog'?.7:.95)*(m.sz||1);
     const bob=moving?-Math.abs(Math.sin(t*10))*ts*.08:(r==='bird'?-ts*.5+Math.sin(t*3+(m.ph||0))*ts*.1:Math.sin(t*2+(m.ph||0))*ts*.02);
     const fx=(m.fx||0)<0?-1:1;
     ctx.save();ctx.translate(px,py+ts*.32+bob);ctx.scale(fx,1);
@@ -7656,14 +7660,14 @@ function animalDraw(m,px,py,ts,t,near){
     return true;
   }catch(e){return false;}
 }
-const ANIMAL_NAMES={cat:['Мурзик','Дымка','Барсик','Персик','Тень'],dog:['Шарик','Бобик','Рекс','Найда','Гром'],bird:['Чирик','Кеша','Пташка']};
+const ANIMAL_NAMES={cat:['Мурзик','Дымка','Барсик','Персик','Тень'],dog:['Шарик','Бобик','Рекс','Найда','Гром'],bird:['Чирик','Кеша','Пташка'],pig:['Хрюн','Пятачок','Борька','Трюффель','Розочка']};
 if(typeof spawnTownNpcs==='function'&&!window.__LPC._townWrapped){
   window.__LPC._townWrapped=true;
   const _stn=spawnTownNpcs;
   spawnTownNpcs=function(tw){
     const out=_stn.apply(this,arguments);
     try{
-      const kinds=Math.random()<.5?['cat','dog']:['cat','bird'];
+      const r3=Math.random();const kinds=r3<.4?['cat','dog']:r3<.7?['cat','bird']:['dog','pig'];
       kinds.forEach((k,i)=>{
         for(let tr=0;tr<12;tr++){
           const x=tw.x+.5+rnd(-6,6),y=tw.y+.5+rnd(-4,4);
@@ -7769,7 +7773,7 @@ const VIL={ok:false};
   const boot=()=>{VIL.ok=true;VIL.im=e.im;};
   if(e.ok)boot();else{const old=e.im.onload;e.im.onload=()=>{old&&old();boot();};}
 })();
-const GTEX={grass:[[4,2],[10,2],[4,0],[7,2]],road:[[6,1],[9,1],[6,3]],jungle:[[7,2],[8,2]]};
+const GTEX={grass:[[4,2],[10,2],[4,0],[7,2],[10,19],[11,19],[14,19],[16,19]],road:[[6,1],[9,1],[6,3]],jungle:[[7,2],[8,2]]};
 function drawGroundTex(px,py,ts,variants,seed,alpha){
   if(!VIL.ok)return;
   const v=variants[Math.floor(hash01(seed,7,11)*variants.length)%variants.length];
@@ -7787,13 +7791,13 @@ if(typeof borderFx==='function'&&!window.__LPC._tileWrapped){
     try{
       if(VIL.ok&&B[i]!=null){
         const b=B[i];
-        if(R[i]===1||R[i]===3)drawGroundTex(px,py,ts,GTEX.road,x*131+y,.62);
-        else if(b===BI.plains)drawGroundTex(px,py,ts,GTEX.grass,x*57+y,.5);
-        else if(b===BI.forest)drawGroundTex(px,py,ts,GTEX.grass,x*91+y,.6);
-        else if(b===BI.jungle)drawGroundTex(px,py,ts,GTEX.jungle,x*77+y,.55);
-        else if(b===BI.swamp)drawGroundTex(px,py,ts,GTEX.jungle,x*23+y,.45);
-        else if(b===BI.hills)drawGroundTex(px,py,ts,GTEX.grass,x*13+y,.35);
-        else if(b===BI.town)drawGroundTex(px,py,ts,GTEX.road,x*7+y,.42);
+        if(R[i]===1||R[i]===3)drawGroundTex(px,py,ts,GTEX.road,x*131+y,.95);
+        else if(b===BI.plains)drawGroundTex(px,py,ts,GTEX.grass,x*57+y,.85);
+        else if(b===BI.forest)drawGroundTex(px,py,ts,GTEX.grass,x*91+y,.92);
+        else if(b===BI.jungle)drawGroundTex(px,py,ts,GTEX.jungle,x*77+y,.85);
+        else if(b===BI.swamp)drawGroundTex(px,py,ts,GTEX.jungle,x*23+y,.7);
+        else if(b===BI.hills)drawGroundTex(px,py,ts,GTEX.grass,x*13+y,.6);
+        else if(b===BI.town)drawGroundTex(px,py,ts,GTEX.road,x*7+y,.75);
       }
     }catch(e){}
     _bf(px,py,ts,t,x,y,i);
@@ -7924,6 +7928,114 @@ setTimeout(()=>{try{window.AssetManager.preload();}catch(e){}},80);
   };
   if(e.ok)boot();else{const old=e.im.onload;e.im.onload=()=>{old&&old();boot();};}
 })();
+
+/* ---------- блок 10: спрайтовые здания/стены и дикие животные ---------- */
+try{(function(){
+if(window.__SPR2)return;
+window.__SPR2=true;
+
+/* drawBld: лавки/здания из трёх цветных наборов тайлсета (ряды 21/29/37) */
+if(typeof drawBld==='function'&&!window.__LPC._bldWrapped&&typeof VIL!=='undefined'){
+  window.__LPC._bldWrapped=true;
+  const _db=drawBld;
+  const SETROW=[21,29,37],SET_OF={court:0,smith:1,inn:2,alch:2,market:1,guild:2,wshop:1,arms:0,armorsh:2,cloth:1,supply:1,general:1};
+  drawBld=function(b,ox,oy,ts,hot,reg){
+    try{
+      if(VIL.ok){
+        const d=BLD[b.k],x=ox+b.x*ts,y=oy+b.y*ts,w=b.w*ts,h=b.h*ts,t=performance.now()/1000;
+        const set=SET_OF[b.k]!=null?SET_OF[b.k]:Math.floor(hash01(b.x,b.y,3)*3)%3;
+        const r0=SETROW[set];
+        const dh=h*1.5,dy=y+h-dh;
+        ctx.drawImage(VIL.im,0,r0*32,128,128,x-ts*.12,dy,w+ts*.24,dh);
+        if(P&&typeof isNight==='function'&&isNight()&&!P.town){
+          glowHex(x+w*.24,dy+dh*.62,ts*.8,'#ffd986',.2);
+          glowHex(x+w*.76,dy+dh*.62,ts*.8,'#ffd986',.2);
+        }
+        {const sx=x+w*.5,sy2=dy+dh*.06,sw2=ts*.5;
+          ctx.strokeStyle='#2a2a32';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(sx-sw2*.35,sy2);ctx.lineTo(sx-sw2*.35,sy2+ts*.1);ctx.moveTo(sx+sw2*.35,sy2);ctx.lineTo(sx+sw2*.35,sy2+ts*.1);ctx.stroke();
+          ctx.fillStyle=lgrad(0,sy2+ts*.1,0,sy2+ts*.1+sw2,'#a8743c','#5a3a1a');rrect(sx-sw2*.5,sy2+ts*.1,sw2,sw2*.8,5);ctx.fill();ctx.strokeStyle='#2a1a0a';ctx.lineWidth=1.5;ctx.stroke();
+          canvasGlyph(BLD_GLYPH[b.k]||'gem',sx,sy2+ts*.1+sw2*.4,sw2*.62,b.k==='court'?'#ffd36a':b.k==='smith'?'#ffb070':b.k==='alch'?'#7ee5d8':b.k==='inn'?'#ffd36a':b.k==='market'?'#f0d070':'#d8c8ff');}
+        ctx.font='800 '+Math.round(ts*.32)+'px Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.strokeStyle='#000';ctx.lineWidth=3;ctx.strokeText(d.n,x+w/2,y-h*.5);ctx.fillStyle=hot?'#62d6c4':'#fff';ctx.fillText(d.n,x+w/2,y-h*.5);
+        if(hot){ctx.strokeStyle='#62d6c4';ctx.lineWidth=2;ctx.strokeRect(x-2,dy-2,w+4,y+h-dy+4);}
+        return;
+      }
+    }catch(e){}
+    return _db.apply(this,arguments);
+  };
+}
+
+/* drawWall: каменные стены/башни из сланцевых тайлов (11,16)/(15,16) */
+if(typeof drawWall==='function'&&!window.__LPC._wallWrapped&&typeof VIL!=='undefined'){
+  window.__LPC._wallWrapped=true;
+  const _dw=drawWall;
+  drawWall=function(kind,reg,x,y,ts){
+    try{
+      if(VIL.ok&&reg!=='elf'){
+        const sy=REG[reg].sty,tower=kind===10;
+        const base=recolored({ok:true,im:VIL.im,tint:{}},sy.wall)||null;
+        const tile=base&&base.im?base.im:VIL.im;
+        if(tower){
+          const h=ts*1.6;
+          ctx.drawImage(tile,15*32,16*32,32,32,x+ts*.05,y-h*.4,ts*.9,h*.92);
+          ctx.drawImage(VIL.im,0,25*32,96,64,x-ts*.1,y-h*.62,ts*1.2,ts*.62);
+          ctx.fillStyle='#ffe27a';ctx.fillRect(x+ts*.42,y-h*.18,ts*.16,ts*.26);
+          if(P&&typeof isNight==='function'&&isNight())glowHex(x+ts*.5,y-h*.05,ts*.6,'#ffe27a',.25);
+        }else{
+          ctx.drawImage(tile,11*32,16*32,32,32,x,y+ts*.22,ts+1,ts*.78);
+          ctx.fillStyle='rgba(0,0,0,.22)';ctx.fillRect(x,y+ts*.9,ts+1,ts*.1);
+        }
+        return;
+      }
+    }catch(e){}
+    return _dw.apply(this,arguments);
+  };
+}
+
+/* дикие животные в природе: спавн рядом с игроком вне городов */
+if(typeof updateNpcs==='function'&&!window.__LPC._wildWrapped){
+  window.__LPC._wildWrapped=true;
+  const _un=updateNpcs;
+  const WILD_ROLES=['cat','dog','pig','bird','frog'];
+  const W_NAMES={cat:['Мурзик','Дымка','Барсик','Персик','Тень'],dog:['Шарик','Бобик','Рекс','Найда','Гром'],bird:['Чирик','Кеша','Пташка'],frog:['Квакер','Лягуш','Мошка'],pig:['Хрюн','Пятачок','Борька','Трюффель','Розочка']};
+  updateNpcs=function(dt){
+    try{
+      if(typeof P!=='undefined'&&P&&!P.town&&!(G&&G.in)&&G&&G.npcs){
+        const st=window.__WILDST=window.__WILDST||{t:0};
+        st.t+=dt;
+        if(st.t>16){
+          st.t=0;
+          let wild=0;
+          for(let i=G.npcs.length-1;i>=0;i--){
+            const m=G.npcs[i];
+            if(!m)continue;
+            if(WILD_ROLES.indexOf(m.role)>=0&&!m.fl){
+              const dd=Math.hypot(m.x-P.x,m.y-P.y);
+              if(dd>46){G.npcs.splice(i,1);continue;}
+              if(dd<32)wild++;
+            }
+          }
+          if(wild<5){
+            const role=WILD_ROLES[Math.floor(Math.random()*WILD_ROLES.length)];
+            for(let tr=0;tr<10;tr++){
+              const a=Math.random()*6.283,r=10+Math.random()*12;
+              const x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;
+              if(blocked(x,y,.25))continue;
+              let nearTown=false;
+              if(typeof towns!=='undefined')for(const tw of towns){if(dist(x,y,tw.x,tw.y)<15){nearTown=true;break;}}
+              if(nearTown)continue;
+              const np=mkNpc(role,'kingdom',x,y,{n:W_NAMES[role][Math.floor(Math.random()*5)]});
+              np.sz=role==='bird'?.7:role==='pig'?.9:.8;np.wild=true;
+              G.npcs.push(np);
+              break;
+            }
+          }
+        }
+      }
+    }catch(e){}
+    return _un.apply(this,arguments);
+  };
+}
+})()}catch(e){try{console.warn('Sprite block off',e);}catch(x){}}
 
 })();
 }catch(e){try{console.warn('LPC pack off',e);}catch(x){}}
@@ -8819,9 +8931,9 @@ hatchPet=function(id){
 };
 
 /* ---------- 2. Приручение уличных животных ---------- */
-const TAME_NAMES={cat:['Мурзик','Дымка','Барсик','Персик','Тень'],dog:['Шарик','Бобик','Рекс','Найда','Гром'],bird:['Чирик','Кеша','Пташка'],frog:['Квакер','Лягуш','Мошка']};
-const FOOD={cat:'fish',bird:'fish',dog:'meat',frog:'fish'};
-const FBN={cat:{luck:.04},dog:{def:1},bird:{spd:.03},frog:{hp:6}};
+const TAME_NAMES={cat:['Мурзик','Дымка','Барсик','Персик','Тень'],dog:['Шарик','Бобик','Рекс','Найда','Гром'],bird:['Чирик','Кеша','Пташка'],frog:['Квакер','Лягуш','Мошка'],pig:['Хрюн','Пятачок','Борька','Трюффель','Розочка']};
+const FOOD={cat:'fish',bird:'fish',dog:'meat',frog:'fish',pig:'meat'};
+const FBN={cat:{luck:.04},dog:{def:1},bird:{spd:.03},frog:{hp:6},pig:{hp:8,luck:.02}};
 function saveTamed(){try{P.tamed=P0f.tamed.map(t=>({sp:t.sp,n:t.n,act:t.act,loy:t.loy}));}catch(e){}}
 function loadTamed(){try{
   if(P0f.loadDone||!Array.isArray(P.tamed))return;P0f.loadDone=true;
@@ -9082,7 +9194,9 @@ const _di=doInteract;
 doInteract=function(){
   try{
     if(!G.in&&P&&G){
-      const t=findInteract();
+      const wmP=P0f.wm;
+      const wmBlock=wmP&&D(P.x,P.y,wmP.x,wmP.y)<1.9;
+      const t=wmBlock?null:findInteract();
       if(t&&(t.k==='tame'||t.k==='tamef'||t.k==='trader'||t.k==='bpost')){
         try{
           if(t.k==='tame')handleTame(t.npc);
@@ -9122,8 +9236,6 @@ P0f.wild=wildAnimalNear;P0f.follower=followerNear;P0f.trader=traderNear;P0f.post
 P0f.buildPosts=buildPosts;P0f.spawnTraders=spawnTraders;P0f.spawnPostGuards=spawnPostGuards;
 })()}catch(e){try{console.warn('Final touches off',e);}catch(x){}}
 </script>
-
-
 
 </body></html>
 
