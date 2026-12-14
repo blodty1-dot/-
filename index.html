@@ -990,15 +990,18 @@ function buildTown(tw,rng){
   const putHouse=(nx,ny,ww,hh2,ty)=>{tw.h.push({x:nx,y:ny,w:ww,h:hh2,hi:tw.h.length,tid:tw.id,ty});put(nx,ny,ww,hh2,11,2);placed++;};
   for(let hAt=0;hAt<HN;hAt++){
     const ty=kinds[Math.floor(rng()*kinds.length)],T=HOUSE_T[ty];
-    const ww=rng()<.5?T.w:3,hh2=rng()<.5?T.h:2;
     let ok=false;
     const off=Math.floor(rng()*scJ.length);
     for(let k2=0;k2<scJ.length&&!ok;k2++){
       const c=scJ[(off+k2)%scJ.length];
-      ok=tryAt(c,ww,hh2,2,(nx,ny)=>putHouse(nx,ny,ww,hh2,ty));
+      ok=tryAt(c,T.w,T.h,2,(nx,ny)=>putHouse(nx,ny,T.w,T.h,ty));
     }
-    if(!ok)for(let y=tw.y-rh2;y<=tw.y+rh2-hh2&&!ok;y++)for(let x=tw.x-rw2;x<=tw.x+rw2-ww&&!ok;x++)
-      if(rectOK(x,y,ww,hh2,2))putHouse(x,y,ww,hh2,ty),ok=true;
+    if(!ok)for(let k2=0;k2<scJ.length&&!ok;k2++){
+      const c=scJ[(off+k2)%scJ.length];
+      ok=tryAt(c,3,2,2,(nx,ny)=>putHouse(nx,ny,3,2,ty));
+    }
+    if(!ok)for(let y=tw.y-rh2;y<=tw.y+rh2-T.h&&!ok;y++)for(let x=tw.x-rw2;x<=tw.x+rw2-T.w&&!ok;x++)
+      if(rectOK(x,y,T.w,T.h,2))putHouse(x,y,T.w,T.h,ty),ok=true;
   }
   if(wal){
     for(let dy=-rh2;dy<=rh2;dy++)for(let dx=-rw2;dx<=rw2;dx++){
@@ -3083,20 +3086,73 @@ function roomDef(kind,tw,ref,hi){
     O('sofa',7.4,4.7,2.6,1.1,{});O('sofa',1.2,5.3,2.6,1.1,{});O('table',4.6,5.2,2,1.1,{});O('plant',10.6,1.4,.8,.8);
     R('inn',2.3,2.35,{st:'cabaret',tab:'bar',actLabel:'Бар'});
     npcs.push(girlMk(tw,0,'hostess',9.4,4.2,{still:true,fy:1}),girlMk(tw,1,'hostess',2.4,4.8,{still:true,fy:1}),girlMk(tw,2,'hostess',6.2,3.7,{still:true,fy:1}));
-  }else if(P.homes&&P.homes[tw.id+':'+hi]){ // ваш дом
-    w=9;h=7;name='Ваш дом';const hk=tw.id+':'+hi,hl=P.homes[hk].lv;
-    O('bed',.7,1.1,1.7,2.2,{act:'homerest',label:'Кровать: лечь спать',e:'🛏️'});O('hearth',6.4,1.1,2,1.3,{act:'homecook',label:'Очаг: готовить',e:'🍲'});
-    O('table',3.4,3.1,2,1.1,{act:'homeinfo',label:'Стол: управление домом',e:'🏡'});O('shelf',3.3,1.1,2.2,1.1,{});
-    O('chest',.8,4.8,1.1,.8,{act:'stash',label:'Сундук: хранилище',e:'📦'});
-    O('garden',7.0,4.3,1.8,1.3,{act:'garden',label:'Огород: грядки',e:'🌱'});if(hl>=2)O('dummy',.8,3.5,1,1.3,{act:'dummy',label:'Манекен: тренировка',e:'🎯'});if(hl>=2)O('banner',2.7,1.1,.5,1,{solid:false});if(hl>=3)O('shelf',6.2,3.4,2.2,1.1);
-    if(P.spouse&&P.spouse.home===hk){const L=girlLook(P.spouse.id,P.spouse.reg);R('wife',5.5,4.4,{f:1,rom:P.spouse.id,n:P.spouse.n,reg:P.spouse.reg,skin:L.skin,hair:L.hair,col:L.col,gl:L});}
-    return{w,h,objs,npcs,name,key:hk,hk};
-  }else{ // дом
-    w=9;h=7;name='Дом';
-    O('bed',.7,1.1,1.7,2.2,{});O('hearth',6.4,1.1,2,1.3,{});O('table',3.4,3.1,2,1.1,{});O('shelf',3.3,1.1,2.2,1.1,{});
-    const key=tw.id+':'+hi;O('chest',.8,4.8,1.1,.8,{act:'loot',key,label:'Сундук',e:'📦'});
-    R(pick(['villager','villager','elder','child']),5.8,4.1,{still:false});
-    if(Math.random()<.6)R(pick(['villager','child']),2.5,3.4);
+  }else{ // дом: размер, название и планировка — по типу дома (хижина/дом/особняк/башня/кузница/вилла)
+    const owned=P.homes&&P.homes[tw.id+':'+hi];
+    const hk=tw.id+':'+hi,hl=owned?P.homes[hk].lv:0;
+    const ty=(ref&&ref.ty)||'house',HT=HOUSE_T[ty]||HOUSE_T.house;
+    const VR=hash01(hi||0,(tw.x||0)*7+(tw.y||0),23);
+    const W2=(t,x,y,ww,hh2,o)=>O(t,x,y,ww,hh2,o||{});
+    if(ty==='hut'){w=6;h=5;name=owned?'Ваша хижина':HT.n;
+      W2('bed',.6,1.1,1.6,2.1,owned?{act:'homerest',label:'Кровать: лечь спать',e:'🛏️'}:{});
+      W2('hearth',4.2,1.1,1.5,1.2,owned?{act:'homecook',label:'Очаг: готовить',e:'🍲'}:{});
+      W2('table',3.9,3.3,1.7,1,owned?{act:'homeinfo',label:'Стол: управление домом',e:'🏡'}:{});
+      W2('chest',.7,3.5,1.1,.8,owned?{act:'stash',label:'Сундук: хранилище',e:'📦'}:{act:'loot',key:hk,label:'Сундук',e:'📦'});
+    }else if(ty==='manor'){w=13;h=9;name=owned?'Ваш особняк':HT.n;
+      O('iwall',8.4,1.4,.3,2.2);O('iwall',8.4,4.8,.3,1.6);
+      W2('hearth',1,1.1,2,1.3,owned?{act:'homecook',label:'Очаг: готовить',e:'🍲'}:{});
+      W2('shelf',3.6,1.1,2.2,1.1);W2('table',3.2,3.4,2.4,1.2,owned?{act:'homeinfo',label:'Стол: управление домом',e:'🏡'}:{});
+      W2('sofa',.9,5.2,2.6,1.1);W2('plant',.7,3.4,.8,.8);W2('plant',6.9,2.4,.8,.8);
+      W2('bed',9.2,1.1,1.7,2.2,owned?{act:'homerest',label:'Кровать: лечь спать',e:'🛏️'}:{});
+      W2('chest',11.5,1.1,1.1,.8,owned?{act:'stash',label:'Сундук: хранилище',e:'📦'}:{act:'loot',key:hk,label:'Сундук',e:'📦'});
+      W2('plant',11.6,3.4,.8,.8);if(hl>=2)W2('dummy',9.2,4.4,1,1.3,{act:'dummy',label:'Манекен: тренировка',e:'🎯'});
+      if(hl>=2)W2('banner',5.6,1.1,.5,1,{solid:false});if(hl>=3)W2('shelf',9.2,5.6,2.2,1.1);
+    }else if(ty==='tower'){w=9;h=11;name=owned?'Ваша башня':HT.n;
+      O('iwall',4.3,1.4,.3,2.8);O('iwall',4.3,5.4,.3,2);
+      W2('cauldron',1.1,1.3,1.5,1.2,owned?{st:'alch',tab:'all',label:'Котёл: варить зелья',e:'⚗️'}:{});
+      W2('shelf',1,3.2,2.4,1.1);W2('banner',2.2,1.1,.5,1,{solid:false});
+      W2('bed',5.1,1.1,1.7,2.2,owned?{act:'homerest',label:'Кровать: лечь спать',e:'🛏️'}:{});
+      W2('chest',7.3,1.1,1.1,.8,owned?{act:'stash',label:'Сундук: хранилище',e:'📦'}:{act:'loot',key:hk,label:'Сундук',e:'📦'});
+      W2('table',5.4,4,1.8,1,owned?{act:'homeinfo',label:'Стол: управление домом',e:'🏡'}:{});
+      W2('hearth',5.6,8.4,2,1.3,owned?{act:'homecook',label:'Очаг: готовить',e:'🍲'}:{});
+      W2('plant',1,8.6,.8,.8);W2('plant',7.6,8.6,.8,.8);
+    }else if(ty==='forge'){w=12;h=8;name=owned?'Ваш дом с кузницей':HT.n;
+      O('iwall',8,1.4,.3,1.5);O('iwall',8,4.1,.3,1.7);
+      W2('furnace',.7,1.1,2.2,1.5,owned?{st:'smith',tab:'smelt',label:'Горн: переплавка руды',e:'🔥'}:{});
+      W2('rack',3.2,1.1,1.8,1.2);W2('grind',5.4,1.1,1.8,1.4,owned?{st:'smith',tab:'upgrade',label:'Точило: улучшение снаряжения',e:'✨'}:{});
+      W2('anvil',3.6,3,1.3,.9,owned?{st:'smith',tab:'weapon',label:'Наковальня: ковка молотом',e:'🔨'}:{});
+      W2('ingots',.8,4.4,1.6,.8);W2('barrel',6.6,3.2,.8,.8);
+      W2('bed',8.7,1.1,1.7,2.2,owned?{act:'homerest',label:'Кровать: лечь спать',e:'🛏️'}:{});
+      W2('chest',10.7,1.1,1.1,.8,owned?{act:'stash',label:'Сундук: хранилище',e:'📦'}:{act:'loot',key:hk,label:'Сундук',e:'📦'});
+      W2('hearth',10.6,4.6,1.6,1.2,owned?{act:'homecook',label:'Очаг: готовить',e:'🍲'}:{});
+      W2('table',8.8,4.6,1.8,1,owned?{act:'homeinfo',label:'Стол: управление домом',e:'🏡'}:{});
+    }else if(ty==='villa'){w=14;h=10;name=owned?'Ваша вилла':HT.n;
+      O('iwall',9.6,1.4,.3,2.8);O('iwall',9.6,5.4,.3,2.4);
+      O('iwall',.6,5,3.6,.3);O('iwall',5.4,5,4.2,.3);
+      W2('lectern',1,1.1,2,1.3);W2('shelf',3.4,1.1,2.2,1.1);W2('plant',9,1.3,.8,.8);
+      W2('hearth',6.9,1.1,2,1.3,owned?{act:'homecook',label:'Очаг: готовить',e:'🍲'}:{});
+      W2('table',2.4,6.4,2.4,1.2,owned?{act:'homeinfo',label:'Стол: управление домом',e:'🏡'}:{});
+      W2('sofa',5.2,6.8,2.6,1.1);W2('plant',.7,7.6,.8,.8);
+      W2('bed',10.4,1.1,1.7,2.2,owned?{act:'homerest',label:'Кровать: лечь спать',e:'🛏️'}:{});
+      W2('chest',12.4,1.1,1.1,.8,owned?{act:'stash',label:'Сундук: хранилище',e:'📦'}:{act:'loot',key:hk,label:'Сундук',e:'📦'});
+      W2('plant',12.8,4,.8,.8);if(owned)W2('garden',11,7,1.8,1.3,{act:'garden',label:'Огород: грядки',e:'🌱'});
+      if(hl>=2)W2('dummy',10.4,4.4,1,1.3,{act:'dummy',label:'Манекен: тренировка',e:'🎯'});if(hl>=2)W2('banner',8.2,1.1,.5,1,{solid:false});
+      if(hl>=3)W2('shelf',10.4,6.6,2.2,1.1);
+    }else{ // обычный дом: размер варьируется, спальня за перегородкой
+      w=8+Math.floor(VR*3);h=6+Math.floor(VR*2);name=owned?'Ваш дом':HT.n;
+      O('iwall',w-2.7,1.4,.3,2.7);
+      W2('hearth',1,1.1,2,1.3,owned?{act:'homecook',label:'Очаг: готовить',e:'🍲'}:{});
+      W2('shelf',3.3,1.1,2.2,1.1);W2('table',2.6,3.2,2,1.1,owned?{act:'homeinfo',label:'Стол: управление домом',e:'🏡'}:{});
+      W2('bed',w-2.2,1.1,1.7,2.2,owned?{act:'homerest',label:'Кровать: лечь спать',e:'🛏️'}:{});
+      W2('chest',.7,h-2.3,1.1,.8,owned?{act:'stash',label:'Сундук: хранилище',e:'📦'}:{act:'loot',key:hk,label:'Сундук',e:'📦'});
+      W2('plant',w-3.6,3.4,.8,.8);if(hl>=2)W2('dummy',.7,3.4,1,1.3,{act:'dummy',label:'Манекен: тренировка',e:'🎯'});
+      if(hl>=2)W2('banner',5.4,1.1,.5,1,{solid:false});if(hl>=3)W2('shelf',4.6,4.6,2.2,1.1);
+    }
+    if(owned){
+      if(P.spouse&&P.spouse.home===hk){const L=girlLook(P.spouse.id,P.spouse.reg);R('wife',w/2+.8,h-2.6,{f:1,rom:P.spouse.id,n:P.spouse.n,reg:P.spouse.reg,skin:L.skin,hair:L.hair,col:L.col,gl:L});}
+      return{w,h,objs,npcs,name,key:hk,hk};
+    }
+    R(pick(['villager','villager','elder','child']),w*.55,h*.55,{still:false});
+    if(VR<.6)R(pick(['villager','child']),1.8,h*.5);
     npcs.forEach(m=>{m.still=true;});
   }
   return{w,h,objs,npcs,name,key:tw.id+':'+kind};
@@ -3670,6 +3726,9 @@ function drawIntObj(o,ox,oy,ts,hot,t){
     case'maptable':box('#6a4a2a',.28);ctx.fillStyle='#e8d9a8';ctx.fillRect(x+ts*.15,y+ts*.12,w-ts*.3,h-ts*.24);ctx.strokeStyle='#8a5a3a';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x+w*.2,y+h*.7);ctx.lineTo(x+w*.45,y+h*.35);ctx.lineTo(x+w*.7,y+h*.6);ctx.lineTo(x+w*.85,y+h*.3);ctx.stroke();ctx.fillStyle='#ef6b73';ctx.beginPath();ctx.arc(x+w*.85,y+h*.3,3,0,6.283);ctx.fill();break;
     case'armor':{softShadow(x+w/2,y+h+ts*.1,w*.5,ts*.1);ctx.fillStyle=dwood;ctx.fillRect(x+w*.46,y+h*.5,w*.08,h*.6);ctx.fillStyle=vgrad(0,y,h,'#aab7c6',30,-40);rrect(x+w*.2,y+h*.1,w*.6,h*.55,ts*.1);ctx.fill();ctx.fillStyle='#d7dfe9';ctx.beginPath();ctx.arc(x+w/2,y+h*.02,ts*.2,0,6.283);ctx.fill();break;}
     case'pillar':softShadow(x+w/2,y+h+ts*.1,w*.8,ts*.12);ctx.fillStyle=hgrad(x,w,'#b8b8c6',30,-40);ctx.fillRect(x,y-ts*.9,w,h+ts*.9);ctx.fillStyle='#d8d8e4';ctx.fillRect(x-3,y-ts*.95,w+6,ts*.12);ctx.fillRect(x-3,y+h-ts*.05,w+6,ts*.1);break;
+    case'iwall':{const wc=REG[reg].sty?REG[reg].sty.wall:'#8a705a';ctx.fillStyle=vgrad(0,y,h,wc,-26,-56);ctx.fillRect(x,y,w,h);ctx.strokeStyle='rgba(0,0,0,.42)';ctx.lineWidth=2;ctx.strokeRect(x+.5,y+.5,w-1,h-1);
+      ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(x+2,y+2,Math.max(1,w-4),Math.max(2,h*.07));
+      ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(x+1,y+h-Math.max(2,ts*.09),Math.max(1,w-2),Math.max(2,ts*.09));break;}
     case'chest':box('#7a5230',.25);ctx.fillStyle='#f0b84a';ctx.fillRect(x+w/2-3,y+h*.3,6,h*.4);ctx.strokeStyle='#3a2a1a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y+h*.35);ctx.lineTo(x+w,y+h*.35);ctx.stroke();break;
     default:drawIntObjX(o,x,y,w,h,ts,t,box,reg);
   }
@@ -7369,22 +7428,41 @@ const L_armor=(tier,sex,an)=>{
   return sheet(an2(an).map(a=>A+'torso/armour/plate/'+sex+'/'+a+'.png').concat(an2(an).map(a=>A+'torso/armour/plate/male/'+a+'.png')));
 };
 
-/* оружие: кадры синхронны телу; материалы — программная тонировка */
+/* оружие: кадры синхронны телу; материалы — программная тонировка.
+   Формат пака: front-листы содержат только «down» (у ножа/бузды ещё left/right), направления up/left/right — в background-листах */
 const MAT_COL=['#b87333','#9aa2ad','#cfd6e2','#9fd8e8','#ff8a4a','#9a6ae0','#ffe97a','#e8b96a'];
+const WFRONT={
+  sword:[A+'weapon/sword/longsword/walk/longsword.png'],
+  dagger:[A+'weapon/sword/dagger/walk/dagger.png'],
+  hammer:[A+'weapon/blunt/mace/walk/mace.png'],
+  staff:[A+'weapon/magic/s/universal/foreground/walk/medium.png'],
+  spear:[A+'weapon/polearm/spear/walk/foreground.png']
+};
+const WBACK={
+  sword:[A+'weapon/sword/longsword/universal_behind/walk/longsword.png'],
+  dagger:[A+'weapon/sword/dagger/behind/walk/dagger.png',A+'weapon/sword/dagger/walk/dagger.png'],
+  hammer:[A+'weapon/blunt/mace/universal_behind/walk/mace.png',A+'weapon/blunt/mace/walk/mace.png'],
+  staff:[A+'weapon/magic/s/universal/background/walk/medium.png'],
+  spear:[A+'weapon/polearm/spear/walk/background.png']
+};
+const WROWS={sword:{f:[2],b:[0,1,3]},dagger:{f:[1,2,3],b:[0,1,3]},hammer:{f:[1,2,3],b:[0,1,3]},staff:{f:[2],b:[0,1,3]},spear:{f:[2],b:[0,1,3]}};
 function weaponSheet(kind,an,dir,tier){
-  const t=kind==='bow'?(an==='shoot'?'shoot':'walk'):(an==='thrust'||(kind==='sword'&&an==='slash')?an:'walk');
-  let cands=[];
-  if(kind==='sword')cands=t==='slash'?[A+'weapon/sword/longsword/attack_slash/longsword.png',A+'weapon/sword/longsword/walk/longsword.png']:
-    t==='thrust'?[A+'weapon/sword/longsword/attack_thrust/longsword.png',A+'weapon/sword/longsword/walk/longsword.png']:[A+'weapon/sword/longsword/walk/longsword.png'];
-  else if(kind==='dagger')cands=t==='walk'?[A+'weapon/sword/dagger/walk/dagger.png']:[A+'weapon/sword/dagger/'+t+'/dagger.png',A+'weapon/sword/dagger/walk/dagger.png'];
-  else if(kind==='hammer')cands=t==='walk'?[A+'weapon/blunt/mace/walk/mace.png']:[A+'weapon/blunt/mace/'+t+'/mace.png',A+'weapon/blunt/mace/walk/mace.png'];
-  else if(kind==='bow')cands=[A+'weapon/ranged/bow/normal/universal/foreground/'+t+'/normal.png',A+'weapon/ranged/bow/normal/walk/foreground/normal.png'];
-  else if(kind==='staff')cands=t==='thrust'?[A+'weapon/magic/s/thrust/foreground/medium.png',A+'weapon/magic/s/universal/foreground/walk/medium.png']:[A+'weapon/magic/s/universal/foreground/walk/medium.png'];
-  else if(kind==='spear')cands=t==='thrust'?[A+'weapon/polearm/spear/thrust/foreground.png',A+'weapon/polearm/spear/walk/foreground.png']:[A+'weapon/polearm/spear/walk/foreground.png'];
-  else return null;
-  const e=sheet(cands);
+  const row=DIRR[dir]||2;
+  let e=null,fr=null,back=false;
+  if(kind==='bow'){
+    back=dir==='up';
+    e=sheet(back?[A+'weapon/ranged/bow/normal/universal/background/shoot/normal.png']:[A+'weapon/ranged/bow/normal/universal/foreground/shoot/normal.png']);
+    if(e&&an!=='shoot')fr=0;
+  }else{
+    const R=WROWS[kind];if(!R)return null;
+    back=(dir==='up'||dir==='left');
+    const wantBack=back&&R.b.indexOf(row)>=0,wantFront=!back&&R.f.indexOf(row)>=0;
+    const prim=wantBack?WBACK[kind]:wantFront?WFRONT[kind]:WBACK[kind];
+    e=sheet(prim)||sheet(WFRONT[kind])||sheet(WBACK[kind]);
+  }
   if(!e)return null;
-  return tier!=null?recolored(e,MAT_COL[Math.min(7,tier)]):e;
+  if(tier!=null)e=recolored(e,MAT_COL[Math.min(7,tier)])||e;
+  return{e,fr,back};
 }
 
 /* ---------- внешность по расе ---------- */
@@ -7410,33 +7488,36 @@ function lpcDraw(o){
     const S=ts*1.14*sc;
     const dx=o.px-S/2,dy=o.py+ts*.34*sc-S;
     const sx=fr*64,sy=row*64;
-    const drawL=e=>{if(!e||!e.ok)return;try{ctx.drawImage(e.im,sx,sy,64,64,dx,dy,S,S);}catch(err){}};
+    const drawL=(e,f)=>{if(!e||!e.ok)return;try{ctx.drawImage(e.im,(f!=null?f:fr)*64,sy,64,64,dx,dy,S,S);}catch(err){}};
+    /* листы волос/ушей/рогов рассчитаны на голову на 19-25px выше — опускаем к реальной голове тела */
+    const headDrop=o.child?25:(sex==='female'?21:19);
+    const drawLH=e=>{if(!e||!e.ok)return;try{ctx.drawImage(e.im,sx,sy,64,64,dx,dy+headDrop*S/64,S,S);}catch(err){}};
     if(look.wings)drawL(L_wings('bg',an,['white','gray','chestnut']));
-    if(look.horns||o.horns)drawL(L_horns('bg',an));
-    let wspr=false,wepBack=null,wepFront=null;
+    if(look.horns||o.horns)drawLH(L_horns('bg',an));
+    let wspr=false,wepBack=null,wepFront=null,wepFr=null;
     if(o.wkind){
       const w=weaponSheet(o.wkind,an,dir,o.wtier);
-      if(w){wspr=true;if(dir==='up')wepBack=w;else wepFront=w;}
+      if(w&&w.e){wspr=true;wepFr=w.fr;if(w.back)wepBack=w.e;else wepFront=w.e;}
     }
-    if(wepBack){ctx.save();if(o.wglow){ctx.shadowColor=o.wglow;ctx.shadowBlur=10;}drawL(wepBack);ctx.restore();}
+    if(wepBack){ctx.save();if(o.wglow){ctx.shadowColor=o.wglow;ctx.shadowBlur=10;}drawL(wepBack,wepFr);ctx.restore();}
     const skinHex=o.skin||look.skin;
     let body=o.child?L_child(an):L_body(sex,an);
     if(!body||!body.ok)return{ok:false,bad:!!(body&&body.bad),wspr:false};
     if(skinHex&&skinHex!=='#f3d7b5')body=tinted(body,skinHex,.4);
     const earSt=look.ears||o.ears;
     const ears=earSt?earSheets(earSt,an):null;
-    if(ears&&ears.bg)drawL(ears.bg);
+    if(ears&&ears.bg)drawLH(ears.bg);
     drawL(body);
-    if(o.hairStyle!=='none')drawL(L_hair(o.hairStyle||'bangs',sex,an));
-    if(ears&&ears.fg)drawL(ears.fg);
-    if(look.horns||o.horns)drawL(L_horns('fg',an));
+    if(o.hairStyle!=='none')drawLH(L_hair(o.hairStyle||'bangs',sex,an));
+    if(ears&&ears.fg)drawLH(ears.fg);
+    if(look.horns||o.horns)drawLH(L_horns('fg',an));
     drawL(L_pants(sex,an));
     drawL(L_shoes(sex,an));
     const torso=(o.tier!=null)?L_armor(o.tier,sex,an):null;
     if(torso)drawL(torso);
     else drawL(tinted(L_clothes(sex,an,o.colHex),o.colHex,.25));
     if(look.wings)drawL(L_wings('fg',an,['white','gray','chestnut']));
-    if(wepFront){ctx.save();if(o.wglow){ctx.shadowColor=o.wglow;ctx.shadowBlur=12;}drawL(wepFront);ctx.restore();}
+    if(wepFront){ctx.save();if(o.wglow){ctx.shadowColor=o.wglow;ctx.shadowBlur=12;}drawL(wepFront,wepFr);ctx.restore();}
     return{ok:true,wspr};
   }catch(e){return{ok:false,bad:false,wspr:false};}
 }
@@ -7643,7 +7724,8 @@ const FREE={ok:false};
   const boot=()=>{FREE.ok=true;FREE.im=e.im;};
   if(e.ok)boot();else{const old=e.im.onload;e.im.onload=()=>{old&&old();boot();};}
 })();
-const VTREE=[[290,308,64,76,'v'],[354,308,64,76,'v'],[418,308,64,76,'v'],[290,404,64,76,'v'],[354,404,64,76,'v'],[418,404,64,76,'v'],[290,490,64,86,'v'],[354,490,64,86,'v'],[418,490,64,86,'v'],[482,490,64,86,'v'],[290,586,64,82,'v'],[354,586,64,82,'v'],[418,586,64,82,'v']];
+/* ряды 2-4 атласа: кропы по реальным стволам (320/384/448/512/574 · 320/384/480/544 · два больших 160px), ряд 1 — сплошная живая изгородь, не дерево */
+const VTREE=[[288,404,64,76],[352,404,64,76],[416,404,64,76],[480,404,64,76],[544,404,56,76],[288,490,64,86],[352,490,64,86],[448,490,64,86],[512,490,64,86],[288,586,160,86],[448,586,160,86]];
 const FREEP={
   pine:[7,140,88,116],snowpine:[5,273,56,111],brownpine:[105,272,47,112],darkpine:[202,272,47,112],
   deadtree:[294,276,59,108],rock:[400,171,101,69],icerock:[390,271,117,101],
@@ -7700,7 +7782,7 @@ if(typeof drawTree==='function'&&!window.__LPC._treeWrapped){
           if(src){
             const h2=hash01(tx,ty,13),h3=hash01(tx,ty,17);
             const sc=.85+h2*.45;
-            const W2=ts*1.35*sc*(v[2]/64),H2=W2*(v[3]/v[2]);
+            const W2=Math.min(ts*1.35*sc*(v[2]/64),ts*2.45),H2=W2*(v[3]/v[2]);
             const ox=(h3-.5)*ts*.7,oy=(h2-.5)*ts*.25;
             const sw=Math.sin(t*1.1+tx*.9+ty*.6)*ts*.018;
             softShadow(px+ox,py+ts*.34,W2*.32,ts*.12);
@@ -7725,12 +7807,13 @@ if(typeof drawHouse==='function'&&!window.__LPC._houseWrapped){
         const sets=HOUSE_REG[reg]||['red','blue','green'];
         const set=sets[Math.floor(hash01(hs.x||0,hs.y||0,3)*sets.length)%sets.length];
         const SS=HOUSE_SETS[set];
-        const big=(ty==='tower'||ty==='manor'||ty==='villa'||ty==='forge'||w>ts*2.5);
+        const big=(ty==='tower'||ty==='manor'||ty==='villa'||ty==='forge');
         const arr=big?SS.b:SS.s;
         const spr=arr[Math.floor(hash01(hs.x||0,(hs.y||0)+7,5)*arr.length)%arr.length];
-        let dw=Math.max(w,ts*1.7)*(big?1.12:1.04),dh=dw*(spr[3]/spr[2]);
+        let dw=Math.max(w*(big?1.1:1),ts*1.5),dh=dw*(spr[3]/spr[2]);
         if(ty==='tower')dh*=1.35;
         if(dh<h*.95)dh=h*.95;
+        if(dh>h*1.7)dh=h*1.7;
         const dx=x+w*.5-dw*.5,dy=y+h-dh+ts*.1;
         softShadow(x+w*.5,y+h*.95,w*.52,ts*.14);
         ctx.drawImage(VIL.im,spr[0],spr[1],spr[2],spr[3],dx,dy,dw,dh);
