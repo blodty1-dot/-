@@ -74,6 +74,17 @@ button{font:inherit;color:inherit}
 #fg-st{height:12px;border-radius:8px;background:#0d1426;border:1px solid var(--line);overflow:hidden}#fg-sti{display:block;height:100%;width:0;background:#62d6c4;transition:width .12s}
 #fg-dots b{display:block;height:10px;background:var(--mint);border-radius:6px;max-width:100%}#fg-dots:has(b){display:block;background:#0d1426;border:1px solid var(--line);border-radius:8px;height:12px;overflow:hidden}#fg-dots:has(b) b{height:100%}
 #fg-hit{font-size:20px;padding:16px;touch-action:none;user-select:none}
+#night{position:fixed;inset:0;z-index:60;background:rgba(5,7,15,.92);display:flex;align-items:center;justify-content:center;padding:16px}
+#night .fg-box{width:min(460px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+#night h3{margin:0;font-family:Philosopher,serif;color:var(--gold);font-size:20px}
+#nt-cv{width:100%;aspect-ratio:2/1;border-radius:12px;border:1px solid var(--line);display:block}
+#nt-bar{position:relative;height:34px;border-radius:10px;background:#0d1426;border:1px solid var(--line);overflow:hidden}
+#nt-zone{position:absolute;top:0;bottom:0;background:rgba(255,143,176,.3);border-left:2px solid #ff8fb0;border-right:2px solid #ff8fb0}
+#nt-mark{position:absolute;top:-2px;bottom:-2px;width:6px;margin-left:-3px;background:#fff;border-radius:3px;box-shadow:0 0 10px #fff}
+#nt-fi{display:block;height:100%;width:0;background:#ff8fb0;transition:width .12s}
+#nt-st{height:12px;border-radius:8px;background:#0d1426;border:1px solid var(--line);overflow:hidden}
+#nt-hit{font-size:20px;padding:16px;touch-action:none;user-select:none}
+#nt-poses{flex-wrap:wrap;gap:6px}
 .ab.dodge{width:50px;height:50px;right:164px;bottom:4px;font-size:10.5px;border-color:#8fd0ff;color:#8fd0ff}.ab.dodge.off{opacity:.4}
 .ab.dodge .cd{position:absolute;left:0;right:0;bottom:0;background:rgba(5,8,18,.75);height:0}
 .stp{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}.stp .sn{flex:1}.stp .sn b{display:block;font-size:14px}.stp .sn small{color:var(--mute);font-size:12px}.stp .sv{min-width:34px;text-align:right;font-weight:800}
@@ -227,6 +238,7 @@ input[type=text]{background:#0b1020;border:1px solid var(--line);border-radius:1
 </div>
 </div></div>
 <div id="forge" hidden><div class="fg-box"><h3 id="fg-title"></h3><canvas id="fg-cv" width="400" height="200"></canvas><div id="fg-bar"><div id="fg-zone"></div><div id="fg-core"></div><div id="fg-mark"></div></div><div id="fg-dl"></div><div id="fg-st"><i id="fg-sti"></i></div><div id="fg-dots"></div><div id="fg-info"></div><button class="btn pri" id="fg-hit">Удар</button><button class="btn" id="fg-done" hidden>Закончить</button><p id="fg-hint"></p></div></div>
+<div id="night" hidden><div class="fg-box"><h3 id="nt-title"></h3><canvas id="nt-cv" width="400" height="200"></canvas><div id="nt-bar"><div id="nt-zone"></div><div id="nt-mark"></div></div><div id="nt-st"><i id="nt-fi"></i></div><div id="nt-info"></div><div class="row" id="nt-poses"></div><button class="btn pri" id="nt-hit">В ритм</button><button class="btn" id="nt-quit">Уйти</button><p id="nt-hint"></p></div></div>
 <div id="toast" role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="window.__NO3=1"></script>
 <script>
@@ -608,8 +620,8 @@ const REG_ANCHOR={kingdom:[140,336],samurai:[550,336],viking:[336,100],sultan:[3
 /* ---------- Здание двора правителя ---------- */
 BLD.court={n:'Дворец',e:'👑',col:'#8a6a1f'};
 BLD_KEYS.push('court');
-BLD.estate={n:'Контора',e:'🏠',col:'#3f7a5a'};BLD.cabaret={n:'Кабаре',e:'🌙',col:'#a8386f'};BLD.home={n:'Ваш дом',e:'🏡',col:'#3f7a5a'};
-BLD_KEYS.push('estate');BLD_KEYS.push('cabaret');BLD_KEYS.push('wshop');
+BLD.estate={n:'Контора',e:'🏠',col:'#3f7a5a'};BLD.cabaret={n:'Кабаре',e:'🌙',col:'#a8386f'};BLD.brothel={n:'Весёлый дом',e:'💋',col:'#8a2f4f'};BLD.home={n:'Ваш дом',e:'🏡',col:'#3f7a5a'};
+BLD_KEYS.push('estate');BLD_KEYS.push('cabaret');BLD_KEYS.push('brothel');BLD_KEYS.push('wshop');
 BLD.moonh={n:'Дом Лунной Ивы',e:'🌙',col:'#3d5a78'};BLD.beasth={n:'Клан Багрового Клыка',e:'🐺',col:'#8a3a2a'};BLD.dragonh={n:'Драконий Двор',e:'🐲',col:'#a86428'};
 BLD_KEYS.push('moonh');BLD_KEYS.push('beasth');BLD_KEYS.push('dragonh');
 
@@ -970,9 +982,9 @@ function buildTown(tw,rng){
       if(gx<m&&gy<m)return false;}
     return true;};
   const put=(x,y,ww,hh2,fs,m)=>{for(let yy=y;yy<y+hh2;yy++)for(let xx=x;xx<x+ww;xx++){const i=yy*W+xx;F[i]=5;FS[i]=fs;}occ.push({x,y,w:ww,h:hh2,m});};
-  const BL={village:['guild','inn','market','estate'],town:['guild','smith','alch','market','estate','wshop','inn','cabaret'],
-    castle:['guild','court','smith','alch','market','estate','wshop','inn'],
-    capital:['guild','smith','alch','market','court','estate','cabaret','wshop','moonh','beasth','dragonh','inn']}[kind];
+  const BL={village:['guild','inn','market','estate'],town:['guild','smith','alch','market','estate','wshop','inn','cabaret','brothel'],
+    castle:['guild','court','smith','alch','market','estate','wshop','inn','brothel'],
+    capital:['guild','smith','alch','market','court','estate','cabaret','wshop','moonh','beasth','dragonh','inn','brothel']}[kind];
   const scJ=sc.slice().sort((a,b)=>((a[0]-tw.x)*(a[0]-tw.x)+(a[1]-tw.y)*(a[1]-tw.y))-((b[0]-tw.x)*(b[0]-tw.x)+(b[1]-tw.y)*(b[1]-tw.y))+(rng()-.5)*9);
   const tryAt=(c,ww,hh2,gp,cb)=>{
     const cands=[[c[0],c[1]-hh2],[c[0]-ww,c[1]-hh2],[c[0],c[1]+1],[c[0]-ww,c[1]+1],[c[0]+1,c[1]],[c[0]-ww-1,c[1]]];
@@ -2261,7 +2273,7 @@ let UI={kind:null,tab:'hero',town:null,confirm:false};
 const MENU_TABS=[['hero','Герой'],['bag','Рюкзак'],['classes','Классы'],['quests','Задания'],['life','Жизнь'],['pet','Питомец'],['map','Карта'],['set','Настройки'],['achv','Ачивки'],['ency','Справочник']];
 const isPaused=()=>UI.kind!==null;
 function openMenu(tab){UI={kind:'menu',tab:tab||(UI.kind==='menu'?UI.tab:'hero'),town:P.town,confirm:false};renderSheet();}
-function openStation(k,town){UI={kind:k,tab:{guild:'adv',smith:'smelt',alch:'all',market:'buy',inn:'rest',court:'armor',estate:'houses',cabaret:'bar',home:'home',moonh:'rep',beasth:'rep',dragonh:'rep',wshop:'hall'}[k],town,confirm:false};renderSheet();}
+function openStation(k,town){UI={kind:k,tab:{guild:'adv',smith:'smelt',alch:'all',market:'buy',inn:'rest',court:'armor',estate:'houses',cabaret:'bar',brothel:'girls',home:'home',moonh:'rep',beasth:'rep',dragonh:'rep',wshop:'hall'}[k],town,confirm:false};renderSheet();}
 function openIntro(){UI={kind:'intro',tab:'x',town:null};renderSheet();}
 function closeSheet(){UI.kind=null;$('#sheet').hidden=true;saveGame();}
 function tabsFor(){
@@ -2272,6 +2284,7 @@ function tabsFor(){
   if(UI.kind==='inn')return UI.home?[['cook','Кухня']]:[['rest','Отдых'],['cook','Кухня']];
   if(UI.kind==='estate')return [['houses','Дома'],['biz','Бизнес']];
   if(UI.kind==='cabaret')return [['bar','Бар'],['girls','Девушки']];
+  if(UI.kind==='brothel')return [['girls','Компании'],['up','Улучшения']];
   if(UI.kind==='home'){const t2=[['home','Дом'],['stash','Сундук']];
     const hk2=G.in&&G.in.hk,h2=hk2&&P.homes[hk2],T2=houseTypeOf(h2);
     if(T2.lab)t2.push(['hlab','Лаборатория']);
@@ -2299,6 +2312,7 @@ function renderSheet(){
   const sh=$('#sheet'),body=$('#sh-body'),sc=body.scrollTop;sh.hidden=false;
   const k=UI.kind,tw=UI.town;
   if(k==='forge')return;
+  if(k==='night')return;
   const bk=BLD[k];
   $('#sh-title').textContent=k==='menu'?'Меню':k==='intro'?'Добро пожаловать':k==='tut'?'Обучение':k==='post'?'Пограничный пост':k==='talk'?UI.npc.n:k==='wstyle'?'Верстак настройщика':bk?bk.n+(tw?' · '+tw.n:''):'Неизвестно';
   const tabs=tabsFor();$('#sh-tabs').hidden=!tabs;
@@ -2756,7 +2770,7 @@ function glyphBody(k,col,gid){
 const CL_HUE={sword:6,bow:130,staff:268,dagger:300,fist:28,smith:22,trade:46,alch:172,cook:12,mine:205,herb:100,fish:195,wood:80};
 const FAM_GLYPH={smith:'hammer',trade:'coin',alch:'potion',cook:'food',mine:'ore',herb:'herb',fish:'fish',wood:'wood'};
 /* Иконка здания на канве: векторные глифы вместо эмодзи */
-const BLD_GLYPH={guild:'sword',smith:'hammer',wshop:'hammer',alch:'potion',market:'coin',inn:'mug',court:'crown',estate:'house',cabaret:'heart',moonh:'gem',beasth:'bone',dragonh:'amulet'};
+const BLD_GLYPH={guild:'sword',smith:'hammer',wshop:'hammer',alch:'potion',market:'coin',inn:'mug',court:'crown',estate:'house',cabaret:'heart',brothel:'heart',moonh:'gem',beasth:'bone',dragonh:'amulet'};
 function canvasGlyph(k,x,y,s,col){const d=ICONS[k]||ICONS.gem;ctx.save();ctx.translate(x-s/2,y-s/2);ctx.scale(s/24,s/24);ctx.lineCap='round';ctx.lineJoin='round';
   const gg=ctx.createLinearGradient(0,-12,0,12);gg.addColorStop(0,shade(col,30));gg.addColorStop(1,shade(col,-16));
   (d.p||[]).forEach(q=>{const P2=new Path2D(q);ctx.strokeStyle='rgba(20,10,0,.8)';ctx.lineWidth=3.6;ctx.stroke(P2);ctx.strokeStyle=gg;ctx.lineWidth=1.9;if(d.f){ctx.fillStyle=col;ctx.globalAlpha=.55;ctx.fill(P2);ctx.globalAlpha=1;}ctx.stroke(P2);});
@@ -3086,6 +3100,12 @@ function roomDef(kind,tw,ref,hi){
     O('sofa',7.4,4.7,2.6,1.1,{});O('sofa',1.2,5.3,2.6,1.1,{});O('table',4.6,5.2,2,1.1,{});O('plant',10.6,1.4,.8,.8);
     R('inn',2.3,2.35,{st:'cabaret',tab:'bar',actLabel:'Бар'});
     npcs.push(girlMk(tw,0,'hostess',9.4,4.2,{still:true,fy:1}),girlMk(tw,1,'hostess',2.4,4.8,{still:true,fy:1}),girlMk(tw,2,'hostess',6.2,3.7,{still:true,fy:1}));
+  }else if(kind==='brothel'){w=11;h=7;name='Весёлый дом';
+    O('stage',4.2,1.1,3.2,1.4,{});O('lantern',2.8,1.1,.8,.8,{solid:false});O('lantern',8.2,1.1,.8,.8,{solid:false});
+    O('bar',.7,2.8,2.8,1,{st:'brothel',tab:'girls',label:'Хозяйка: компании',e:'💋'});
+    O('sofa',7.6,4.7,2.6,1.1,{});O('table',4.4,5.2,2,1.1,{});O('plant',10.2,1.4,.8,.8);
+    R('hostess',2.1,4.6,{still:true});R('hostess',8.9,3.4,{still:true});
+    R('inn',1.9,2.3,{st:'brothel',tab:'girls',actLabel:'К хозяйке'});
   }else{ // дом: размер, название и планировка — по типу дома (хижина/дом/особняк/башня/кузница/вилла)
     const owned=P.homes&&P.homes[tw.id+':'+hi];
     const hk=tw.id+':'+hi,hl=owned?P.homes[hk].lv:0;
@@ -4357,6 +4377,180 @@ function wifeBreakfast(){
 }
 function divorce(){if(!P.spouse)return;if(P.gold<300){toast('Нужно 300 золота');return;}P.gold-=300;const L=P.love[P.spouse.id];if(L)L.a=30;msg('Вы расстались с '+P.spouse.n+'.','rose');P.spouse=null;}
 
+/* ----- Ночь: близкие сцены и Весёлый дом (все персонажи совершеннолетние; сцены только намёком, за «шторкой») ----- */
+const NIGHT_POSES=[
+  {n:'Неспешно',e:'🌙',zw:.30,fill:.10,spd:2.2,d:'Ровный медленный ритм: широкая зона, легко попадать'},
+  {n:'Страстно',e:'❤️',zw:.22,fill:.13,spd:3.1,d:'Живее темп: зона уже, но прогресс идёт быстрее'},
+  {n:'Пыл',e:'🔥',zw:.16,fill:.17,spd:4.2,d:'Самый пылкий: точность решает всё'}
+];
+const NIGHT_FAV=['неспешный темп','страстный темп'];
+const BRO_UP=[{n:'Второй урок любви',p:800,d:'Открывает позу «Страстно» в Весёлом доме'},{n:'Третий урок любви',p:2000,d:'Открывает позу «Пыл» в Весёлом доме'},{n:'Люкс',p:3500,d:'Визиты в Весёлом доме дешевле на треть'}];
+const broUpCount=()=>P.broUp||0;
+function broPrice(tw){const base=200+(tw?tw.tier*40:0);return Math.round(broUpCount()>=3?base*.67:base);}
+const nightFavOf=gl=>((gl&&gl.fav!=null?gl.fav:0)%2);
+const nightUnlocked=a=>a>=100?[0,1,2]:a>=70?[0,1]:[0];
+function broGirls(tw){
+  const reg=tw.reg,names=GIRL_N[reg],out=[];
+  for(let i=0;i<3;i++){const id='b:'+tw.id+':'+i,L=girlLook(id,reg);
+    out.push({n:names[(L.ni+i*2)%names.length],gl:L,pref:nightFavOf(L)});}
+  return out;
+}
+function broVisitsLeft(){if(P.broD!==dayN()){P.broD=dayN();P.broN=0;}return Math.max(0,3-(P.broN||0));}
+let NT=null,ntRaf=0,NTH=null;
+function nightStart(o){
+  if(screen!=='game'||!P||NT)return;
+  NTH=null;
+  NT=Object.assign({ph:Math.random()*6,zc:.5,zw:NIGHT_POSES[0].zw,p:0,hits:0,sum:0,perPose:{},pose:0,poses:[0],over:false,overT:0,fade:0,msg:'Ловите ритм — тапайте, когда бегунок в розовой зоне',msgT:1.8,waiting:.8,last:0,favHit:false},o);
+  NT.zw=NIGHT_POSES[NT.pose].zw;
+  UI={kind:'night',tab:'x',town:null};$('#sheet').hidden=true;$('#night').hidden=false;
+  $('#nt-title').textContent=o.title;$('#nt-hint').textContent=(o.hint||'')+' Клавиши: «=» — быстро прервать, «_» — продолжить.';
+  ntRenderPoses();cancelAnimationFrame(ntRaf);ntRaf=requestAnimationFrame(ntFrame);
+}
+function nightPause(){
+  if(!NT||NTH)return;
+  cancelAnimationFrame(ntRaf);$('#night').hidden=true;
+  NTH=NT;NT=null;
+  UI={kind:null,tab:'x',town:null};
+  toast('Сцена приостановлена. «_» — продолжить');
+}
+function nightResume(){
+  if(!NTH||NT||screen!=='game'||!P)return;
+  NT=NTH;NTH=null;NT.last=0;
+  UI={kind:'night',tab:'x',town:null};$('#sheet').hidden=true;$('#night').hidden=false;
+  ntRenderPoses();cancelAnimationFrame(ntRaf);ntRaf=requestAnimationFrame(ntFrame);
+}
+function ntRenderPoses(){
+  let h=NT.poses.map(i=>{const p=NIGHT_POSES[i];
+    return `<button class="btn sm ${NT.pose===i?'pri':''}" data-a="L_ntpose" data-v="${i}" ${NT.over?'disabled':''}>${p.e} ${p.n}</button>`;}).join('');
+  if(NT.girl)h+=`<span class="tag g" style="align-self:center">Она любит: ${NIGHT_FAV[NT.girl.pref]}</span>`;
+  $('#nt-poses').innerHTML=h;
+}
+function nightPose(i){if(!NT||NT.over)return;if(NT.poses.indexOf(+i)<0)return;NT.pose=+i;NT.zc=rnd(.25,.75);NT.zw=NIGHT_POSES[NT.pose].zw;NT.waiting=Math.max(NT.waiting,.25);ntRenderPoses();}
+function ntTap(){
+  if(!NT||NT.over||NT.waiting>0)return;
+  const mk=.5+.5*Math.sin(NT.ph),d=Math.abs(mk-NT.zc),hw=NT.zw/2,P0=NIGHT_POSES[NT.pose];
+  let s=0,t='Мимо';if(d<=hw*.4){s=1;t='Идеально!';}else if(d<=hw){s=.7;t='Хорошо';}else if(d<=hw*1.8){s=.35;t='Слабо';}
+  NT.hits++;NT.sum+=s;NT.perPose[NT.pose]=(NT.perPose[NT.pose]||0)+s;
+  NT.p=clamp(NT.p+(s>0?P0.fill*s:-.05),0,1);
+  NT.msg=t;NT.msgT=.7;NT.waiting=.3;sfx(s>=.7?'craft':'hit');
+  NT.zc=rnd(.2,.8);NT.zw=Math.max(.1,P0.zw*(1-.15*NT.p));
+  if(NT.p>=1){
+    let bp=NT.pose,bv=-1;for(const k in NT.perPose)if(NT.perPose[k]>bv){bv=NT.perPose[k];bp=+k;}
+    NT.favHit=!!NT.girl&&bp===NT.girl.pref;
+    NT.over=true;NT.overT=1.6;NT.msg='Ночь подходит к концу...';NT.msgT=2;ntRenderPoses();
+  }
+}
+function nightDate(m){
+  if(!m||!m.rom)return;
+  const L=loveOf(m);
+  if(loveBlocked(m)){toast('Вы женаты');return;}
+  if(L.a<40){toast('Симпатия пока недостаточна (нужно 40)');return;}
+  if(L.nd===dayN()){toast('Такая близость — не на каждый день. Завтра');return;}
+  if(P.en<30){toast('Нужно минимум 30 энергии');return;}
+  const gl=m.gl||girlLook(m.rom,m.reg);
+  nightStart({mode:'date',love:L,girl:{n:m.n,gl,pref:nightFavOf(gl)},poses:nightUnlocked(L.a),npc:m,town:(G.in&&G.in.town)||P.town,
+    title:'Ночь с '+m.n,hint:'Тапайте в ритм и меняйте позы: у неё свой вкус. 30 энергии, раз в день.'});
+}
+function broVisit(i){
+  const tw=UI.town;if(!tw)return;const g=broGirls(tw)[+i];if(!g)return;
+  if(broVisitsLeft()<=0){toast('На сегодня достаточно (3 визита в день)');return;}
+  const pr=broPrice(tw);if(P.gold<pr){toast('Нужно '+pr+' золота');return;}
+  P.gold-=pr;sfx('coin');
+  const poses=[0];if(broUpCount()>=1)poses.push(1);if(broUpCount()>=2)poses.push(2);
+  nightStart({mode:'brothel',girl:g,poses,tw,title:'Весёлый дом: '+g.n,hint:'Тапайте в ритм. Любимый темп гостьи подписан рядом с позами.'});
+}
+function broBuyUp(i){
+  const u=BRO_UP[+i];if(!u)return;const have=broUpCount();
+  if(+i!==have){toast('Улучшайте по порядку');return;}
+  if(P.gold<u.p){toast('Не хватает золота');return;}
+  P.gold-=u.p;P.broUp=have+1;sfx('lvl');toast('Весёлый дом: '+u.n);
+}
+function ntQuit(){
+  if(!NT)return;
+  cancelAnimationFrame(ntRaf);$('#night').hidden=true;
+  const o=NT;NT=null;
+  UI=o.mode==='date'&&o.npc?{kind:'talk',tab:'x',npc:o.npc,k:0,town:o.town||null,confirm:false}:{kind:'brothel',tab:'girls',town:o.tw||null,confirm:false};
+  if(o.over)nightResult(o);
+  else toast(o.mode==='brothel'?'Вы ушли раньше времени — оплата не возвращается':'Вы передумали');
+  saveGame();renderSheet();
+}
+function nightResult(o){
+  const g=o.girl,sc=clamp((o.hits?o.sum/o.hits:0)+(o.favHit?.15:0),0,1);
+  if(o.mode==='date'){
+    const L=o.love;L.nd=dayN();P.en=Math.max(0,P.en-30);
+    if(sc>=.75){L.a=Math.min(100,L.a+8);P.buffs.atk={v:.12,t:600};P.buffs.def={v:.08,t:600};G.fadeT=1.2;
+      msg('Ночь с '+g.n+' прошла чудесно, вы чувствовали друг друга без слов. Ей понравилось: симпатия +8, бонус к урону и защите на 10 минут.','rose');toast('Ей понравилось ♥');sfx('lvl');}
+    else if(sc>=.45){L.a=Math.min(100,L.a+3);G.fadeT=1;
+      msg('Вы провели ночь с '+g.n+'. Было мило, хоть вы и сбивались с ритма. Симпатия +3.','mint');toast('Всё было мило');}
+    else{G.fadeT=1;msg('Ночь с '+g.n+' вышла неловкой: вы совсем не попадали в ритм. Она ничего не сказала, но было слышно всё.','mute');toast('Ей не понравилось');}
+  }else{
+    P.broN=(P.broN||0)+1;
+    if(sc>=.45){P.en=S.en;P.buffs.atk={v:.08,t:400};G.fadeT=1;
+      msg('Весёлый дом: вы отлично отдохнули. Энергия восстановлена, урон +8% на ~7 минут.','rose');toast('Отдохнули на славу');sfx('lvl');}
+    else{P.en=Math.min(S.en,P.en+20);G.fadeT=.8;
+      msg('Компания в Весёлом доме была разочарована вашей суетой, но немного сил вы всё же вернули.','mute');toast('Не заладилось');}
+  }
+}
+function ntFrame(now){
+  if(!NT)return;const dt=Math.min(.05,(now-(NT.last||now))/1000);NT.last=now;
+  NT.msgT=Math.max(0,NT.msgT-dt);
+  if(NT.over){NT.fade=Math.min(1,NT.fade+dt*.9);NT.overT-=dt;if(NT.overT<=0){ntQuit();return;}}
+  else{NT.waiting=Math.max(0,NT.waiting-dt);
+    if(NT.waiting<=0)NT.ph+=dt*NIGHT_POSES[NT.pose].spd*(1+.6*NT.p);
+  }
+  const mk=.5+.5*Math.sin(NT.ph);
+  $('#nt-zone').style.left=((NT.zc-NT.zw/2)*100)+'%';$('#nt-zone').style.width=(NT.zw*100)+'%';
+  $('#nt-mark').style.left=(mk*100)+'%';
+  $('#nt-fi').style.width=Math.round(NT.p*100)+'%';
+  $('#nt-info').textContent=NT.msgT>0?NT.msg:(NT.over?'':'Прогресс '+Math.round(NT.p*100)+'%');
+  ntDraw();
+  ntRaf=requestAnimationFrame(ntFrame);
+}
+function ntDraw(){
+  const c=$('#nt-cv'),g=c.getContext('2d'),W=c.width,H=c.height,t=performance.now()/1000;
+  const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#1c1022');bg.addColorStop(1,'#0b0810');g.fillStyle=bg;g.fillRect(0,0,W,H);
+  const gl2=g.createRadialGradient(W/2,H*.5,10,W/2,H*.5,W*.55);gl2.addColorStop(0,'rgba(255,120,170,'+(.14+.14*NT.p)+')');gl2.addColorStop(1,'rgba(255,120,170,0)');g.fillStyle=gl2;g.fillRect(0,0,W,H);
+  g.fillStyle='#241a2e';g.fillRect(W*.05,H*.08,W*.17,H*.32);g.fillStyle='#f4e8c0';g.beginPath();g.arc(W*.135,H*.19,H*.055,0,6.283);g.fill();g.strokeStyle='#3a2a44';g.lineWidth=3;g.beginPath();g.moveTo(W*.135,H*.08);g.lineTo(W*.135,H*.4);g.moveTo(W*.05,H*.24);g.lineTo(W*.22,H*.24);g.stroke();
+  g.fillStyle='#3a2436';g.fillRect(W*.2,H*.62,W*.64,H*.26);g.fillStyle='#58364e';g.fillRect(W*.2,H*.55,W*.64,H*.09);g.fillStyle='#241622';g.fillRect(W*.15,H*.6,W*.05,H*.3);g.fillRect(W*.84,H*.6,W*.05,H*.3);
+  g.fillStyle='#e8d8e0';g.beginPath();g.ellipse(W*.27,H*.55,W*.05,H*.035,-.3,0,6.283);g.fill();
+  const hair=(NT.girl&&NT.girl.gl&&NT.girl.gl.col)||'#c98ab0',br=Math.sin(t*2)*(1+NT.p*2)*.01;
+  g.fillStyle='#170f1c';
+  if(NT.pose===0){
+    g.beginPath();g.ellipse(W*.52,H*.53,W*.28,H*.055+H*br,0,0,6.283);g.fill();
+    g.beginPath();g.arc(W*.36,H*.52,H*.045,0,6.283);g.fill();g.beginPath();g.arc(W*.47,H*.53,H*.04,0,6.283);g.fill();
+    g.fillStyle=hair;g.beginPath();g.arc(W*.36,H*.495,H*.045,3.14,6.283);g.fill();
+  }else if(NT.pose===1){
+    g.beginPath();g.ellipse(W*.42,H*.47,H*.055,H*.11,0,0,6.283);g.fill();g.beginPath();g.arc(W*.42,H*.34,H*.042,0,6.283);g.fill();
+    g.beginPath();g.ellipse(W*.57,H*.46,H*.05,H*.1,0,0,6.283);g.fill();g.beginPath();g.arc(W*.57,H*.35,H*.04,0,6.283);g.fill();
+    g.fillStyle=hair;g.beginPath();g.arc(W*.42,H*.325,H*.042,3.14,6.283);g.fill();
+  }else{
+    g.beginPath();g.ellipse(W*.5,H*.42,H*.075,H*.15,0,0,6.283);g.fill();g.beginPath();g.arc(W*.5,H*.26,H*.045,0,6.283);g.fill();
+    g.beginPath();g.ellipse(W*.45,H*.5,H*.045,H*.1,.2,0,6.283);g.fill();
+    g.fillStyle=hair;g.beginPath();g.arc(W*.5,H*.245,H*.045,3.14,6.283);g.fill();
+  }
+  g.fillStyle='rgba(255,143,176,.8)';
+  const nh=Math.floor(1+NT.p*7);
+  for(let k=0;k<nh;k++){const hx=W*(.3+.5*((k*.37)%1)),hy=H*(.5-((t*.12+k*.17)%1)*.45);
+    g.beginPath();g.arc(hx-2,hy,2.5,3.14,0);g.arc(hx+2,hy,2.5,3.14,0);g.moveTo(hx-4.5,hy+1);g.lineTo(hx,hy+6);g.lineTo(hx+4.5,hy+1);g.fill();}
+  if(NT.fade>0){g.fillStyle='rgba(4,4,8,'+NT.fade.toFixed(3)+')';g.fillRect(0,0,W,H);}
+}
+function tBrothel(tab){
+  const tw=UI.town||(G.in&&G.in.town)||towns[0];
+  if(tab==='up'){
+    let h=`<div class="row"><span class="chip gold">Золото: ${P.gold}</span><span class="chip">Улучшено: ${broUpCount()}/3</span></div><p class="mute" style="margin:0;font-size:13px">Хозяйка преподаёт уроки любви: новые позы для визитов и люкс со скидкой. Все гостьи совершеннолетние, сцены остаются намёком.</p>`;
+    BRO_UP.forEach((u,i)=>{const done=broUpCount()>i,can=P.gold>=u.p&&broUpCount()===i;
+      h+=line(u.n,u.d,done?'<span class="tag g">Открыто</span>':`<button class="btn sm ${can?'pri':''}" data-a="L_broup" data-v="${i}" ${can?'':'disabled'}>${u.p} зол.</button>`);});
+    return h;
+  }
+  const vis=broVisitsLeft(),pr=broPrice(tw);
+  let h=`<div class="row"><span class="chip gold">Золото: ${P.gold}</span><span class="chip">Визиты сегодня: ${3-vis}/3</span></div><p class="mute" style="margin:0;font-size:13px">Компании без знакомств и ухаживаний: платите ${pr} зол., ловите ритм в мини-игре — за хороший результат гостья подарит вам отдых и силы. Все совершеннолетние, сцены намёком.</p>`;
+  if(vis<=0)h+='<div class="warn">На сегодня визитов больше нет. Возвращайтесь завтра.</div>';
+  broGirls(tw).forEach((g,i)=>{
+    h+=line(esc(g.n),GIRL_TRAITS[g.gl.tr]+' · любит '+NIGHT_FAV[g.pref],`<button class="btn sm ${P.gold>=pr&&vis>0?'pri':''}" data-a="L_brogirl" data-v="${i}" ${P.gold>=pr&&vis>0?'':'disabled'}>${pr} зол.</button>`);});
+  return h;
+}
+
+
 /* ----- Окна ----- */
 function tTalk(){
   const m=UI.npc;if(m.rom)return tLoveTalk(m);
@@ -4374,6 +4568,7 @@ function tLoveTalk(m){
   if(wife){h+=`<div class="row"><button class="btn" data-a="L_talk">Поговорить</button><button class="btn pri" data-a="L_breakfast">Попросить завтрак</button></div>`;return h;}
   h+=`<div class="row"><button class="btn" data-a="L_talk">Поболтать</button>${m.role==='hostess'?`<button class="btn" data-a="L_drink">Угостить вином · 80</button>`:''}<button class="btn" data-a="L_date" ${L.a>=25?'':'disabled'}>Свидание · 200</button></div>
   <h3>Подарки</h3>`+GIFTS.map((g,i)=>`<div class="line"><div class="lt"><div><div class="nm">${g.n}${GIFTS[L2.fav].id===g.id?' <span class="tag g">любимое</span>':''}</div><div class="sub">симпатия +${g.a}${GIFTS[L2.fav].id===g.id?' ×2':''}</div></div></div><div class="row"><button class="btn sm ${P.gold>=g.p?'pri':''}" data-a="L_gift" data-v="${i}" ${P.gold>=g.p?'':'disabled'}>${g.p} зол.</button></div></div>`).join('');
+  if(L.a>=40)h+=`<div class="card"><h3>Остаться наедине</h3><p class="mute" style="font-size:13px">Когда симпатия высока, свидание может перерасти в ночь. Открыто сцен: ${nightUnlocked(L.a).length} из 3 (пороги 40/70/100 симпатии). Нужно 30 энергии, раз в день. Всё происходит за шторкой: только ритм-мини-игра с позами и её реакция утром.</p><div class="row"><button class="btn pri" data-a="L_night" ${L.nd!==dayN()&&P.en>=30?'':'disabled'}>${L.nd===dayN()?'Уже было сегодня':'Провести ночь'}</button></div></div>`;
   if(L.a>=100)h+=`<div class="card"><h3>Предложение руки</h3><p>${homeKeys().length?'Свадьба и кольца: 1500 зол. Жена будет ждать вас в вашем доме.':'Сначала нужно купить дом.'}</p><div class="row"><button class="btn pri" data-a="L_propose" ${homeKeys().length&&P.gold>=1500?'':'disabled'}>Сделать предложение</button></div></div>`;
   return h;
 }
@@ -4458,7 +4653,7 @@ function tStats(){
   h+=`<div class="row" style="margin-top:8px"><button class="btn sm" data-a="L_streset" ${stTotal()?'':'disabled'}>Сбросить (${stTotal()*15} зол.)</button></div>`;
   return h;
 }
-const LIFE_SHEET={estate:()=>tEstate(UI.tab),home:()=>tHome(UI.tab),cabaret:()=>tCabaret(UI.tab),wshop:()=>tWshop(UI.tab)};
+const LIFE_SHEET={estate:()=>tEstate(UI.tab),home:()=>tHome(UI.tab),cabaret:()=>tCabaret(UI.tab),brothel:()=>tBrothel(UI.tab),wshop:()=>tWshop(UI.tab)};
 function tWshop(tab){
   const tw=UI.town,w=P.wshops[tw.id];
   if(!w){
@@ -4714,6 +4909,7 @@ const LIFE_ACT={L_arena:()=>startArena(),L_arenaend:()=>endArena(),L_hatch:v=>ha
   L_colws:()=>{const w=P.wshops[UI.town.id];if(w)wsCollect(w);},
   L_wsorder:v=>{const w=P.wshops[UI.town.id];if(w)wsFulfill(w,+v);},
   L_talk:()=>giftTalk(UI.npc),L_gift:v=>giftGive(UI.npc,v),L_drink:()=>giftDrink(UI.npc),L_date:()=>giftDate(UI.npc),L_propose:()=>giftPropose(UI.npc),L_breakfast:()=>wifeBreakfast(),
+  L_night:()=>nightDate(UI.npc),L_brogirl:v=>broVisit(v),L_broup:v=>broBuyUp(v),L_ntpose:v=>nightPose(v),
   L_divorce:()=>{UI.confirm=true;},L_divorce2:()=>{UI.confirm=false;divorce();},
   L_st:v=>{const [k,n]=v.split(':');stAdd(k,+n);},L_streset:()=>stReset(),L_auto:()=>autoArmor(),
   L_drinkbar:v=>{const D=[[40,{en:40}],[30,{hp:.3}],[90,{buff:1}]][+v];if(P.gold<D[0]){toast('Не хватает золота');return;}P.gold-=D[0];
@@ -6847,7 +7043,9 @@ addEventListener('keydown',e=>{
   if(e.target&&e.target.tagName==='INPUT')return;
   if(screen!=='game'||!P){return;}
   if(UI.kind==='forge'){if(e.code==='Space'||e.code==='Enter'){e.preventDefault();if(!e.repeat){if(FG&&FG.kind==='hold')fgHold=true;else forgeHit();}}return;}
+  if(UI.kind==='night'){if(e.code==='Equal'){e.preventDefault();nightPause();return;}if(e.code==='Escape'){e.preventDefault();ntQuit();return;}if((e.code==='Space'||e.code==='Enter')&&!e.repeat){e.preventDefault();ntTap();}return;}
   if(e.code==='Escape'){isPaused()?closeSheet():openMenu();return;}
+  if(e.code==='Minus'&&NTH){e.preventDefault();nightResume();return;}
   if(isPaused())return;
   keys[e.code]=true;
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
@@ -6881,10 +7079,13 @@ function frame(ms){
 }
 resize();addEventListener('resize',resize);
 showScreen('title');requestAnimationFrame(frame);
-window.__game={get G(){return G;},get P(){return P;},get S(){return S;},startRuntime,newGame,update,draw,frame,saveGame,loadGame,castSkill,basicAttack,spawnMon,craft,addItem,addXp,doInteract,findInteract,openMenu,openStation,renderSheet,get UI(){return UI;},towns:()=>towns,B:()=>B,F:()=>F,tV25,get V25(){return V25},tR3,get R3(){return R3},netHost,netJoin,netSend,netRecv,get NET(){return NET},openNet};
+window.__game={get G(){return G;},get P(){return P;},get S(){return S;},startRuntime,newGame,update,draw,frame,saveGame,loadGame,castSkill,basicAttack,spawnMon,craft,addItem,addXp,doInteract,findInteract,openMenu,openStation,renderSheet,get UI(){return UI;},towns:()=>towns,B:()=>B,F:()=>F,tV25,get V25(){return V25},tR3,get R3(){return R3},netHost,netJoin,netSend,netRecv,get NET(){return NET},openNet,
+  get NT(){return NT;},set NT(v){NT=v;},get NTH(){return NTH;},ntTap,nightPose,nightDate,broVisit,broBuyUp,broGirls,nightUnlocked,broPrice,broVisitsLeft,nightPause,nightResume};
 $('#fg-hit').addEventListener('pointerdown',e=>{e.preventDefault();if(FG&&FG.kind==='hold')fgHold=true;else forgeHit();});
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>$('#fg-hit').addEventListener(ev,()=>{fgHold=false;}));
 $('#fg-done').addEventListener('click',()=>forgeFinish());
+$('#nt-hit').addEventListener('pointerdown',e=>{e.preventDefault();ntTap();});
+$('#nt-quit').addEventListener('click',()=>ntQuit());
 </script>
 
 <script>
@@ -7403,6 +7604,8 @@ const L_ears=(st,an)=>st?earSheets(st,an).fg:null;
 const L_horns=(part,an)=>sheet(an2(an).map(a=>A+'head/horns/backwards/adult/'+part+'/'+a+'.png'));
 const L_wings=(part,an,cols)=>{for(const c of cols){const e=sheet(an2(an).map(a=>A+'body/wings/feathered/adult/'+part+'/'+a+'/'+c+'.png'));if(e)return e;}return null;};
 const L_hair=(st,sex,an)=>sheet(an2(an).map(a=>A+'hair/'+st+'/adult/'+a+'.png').concat(an2(an).map(a=>A+'hair/'+st+'/'+sex+'/'+a+'.png'),an2(an).map(a=>A+'hair/bangs/adult/'+a+'.png')));
+const HEAD_RACE={human:'human',elf:'human',delf:'human',orc:'orc',dwarf:'human',lizard:'lizard',demon:'human',angel:'human',beast:'wolf',drac:'lizard',fae:'human',golem:'human',half:'human'};
+const L_head=(hr,hs,an)=>sheet(an2(an).map(a=>A+'head/heads/'+hr+'/'+hs+'/'+a+'.png').concat([A+'head/heads/'+hr+'/male/'+an+'.png']));
 const L_pants=(sex,an)=>sheet(an2(an).map(a=>A+'legs/pants2/thin/'+a+'.png').concat(an2(an).map(a=>A+'legs/pants2/male/'+a+'.png')));
 const L_shoes=(sex,an)=>sheet(an2(an).map(a=>A+'feet/shoes/basic/thin/'+a+'.png').concat(an2(an).map(a=>A+'feet/shoes/basic/male/'+a+'.png')));
 
@@ -7489,9 +7692,7 @@ function lpcDraw(o){
     const dx=o.px-S/2,dy=o.py+ts*.34*sc-S;
     const sx=fr*64,sy=row*64;
     const drawL=(e,f)=>{if(!e||!e.ok)return;try{ctx.drawImage(e.im,(f!=null?f:fr)*64,sy,64,64,dx,dy,S,S);}catch(err){}};
-    /* листы волос/ушей/рогов рассчитаны на голову на 19-25px выше — опускаем к реальной голове тела */
-    const headDrop=o.child?25:(sex==='female'?21:19);
-    const drawLH=e=>{if(!e||!e.ok)return;try{ctx.drawImage(e.im,sx,sy,64,64,dx,dy+headDrop*S/64,S,S);}catch(err){}};
+    const drawLH=e=>{if(!e||!e.ok)return;try{ctx.drawImage(e.im,sx,sy,64,64,dx,dy,S,S);}catch(err){}};
     if(look.wings)drawL(L_wings('bg',an,['white','gray','chestnut']));
     if(look.horns||o.horns)drawLH(L_horns('bg',an));
     let wspr=false,wepBack=null,wepFront=null,wepFr=null;
@@ -7508,6 +7709,10 @@ function lpcDraw(o){
     const ears=earSt?earSheets(earSt,an):null;
     if(ears&&ears.bg)drawLH(ears.bg);
     drawL(body);
+    const hsex=o.child?'child':sex;
+    let head=L_head(HEAD_RACE[o.race]||'human',hsex,an);
+    if(head&&head.ok&&skinHex&&skinHex!=='#f3d7b5')head=tinted(head,skinHex,.4);
+    drawL(head);
     if(o.hairStyle!=='none')drawLH(L_hair(o.hairStyle||'bangs',sex,an));
     if(ears&&ears.fg)drawLH(ears.fg);
     if(look.horns||o.horns)drawLH(L_horns('fg',an));
@@ -7848,7 +8053,7 @@ if(typeof drawBld==='function'&&!window.__LPC._bldWrapped){
       if(VIL.ok){
         const d=BLD[b.k]||{n:b.k},x=ox+b.x*ts,y=oy+b.y*ts,w=b.w*ts,h=b.h*ts,t=performance.now()/1000;
         const sets=HOUSE_REG[reg]||['red','blue','green'];
-        const set=(b.k==='dragonh'||b.k==='beasth')?'red':(b.k==='moonh'||b.k==='cabaret')?'blue':sets[Math.floor(hash01(b.x||0,b.y||0,3)*sets.length)%sets.length];
+        const set=(b.k==='dragonh'||b.k==='beasth')?'red':(b.k==='moonh'||b.k==='cabaret'||b.k==='brothel')?'blue':sets[Math.floor(hash01(b.x||0,b.y||0,3)*sets.length)%sets.length];
         const SS=HOUSE_SETS[set];
         const big=BLD_BIG[b.k]||w>ts*2.4;
         const arr=big?SS.b:SS.s;
