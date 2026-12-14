@@ -5243,7 +5243,7 @@ function hireAdv(a,days){
   days=CONTRACT[days]?days:1;
   if(a.hired||partySize()>=PARTY_MAX){toast(partySize()>=PARTY_MAX?'В отряде уже '+PARTY_MAX:'Уже в отряде');return;}
   const c=advPrice(a)*CONTRACT[days];if(P.gold<c){toast('Не хватает золота');return;}
-  P.gold-=c;a.hired={until:G.T+DAY*days};a.state='roam';a.lv=Math.max(a.lv,Math.floor(P.lv*.85));advStats(a);a.hp=a.mhp;if(!G.advs.includes(a))G.advs.push(a);
+  P.gold-=c;a.hired={until:G.T+DAY*days};a.state='roam';a.lv=Math.max(a.lv,Math.floor(heroLv()*.85));advStats(a);a.hp=a.mhp;if(!G.advs.includes(a))G.advs.push(a);
   sfx('lvl');toast(a.n+' теперь в вашем отряде');msg(a.n+' ('+a.cn+', ур. '+a.lv+') идёт с вами '+(days===1?'сутки':days+' суток')+', делит добычу и растёт в уровне.','gold');
 }
 function drawAdv(a,px,py,ts,t){
@@ -5293,7 +5293,7 @@ Object.assign(LIFE_ACT,{
   L_advhire:v=>hireAdv(UI.adv,+v||1),
   L_advdismiss:()=>{const a=UI.adv;const i=G.advs.indexOf(a);if(i>=0)G.advs.splice(i,1);P.party=G.advs.filter(x=>x.hired);closeSheet();toast('Наёмник отпущен');},
   L_advbuy:()=>{if(P.gold<60)return;P.gold-=60;addItem('potion_s',1);sfx('coin');toast('Куплено: зелье здоровья');},
-  L_hirenpc:()=>{const m=UI.npc;if(!m)return;const lv=Math.max(1,levelAt(P.town?P.town.x:P.x,P.town?P.town.y:P.y)+ri(0,2),Math.floor(P.lv*.85));
+  L_hirenpc:()=>{const m=UI.npc;if(!m)return;const lv=Math.max(1,levelAt(P.town?P.town.x:P.x,P.town?P.town.y:P.y)+ri(0,2),Math.floor(heroLv()*.85));
     const a=mkAdv(P.x+1,P.y+1,lv,m.reg,{n:m.n,skin:m.skin,hair:m.hair});const f=freeSpot(P.x+1.2,P.y+.8);a.x=f[0];a.y=f[1];UI={kind:'advtalk',tab:'x',adv:a,k:0};}
 });
 /* ---------- Больше функций: готовка для всех, банк, огород, кости, бард, манекен ---------- */
@@ -7929,4 +7929,1202 @@ setTimeout(()=>{try{window.AssetManager.preload();}catch(e){}},80);
 }catch(e){try{console.warn('LPC pack off',e);}catch(x){}}
 </script>
 
+
+<script>
+/* ==================== ФИНАЛЬНАЯ ПОЛИРОВКА: обучение, справочник, черты спутников, кооп+, события ==================== */
+try{(function(){
+'use strict';
+const P0=window.__POLISH={evOn:true,ver:'1.0'};
+
+/* ---------- безопасные хелперы ---------- */
+function hudBtn(label,title,fn){
+  try{
+    const bar=document.querySelector('.hud-r');if(!bar)return;
+    const b=document.createElement('button');b.className='btn sm';b.textContent=label;b.title=title;
+    b.onclick=fn;bar.appendChild(b);
+  }catch(e){}
+}
+function overlay(id){
+  let el=document.getElementById(id);
+  if(!el){
+    el=document.createElement('div');el.id=id;
+    el.style.cssText='position:fixed;inset:0;z-index:900;background:rgba(8,10,18,.78);display:none;align-items:center;justify-content:center;padding:14px;';
+    el.innerHTML='<div class="fg-box" style="max-width:660px;width:100%;max-height:86vh;overflow:auto;background:#181c28;border:2px solid #3a4358;border-radius:12px;padding:16px 18px;color:#e8ecf4;font:14px/1.5 Nunito,sans-serif"></div>';
+    (document.body||document.head).appendChild(el);
+  }
+  return el;
+}
+
+/* ---------- 1. ОБУЧЕНИЕ (3-5 шагов, «Пропустить») ---------- */
+let tutEl=null,tutStep=0,tutSteps=[];
+function tutShow(){
+  try{
+    if(!P||!CL||!CL[P.cls])return;
+    const br=CL[P.cls].br||'civ';
+    const tips={
+      war:'Боевой путь: бейте Пробелом, держите щит (Shift) и качайте ветку воина в Меню → Классы.',
+      mag:'Магический путь: атаки тратят энергию, зелья и еда её восстанавливают. Мана-ветка — в Меню → Классы.',
+      civ:'Бытовой путь: работа в городе (гильдия), готовка, крафт и торговля дают золото без риска.'
+    };
+    tutSteps=[
+      ['🗺 Движение','Ходите на WASD или стрелках. Держитесь дорог — в биомах водятся монстры, к городам они не подходят ближе 30 клеток.'],
+      ['⚔ Бой','Удар — Пробел. Тип анимации зависит от оружия: меч/топор/кинжал — Slash, копьё — Thrust, лук/посох — Shoot. Смена оружия меняет скин и стиль удара.'],
+      ['🛒 Города','В городах 5 лавок (оружейная, доспехи, одежда, снаряжение, прочее), гильдия с заданиями, доска объявлений и работа за плату. Внутри зданий есть комнаты.'],
+      ['✨ Мир','Порталы ведут в Другое измерение — там сильнее монстры и ценнее лут. Друзья могут подключиться по коду: Меню → Онлайн.'],
+      ['🧭 Совет класса',tips[br]||tips.civ]
+    ];
+    tutStep=0;tutEl=overlay('tut-box');tutRender();
+    tutEl.style.display='flex';
+    if(typeof UI!=='undefined'&&UI)UI.kind='tut';
+  }catch(e){P0.err='tut:'+String(e&&e.message||e);}
+}
+function tutRender(){
+  if(!tutEl)return;
+  const s=tutSteps[tutStep]||['',''];
+  tutEl.firstChild.innerHTML='<h3 style="margin:0 0 6px">📖 Обучение — '+tutStep+'/ '+tutSteps.length+'</h3>'+
+    '<h2 style="margin:6px 0 10px;font-size:20px">'+s[0]+'</h2><p style="margin:0 0 14px">'+s[1]+'</p>'+
+    '<div class="row" style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="tut-skip">Пропустить обучение</button>'+
+    (tutStep+1<tutSteps.length?'<button class="btn pri" id="tut-next">Далее</button>':'<button class="btn pri" id="tut-next">Играть!</button>')+'</div>';
+  const n=document.getElementById('tut-next'),sk=document.getElementById('tut-skip');
+  if(n)n.onclick=tutNext;if(sk)sk.onclick=tutEnd;
+}
+function tutNext(){tutStep++;if(tutStep>=tutSteps.length)tutEnd();else tutRender();}
+function tutEnd(){
+  if(tutEl)tutEl.style.display='none';
+  try{if(P){P.tut=1;if(typeof saveGame==='function')saveGame();}}catch(e){}
+  try{if(typeof UI!=='undefined'&&UI&&UI.kind==='tut')UI.kind=null;}catch(e){}
+  try{toast('Обучение пройдено (или пропущено). Удачи, герой!');}catch(e){}
+}
+
+/* ---------- 2. СПРАВОЧНИК (Энциклопедия) ---------- */
+let encEl=null,encTab=0;
+function encShow(tab){
+  try{
+    encTab=tab||0;encEl=overlay('ency-box');encRender();
+    encEl.style.display='flex';
+    if(typeof UI!=='undefined'&&UI)UI.kind='ency';
+  }catch(e){P0.err='ency:'+String(e&&e.message||e);}
+}
+function encRender(){
+  if(!encEl)return;
+  const tabs=['Монстры и альбиносы','Мир и Королевства','Классы и Расы','Оружие, Броня и Редкости'];
+  let h='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">'+tabs.map((t,i)=>
+    '<button class="btn sm '+(i===encTab?'pri':'')+'" data-et="'+i+'">'+t+'</button>').join('')+
+    '<span style="flex:1"></span><button class="btn sm" id="enc-x">Закрыть</button></div>';
+  h+=encBody(encTab);
+  encEl.firstChild.innerHTML=h;
+  encEl.firstChild.querySelectorAll('[data-et]').forEach(b=>b.onclick=()=>{encTab=+b.dataset.et;encRender();});
+  const x=document.getElementById('enc-x');if(x)x.onclick=()=>{try{if(typeof closeSheet==='function')closeSheet();else{encEl.style.display='none';if(typeof UI!=='undefined'&&UI)UI.kind=null;}}catch(e){}};
+}
+function esc(s){return String(s==null?'':s).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));}
+function encBody(tab){
+  try{
+    if(tab===0){
+      let h='<p class="mute" style="color:#9aa3b5;margin:0 0 8px">Монстры живут в биомах по уровням — чем дальше от городов, тем сильнее. Альбиносы — сверхредкие белые особи и трофеи.</p><div style="columns:2;gap:14px;font-size:13px">';
+      const mk=id=>{const d=MON[id];if(!d)return'';return '<div style="break-inside:avoid;margin-bottom:4px"><b>'+esc(d.e||'')+' '+esc(d.n)+'</b> — ЗДР '+Math.round(d.hp)+', атака '+Math.round(d.atk)+'</div>';};
+      for(const id in MON)h+=mk(id);
+      h+='</div><p style="margin:8px 0 0;color:#c8b8ff">🐟 Рыба-альбинос — коллекционный трофей рыбалки (шанс ~0.2%). Золотой слизень — редкое событие. Альбинос-матриарх — цель охоты во время мировых событий.</p>';
+      return h;
+    }
+    if(tab===1){
+      let h='<p class="mute" style="color:#9aa3b5;margin:0 0 8px">Королевства и земли, их законы и отношения. Ранги репутации дают скидки в лавках.</p>';
+      for(const id in REG){const r=REG[id];const tw=(towns||[]).filter(t=>t.reg===id).length;
+        h+='<div class="card" style="border:1px solid #3a4358;border-radius:8px;padding:8px 10px;margin-bottom:6px"><b>'+esc(r.n||id)+'</b> — городов: '+tw+'. Монстры региона охраняют логово мирового босса.</div>';}
+      h+='<p style="margin:8px 0 2px"><b>Ранги репутации:</b> '+ (typeof FRANKS!=='undefined'?FRANKS.map(esc).join(' → '):'') +'</p>';
+      h+='<p class="mute" style="color:#9aa3b5;margin:2px 0 0">Другое измерение: мрачный мир с высокоуровневыми монстрами и разломами. Порталы связывают миры, в кооперативе переход синхронный.</p>';
+      return h;
+    }
+    if(tab===2){
+      let h='<div style="columns:2;gap:14px;font-size:13px">';
+      for(const c of (CLASSES||[]))h+='<div style="break-inside:avoid;margin-bottom:5px"><b>'+esc(c.n)+'</b> <span style="color:#9aa3b5">('+esc((typeof FAM_N!=='undefined'&&FAM_N[c.br])||c.br||'')+(c.fam?', семья: '+esc(c.fam):'')+')</span><br><span style="color:#9aa3b5">'+esc(c.d||'')+'</span></div>';
+      h+='</div><p style="margin:8px 0 2px"><b>Расы:</b> '+(typeof RACES!=='undefined'?RACES.map(r=>esc(r.n||r.id)).join(', '):'')+'</p>';
+      return h;
+    }
+    let h='<p class="mute" style="color:#9aa3b5;margin:0 0 8px">Материалы оружия и брони тонируются цветом: дерево → железо → сталь → мифрил → золото → адамантит и выше. Лимитированный лут с боссов светится и даёт частицы при ударе.</p>';
+    h+='<div style="columns:2;gap:14px;font-size:13px">';
+    if(typeof WCAT!=='undefined')for(const k in WCAT)h+='<div style="break-inside:avoid;margin-bottom:4px"><b>'+esc(WCAT[k].n)+'</b> — '+esc(k==='bow'?'Shoot':k==='staff'?'Shoot/Spellcast':k==='hammer'?'Slash (тяжёлый: Thrust)':'Slash')+'</div>';
+    h+='</div>';
+    if(typeof SK!=='undefined'){const sk=Object.keys(SK).slice(0,12);h+='<p style="margin:8px 0 2px"><b>Редкие навыки</b> (свитки у мировых боссов и в дворцах):</p><p class="mute" style="color:#9aa3b5;margin:0">'+sk.map(k=>esc(SK[k].n||k)).join(', ')+', …</p>';}
+    return h;
+  }catch(e){return '<p>Справочник временно недоступен.</p>';}
+}
+
+/* ---------- 3. СКРЫТЫЕ ЧЕРТЫ СПУТНИКОВ ---------- */
+const TRAIT_N={loyal:'Верный соратник',coward:'Трус',greedy:'Корыстный',traitor:'Тайный предатель'};
+const TRAIT_HINT={
+  loyal:['смотрит вам в спину в бою: «Прикрою».','делится треуголом у костра и молчит о своей доле.','проверяет ваш доспех перед рейдом.'],
+  coward:['постоянно оглядывается и считает выходы.','шепчет: «Если что — я прикрою отход… с той стороны».','дрожит рядом с логовом босса.'],
+  greedy:['пересчитывает вашу казну глазами.','спрашивает, сколько золота вы несёте в тайник.','торгуется даже с нищими.'],
+  traitor:['слишком часто улыбается и хвалит вас.','у него тёмные пятна на перчатках, которых вы раньше не видели.','его глаза блестят, когда речь о Другом измерении.']
+};
+function traitOf(a){
+  if(!a)return null;
+  if(a.trait)return a.trait;
+  P.chTr=P.chTr||{};
+  if(P.chTr[a.id]){a.trait=P.chTr[a.id];return a.trait;}
+  const r=Math.random();
+  const tr=r<.4?'loyal':r<.62?'coward':r<.82?'greedy':'traitor';
+  a.trait=tr;P.chTr[a.id]=tr;a.hintT=70+Math.random()*80;a.trKnown=false;
+  return tr;
+}
+function traitReveal(a){
+  if(a.trKnown)return;a.trKnown=true;
+  P.chKnown=P.chKnown||{};P.chKnown[a.id]=1;
+  msg('🔍 Вы распознали натуру спутника: '+a.n+' — «'+TRAIT_N[a.trait]+'».',a.trait==='loyal'?'mint':a.trait==='traitor'?'rose':'gold');
+}
+function traitTick(){
+  try{
+    if(!G||!P||P.dead>0||!G.advs)return;
+    for(const a of G.advs){
+      if(!a||!a.hired)continue;
+      traitOf(a);
+      a.hintT=(a.hintT==null?90:a.hintT)-1.5;
+      if(a.hintT<=0){
+        a.hintT=80+Math.random()*90;
+        toast(a.n+' '+(pick(TRAIT_HINT[a.trait])||''));
+        if(Math.random()<.22)traitReveal(a);
+      }
+      const lowHp=typeof S!=='undefined'&&S&&S.hp?P.hp<S.hp*.32:P.hp<60;
+      if(a.trait==='loyal'&&lowHp&&!a.loyCd){
+        a.loyCd=60;P.hp=Math.min((typeof S!=='undefined'&&S.hp)||P.hp+40,P.hp+((typeof S!=='undefined'&&S.hp)||100)*.35);
+        floater(P.x,P.y-1.4,a.n+' прикрывает вас!','#62d6c4');msg('🛡 '+a.n+' заслонил вас и перевязал раны.','mint');traitReveal(a);
+      }
+      if(a.trait==='coward'&&lowHp&&!a.flee){a.flee=45;toast('💨 '+a.n+' бросает вас в беде и прячется!');traitReveal(a);}
+      if(a.flee>0){a.flee-=1.5;a.hp=Math.min(a.hp,a.mhp*.25);continue;}
+      if(a.trait==='greedy'&&P.gold>1500&&!a.greedCd){
+        a.greedCd=120;const st=Math.round(P.gold*.05);if(st>0){P.gold-=st;msg('💰 Похоже, '+a.n+' «одолжил» '+st+' золота из вашей казны…','gold');traitReveal(a);}
+      }
+      if(a.trait==='greedy'&&a.greedCd)a.greedCd-=1.5;
+      if(a.loyCd)a.loyCd-=1.5;
+      if(a.trait==='traitor'&&!a.betrayed){
+        const bossNear=(G.mons||[]).some(m=>m&&m.boss&&!m.dead&&dist(m.x,m.y,P.x,P.y)<12);
+        const richGold=P.gold>4000;
+        const inDeep=WORLD===1;
+        if((bossNear&&WORLD===1)||richGold||(inDeep&&Math.random()<.01)){
+          a.betrayed=true;traitReveal(a);
+          const st=Math.round(P.gold*.2);P.gold=Math.max(0,P.gold-st);
+          let itemMsg='';
+          if(P.inv&&P.inv.length){for(let i=P.inv.length-1;i>=0;i--){const it=P.inv[i];const d=IT&&IT[it.id];if(d&&(d.lim||(d.v||0)>600)){take(it.id,1);itemMsg=' Из сумки пропало: '+d.n+'.';break;}}}
+          if(typeof hurtPlayer==='function'&&typeof S!=='undefined'&&S.hp)hurtPlayer(Math.round(S.hp*.12),'ally');
+          msg('🔪 ПРЕДАТЕЛЬСТВО! '+a.n+' ударил в спину: −'+st+' золота.'+itemMsg+' Он сбегает!','rose');
+          a.hired=null;const i=G.advs.indexOf(a);if(i>=0)G.advs.splice(i,1);
+          P.fr=P.fr||{};P.fr[a.id]=Math.max(0,(P.fr[a.id]||0)-40);
+          if(P.party){P.party=P.party.filter(x=>x!==a);}
+        }
+      }
+    }
+  }catch(e){}
+}
+
+/* ---------- 4. МИРОВЫЕ СОБЫТИЯ: набег, торговец, охота на альбиноса ---------- */
+P0.evT=240;
+let raidMons=[],wmRef=null,albRef=null;
+function polDist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+function evRaid(){
+  const t=nearestTown(P.x,P.y);if(!t)return;
+  const n=3+Math.min(4,Math.floor((typeof heroLv==='function'?heroLv():1)/6));let made=0;
+  for(let k=0;k<16&&made<n;k++){
+    const a=Math.random()*6.283,r0=14+Math.random()*5,x=t.x+Math.cos(a)*r0,y=t.y+Math.sin(a)*r0;
+    if(x<3||y<3||x>=W-3||y>=H-3||blocked(x,y,.4,true))continue;
+    const m=mkMon(MON.slime,x,y,Math.max(1,levelAt(x,y)+2),false);
+    m.raid=1;m.n='Разбойник-налётчик';m.e='🗡';m.xp=Math.round(m.xp*1.5);m.gold=[40,90];
+    G.mons.push(m);raidMons.push(m);made++;
+  }
+  if(!made){const f=freeSpot(P.x+4,P.y);const m=mkMon(MON.slime,f[0],f[1],Math.max(1,levelAt(f[0],f[1])+2),false);m.raid=1;m.n='Разбойник-налётчик';m.e='🗡';m.xp=Math.round(m.xp*1.5);m.gold=[40,90];G.mons.push(m);raidMons.push(m);made=1;}
+  if(made){msg('🚨 НАБЕГ! Разбойники идут на '+t.n+'! Отбейте атаку — город щедро отблагодарит.','rose');toast('🚨 Набег разбойников на '+t.n+'!');}
+}
+function evMerchant(){
+  for(let k=0;k<14;k++){
+    const a=Math.random()*6.283,r0=8+Math.random()*8,x=P.x+Math.cos(a)*r0,y=P.y+Math.sin(a)*r0;
+    if(x<4||y<4||x>=W-4||y>=H-4||blocked(x,y,.4,true))continue;
+    const stock=['potion_s','tea','skewer','pie','iron_ing','steel_ing','mithril_ing','albino'].filter(id=>IT[id]);
+    wmRef={x,y,t:120,stock:stock.map(id=>({id,price:Math.round((IT[id].v||20)*1.7)}))};P0.wm=wmRef;
+    msg('🧙 Бродячий торговец разбил лагерь неподалёку! Ищите золотое сияние — у него редкий товар.','gold');
+    return;
+  }
+  const f=freeSpot(P.x+3,P.y);
+  const stock=['potion_s','tea','skewer','pie','iron_ing','steel_ing','mithril_ing','albino'].filter(id=>IT[id]);
+  wmRef={x:f[0],y:f[1],t:120,stock:stock.map(id=>({id,price:Math.round((IT[id].v||20)*1.7)}))};P0.wm=wmRef;
+  msg('🧙 Бродячий торговец разбил лагерь рядом! Ищите золотое сияние — у него редкий товар.','gold');
+}
+function evAlbino(){
+  for(let k=0;k<14;k++){
+    const a=Math.random()*6.283,r0=10+Math.random()*8,x=P.x+Math.cos(a)*r0,y=P.y+Math.sin(a)*r0;
+    if(x<4||y<4||x>=W-4||y>=H-4||blocked(x,y,.4,true))continue;
+    const list=(MON_BY_BIO[BIO[B[Math.floor(y)*W+Math.floor(x)]]&&BIO[B[Math.floor(y)*W+Math.floor(x)]].id]||[]);
+    const base=list.length?pick(list):MON.slime;
+    const m=mkMon(base,x,y,levelAt(x,y)+8,true);
+    m.albHunt=1;m.n='Альбинос-матриарх';m.e='🐇';m.sz=(m.sz||1)*1.5;m.xp=Math.round(m.xp*2.5);
+    G.mons.push(m);albRef=m;
+    msg('🐇 ОХОТА НА АЛЬБИНОСА! Белая матриарх вышла на след. Трофей — рыба-альбинос и редкая награда!','gold');
+    return;
+  }
+  const f=freeSpot(P.x+4,P.y);
+  const base=MON.slime;
+  const m=mkMon(base,f[0],f[1],levelAt(f[0],f[1])+8,true);
+  m.albHunt=1;m.n='Альбинос-матриарх';m.e='🐇';m.sz=(m.sz||1)*1.5;m.xp=Math.round(m.xp*2.5);
+  G.mons.push(m);albRef=m;
+  msg('🐇 ОХОТА НА АЛЬБИНОСА! Белая матриарх вышла на след. Трофей — рыба-альбинос и редкая награда!','gold');
+}
+function evTick(){
+  try{
+    if(!G||!P||P.dead>0||(typeof UI!=='undefined'&&UI&&UI.kind))return;
+    if(!P0.evOn)return;
+    if(raidMons.length){
+      raidMons=raidMons.filter(m=>m&&!m.dead);
+      if(!raidMons.length){
+        const g=150+ri(0,120);P.gold+=g;
+        const t=nearestTown(P.x,P.y);const reg=t?t.reg:'kingdom';
+        P.rep=P.rep||{};P.rep[reg]=(P.rep[reg]||0)+15;
+        msg('✅ Набег отбит! Город платит '+g+' золота и +15 репутации.','gold');sfx('coin');
+      }
+    }
+    if(albRef&&albRef.dead){
+      albRef=null;addItem('albino',1,0);
+      const g=300+ri(0,200);P.gold+=g;
+      msg('🐇 Альбинос повержен! Трофей: рыба-альбинос, +'+g+' золота.','gold');sfx('coin');
+    }
+    if(wmRef){wmRef.t-=5;if(wmRef.t<=0){wmRef=null;P0.wm=null;}else if(Math.random()<.35)addFx({type:'ring',x:wmRef.x,y:wmRef.y,r:.7,t:.9,mt:.9,col:'#ffd36a'});}
+    P0.evT-=5;
+    if(P0.evT<=0){
+      P0.evT=260+Math.random()*220;
+      const r=Math.random();
+      if(r<.34)evRaid();else if(r<.62)evMerchant();else if(r<.82)evAlbino();
+      else{P0.evT=60;}
+    }
+  }catch(e){}
+}
+function wmNear(){return !!(wmRef&&dist(P.x,P.y,wmRef.x,wmRef.y)<1.9);}
+function openWm(){
+  try{
+    if(!wmRef)return;
+    let h='<h3 style="margin:0 0 8px">🧙 Бродячий торговец</h3><p class="mute" style="color:#9aa3b5;margin:0 0 8px">Уйдёт через '+Math.max(0,Math.round(wmRef.t))+' с. Цены выше лавочных, но товар редкий.</p>';
+    for(const s of wmRef.stock){
+      const d=IT[s.id];if(!d)continue;
+      h+='<div class="row" style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="flex:1">'+esc(d.n)+' <span style="color:#9aa3b5">— '+esc(d.d||'')+'</span></span>'+
+        '<button class="btn sm '+(P.gold>=s.price?'pri':'')+'" data-wm="'+s.id+'">'+s.price+' зол.</button></div>';
+    }
+    h+='<div class="row" style="margin-top:10px;text-align:right"><button class="btn" id="wm-x">Уйти</button></div>';
+    const el=overlay('wm-box');el.style.display='flex';
+    el.firstChild.innerHTML=h;
+    el.firstChild.querySelectorAll('[data-wm]').forEach(b=>b.onclick=()=>{
+      const s=wmRef.stock.find(x=>x.id===b.dataset.wm);if(!s)return;
+      if(P.gold<s.price){toast('Не хватает золота');return;}
+      P.gold-=s.price;addItem(s.id,1,0);sfx('coin');toast('Куплено: '+IT[s.id].n);openWm();
+    });
+    const x=document.getElementById('wm-x');if(x)x.onclick=()=>{el.style.display='none';if(typeof UI!=='undefined'&&UI&&UI.kind==='wm')UI.kind=null;};
+    if(typeof UI!=='undefined'&&UI)UI.kind='wm';
+  }catch(e){}
+}
+
+/* ---------- 5. КООП+: пол, экипировка, атаки, синхронный переход портала ---------- */
+const _switchWorld=switchWorld;
+switchWorld=function(w){
+  _switchWorld(w);
+  try{if(NET&&NET.on&&P)netSend({t:'w',w:WORLD,x:+P.x.toFixed(1),y:+P.y.toFixed(1),nm:P.name});}catch(e){}
+};
+const _netRecv=netRecv;
+netRecv=function(d){
+  try{
+    if(d&&d.t==='w'){
+      if(d.w!==WORLD&&P){
+        _switchWorld(d.w);
+        const f=(typeof freeSpot==='function')?freeSpot(d.x==null?P.x:d.x,d.y==null?P.y:d.y):[d.x||P.x,d.y||P.y];
+        P.x=f[0];P.y=f[1];
+        msg('🌀 Друг перешёл в это измерение — вы перемещены к нему.','gold');
+      }
+      return;
+    }
+    if(d&&d.t==='atk'&&NET.rm){
+      NET.rm.atkFx={k:String(d.k||'slash'),t:.45,mt:.45};
+      addFx({type:'ring',x:NET.rm.x,y:NET.rm.y,r:.9,t:.3,mt:.3,col:'#ffd36a'});
+      floater(NET.rm.x,NET.rm.y-1.2,(NET.rm.nm||'Друг')+' ⚔','#ffd36a');
+      return;
+    }
+    if(d&&d.t==='x'&&NET.rm){
+      NET.rm.sex=String(d.sex||'м').slice(0,1);
+      NET.rm.eq=d.eq&&typeof d.eq==='object'?{w:String(d.eq.w||'').slice(0,24),a:String(d.eq.a||'').slice(0,24)}:null;
+      NET.rm.pet=String(d.pet||'').slice(0,20);
+    }
+  }catch(e){}
+  _netRecv(d);
+};
+const _netTick=netTick;
+netTick=function(){
+  _netTick();
+  try{if(NET&&NET.on&&P&&G)netSend({t:'x',sex:P.sex,eq:{w:P.eq&&P.eq.w?P.eq.w.id:'',a:P.eq&&P.eq.a?P.eq.a.id:''},pet:P.pet&&P.pet.id?P.pet.id:''});}catch(e){}
+};
+const _basicAttack=basicAttack;
+basicAttack=function(){
+  const r=_basicAttack.apply(this,arguments);
+  try{
+    if(NET&&NET.on&&P){
+      const w2=P.eq&&P.eq.w?IT[P.eq.w.id]:null;
+      const cat=w2&&w2.cat?w2.cat:(w2&&w2.id&&w2.id.split('_')[1])||'sword';
+      const k=(cat==='bow'||cat==='staff')?'shoot':(cat==='hammer'&&P.atk&&P.atk.heavy)?'thrust':'slash';
+      netSend({t:'atk',k,nm:P.name});
+    }
+  }catch(e){}
+  return r;
+};
+const _drawRemote=drawRemote;
+drawRemote=function(px,py,ts,t){
+  try{
+    const R=NET.rm;
+    if(R&&R.eq&&typeof lpcDraw==='function'&&typeof animOf==='function'){
+      const af=R.atkFx&&R.atkFx.t>0?R.atkFx:null;
+      if(af){af.t-=1/60;}
+      const ent={mv:R.mv,fx:R.fx||1,fy:R.fy||0,atk:af?{k:af.k==='shoot'?'bow':af.k==='thrust'?'melee':'melee',t:.1,wd:.2,heavy:af.k==='thrust'}:null,li:0,ph:0,x:R.x,y:R.y};
+      const st=animOf(ent,false);
+      const race=R.race==='orc'?'orc':R.race==='drac'?'drac':R.race==='beast'?'beast':R.race==='elf'?'elf':'human';
+      const ok=lpcDraw({px,py,ts,t,race,sex:R.sex==='ж'?'ж':'м',anim:st.an,frame:st.fr,dir:st.dir,colHex:R.col||'#4aa3ff',wkind:R.eq.w?R.eq.w.split('_')[1]||'sword':null,wtier:R.eq.w?+R.eq.w.split('_')[2]||0:0}).ok;
+      if(ok){ctx.font='700 '+Math.round(ts*.26)+'px Nunito,sans-serif';ctx.textAlign='center';
+        ctx.strokeStyle='#000';ctx.lineWidth=3;ctx.strokeText(R.nm,px,py-ts*.78);ctx.fillStyle='#9fd8ff';ctx.fillText(R.nm,px,py-ts*.78);
+        const w=ts*.8;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(px-w/2,py-ts*.62,w,5);ctx.fillStyle='#6ab0ff';ctx.fillRect(px-w/2,py-ts*.62,w*clamp((+R.hp||0)/Math.max(1,+R.mhp||1),0,1),5);
+        return;}
+    }
+  }catch(e){}
+  _drawRemote(px,py,ts,t);
+};
+
+/* ---------- 6. ХУКИ: стартRuntime (обучение), closeSheet (оверлеи), findInteract/doInteract (торговец) ---------- */
+const _startRuntime=startRuntime;
+startRuntime=function(){
+  _startRuntime();
+  try{if(P&&!P.tut)setTimeout(()=>tutShow(),600);}catch(e){}
+};
+const _closeSheet=closeSheet;
+closeSheet=function(){
+  try{
+    if(tutEl&&tutEl.style.display==='flex'){tutEnd();return;}
+    for(const id of['ency-box','wm-box']){const el=document.getElementById(id);if(el)el.style.display='none';}
+    if(typeof UI!=='undefined'&&UI&&(UI.kind==='ency'||UI.kind==='wm'))UI.kind=null;
+  }catch(e){}
+  _closeSheet();
+};
+const _findInteract=findInteract;
+findInteract=function(){
+  const r=_findInteract.apply(this,arguments);
+  if(r)return r;
+  try{if(!G.in&&wmNear())return{k:'wm',label:'Поговорить: бродячий торговец'};}catch(e){}
+  return r;
+};
+const _doInteract=doInteract;
+doInteract=function(){
+  try{if(!(P&&P.dead>0)&&!G.in&&wmNear()){openWm();return;}}catch(e){}
+  _doInteract.apply(this,arguments);
+};
+
+/* ---------- 7. Кнопка справочника и тикеры ---------- */
+hudBtn('📖','Справочник (энциклопедия мира)',()=>{if(P&&G)encShow(0);});
+hudBtn('🎓','Повторить обучение',()=>{if(P&&G)tutShow();});
+setInterval(traitTick,1500);
+setInterval(evTick,5000);
+
+/* ---------- отладочные рычаги для автотестов ---------- */
+P0.forceTrait=(id,tr)=>{P.chTr=P.chTr||{};P.chTr[id]=tr;const a=(G&&G.advs||[]).find(x=>x.id===id);if(a){a.trait=tr;a.trKnown=false;}};
+P0.testRaid=()=>{P0.evOn=true;evRaid();};
+P0.testMerchant=()=>{P0.evOn=true;evMerchant();};
+P0.testAlbino=()=>{P0.evOn=true;evAlbino();};
+P0.tutShow=tutShow;P0.encShow=encShow;
+P0.traitTick=traitTick;
+})()}catch(e){try{console.warn('Polish pack off',e);}catch(x){}}
+</script>
+
+
+<script>
+/* ==================== ПОЛИРОВКА 2: Зазеркалье — материалы, герольды, форпост; новый класс ==================== */
+try{(function(){
+'use strict';
+const P0=window.__POLISH;if(!P0)return;
+function esc(s){return String(s==null?'':s).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));}
+function overlay2(id){
+  let el=document.getElementById(id);
+  if(!el){
+    el=document.createElement('div');el.id=id;
+    el.style.cssText='position:fixed;inset:0;z-index:900;background:rgba(8,10,18,.78);display:none;align-items:center;justify-content:center;padding:14px;';
+    el.innerHTML='<div class="fg-box" style="max-width:660px;width:100%;max-height:86vh;overflow:auto;background:#181c28;border:2px solid #3a4358;border-radius:12px;padding:16px 18px;color:#e8ecf4;font:14px/1.5 Nunito,sans-serif"></div>';
+    (document.body||document.head).appendChild(el);
+  }
+  return el;
+}
+
+/* ---------- A. Два новых материала Другого мира + рецепт ---------- */
+if(!IT.echo_shard)IT.echo_shard={id:'echo_shard',n:'Осколок эха',v:90,t:'mat',d:'Звенящий осколок из Зазеркалья. Поёт у порталов.'};
+if(!IT.mirror_glass)IT.mirror_glass={id:'mirror_glass',n:'Зеркальное стекло',v:150,t:'mat',d:'Незеркалящее стекло Зазеркалья. В нём видны чужие сны.'};
+if(!IT.echo_ing)IT.echo_ing={id:'echo_ing',n:'Эхо-слиток',v:420,t:'mat',d:'Слиток осколков эха и пустотного металла. Материал высшего снаряжения.'};
+if(!REC.smith.some(r=>r.id==='echo_ing'))REC.smith.push({id:'echo_ing',need:{echo_shard:2,void_ing:1,coal:1},lv:18,xp:40});
+
+/* дроп материалов только в Зазеркалье */
+const _killMon=killMon;
+killMon=function(m){
+  _killMon.apply(this,arguments);
+  try{
+    if(WORLD!==1||!m||m.herd)return;
+    const boss=!!m.boss,el=!!m.elite||!!m.albHunt;
+    if(boss){addItem('echo_shard',3);addItem('mirror_glass',2);msg('🪞 Босс Зазеркалья пал! Добыча: осколки эха ×3 и зеркальное стекло ×2.','gold');}
+    else{
+      if(Math.random()<(el?.5:.16))addItem('echo_shard',1);
+      if(Math.random()<(el?.3:.07))addItem('mirror_glass',1);
+    }
+  }catch(e){}
+};
+
+/* ---------- B. Герольды Зазеркалья — сильные боссы Другого мира ---------- */
+P0.herald=null;P0.heraldT=80;
+P0.spawnHerald=function(){
+  try{
+    for(let k=0;k<16;k++){
+      const a=Math.random()*6.283,r0=12+Math.random()*8,x=P.x+Math.cos(a)*r0,y=P.y+Math.sin(a)*r0;
+      if(x<4||y<4||x>=W-4||y>=H-4||blocked(x,y,.4,true))continue;
+      const m=mkMon(MON.abyssknight||MON.slime,x,y,Math.min(60,levelAt(x,y)+12),true);
+      m.herald=1;m.n='Герольд Зазеркалья';m.e='👁';m.sz=(m.sz||1)*1.7;
+      m.hp=Math.round(m.hp*2.2);m.mhp=m.hp;m.atk=Math.round(m.atk*1.4);
+      G.mons.push(m);P0.herald=m;
+      msg('👁 ГЕРОЛЬД ЗАЗЕРКАЛЬЯ вышел на охоту! Небывалая сила — и небывалая добыча.','rose');
+      return m;
+    }
+  }catch(e){}
+  const f=freeSpot(P.x+4,P.y);
+  try{
+    const m=mkMon(MON.abyssknight||MON.slime,f[0],f[1],Math.min(60,levelAt(f[0],f[1])+12),true);
+    m.herald=1;m.n='Герольд Зазеркалья';m.e='👁';m.sz=(m.sz||1)*1.7;
+    m.hp=Math.round(m.hp*2.2);m.mhp=m.hp;m.atk=Math.round(m.atk*1.4);
+    G.mons.push(m);P0.herald=m;
+    msg('👁 ГЕРОЛЬД ЗАЗЕРКАЛЬЯ вышел на охоту! Небывалая сила — и небывалая добыча.','rose');
+    return m;
+  }catch(e){}
+  return null;
+};
+setInterval(function(){
+  try{
+    if(!G||!P||P.dead>0||(typeof UI!=='undefined'&&UI&&UI.kind))return;
+    if(!P0.evOn)return;
+    if(P0.herald&&P0.herald.dead){
+      P0.herald=null;const g=800+ri(0,400);P.gold+=g;
+      P.rep=P.rep||{};P.rep.abyss=(P.rep.abyss||0)+25;
+      msg('👑 Герольд Зазеркалья повержен! +'+g+' золота, +25 репутации Зазеркалья, редкие материалы.','gold');sfx('lvl');
+    }
+    if(WORLD!==1)return;
+    P0.heraldT-=3;
+    if(P0.heraldT<=0&&!P0.herald){P0.heraldT=300+Math.random()*240;P0.spawnHerald();}
+  }catch(e){}
+},3000);
+
+/* ---------- C. Тёмный форпост Зазеркалья (лавка у портала) ---------- */
+P0.bast=null;P0.openBast=openBast;
+setInterval(function(){
+  try{
+    if(!G||!P)return;
+    if(WORLD===1&&PORTALS[1]&&!P0.bast){
+      const po=PORTALS[1];const f=freeSpot(po.x+2.5,po.y+2.5);
+      P0.bast={x:f[0],y:f[1]};
+      msg('🏚 Рядом с порталом стоит Тёмный форпост — торговец Зазеркалья и его странный товар.','gold');
+    }
+    if(P0.bast&&WORLD===1&&Math.random()<.3)addFx({type:'ring',x:P0.bast.x,y:P0.bast.y,r:.8,t:1,mt:1,col:'#b08aff'});
+  }catch(e){}
+},2500);
+const _findI2=findInteract;
+findInteract=function(){
+  const r=_findI2.apply(this,arguments);
+  if(r)return r;
+  try{if(WORLD===1&&P0.bast&&dist(P.x,P.y,P0.bast.x,P0.bast.y)<2)return{k:'bast',label:'Торговец Зазеркалья'};}catch(e){}
+  return r;
+};
+const _doI2=doInteract;
+doInteract=function(){
+  try{if(!(P&&P.dead>0)&&!G.in&&WORLD===1&&P0.bast&&dist(P.x,P.y,P0.bast.x,P0.bast.y)<2){openBast();return;}}catch(e){}
+  _doI2.apply(this,arguments);
+};
+function openBast(){
+  try{
+    const goods=[{id:'echo_shard',price:140},{id:'mirror_glass',price:240},{id:'void_ore',price:130},
+      {id:'royal',price:520},{id:'potion_s',price:60},{id:'albino',price:900}].filter(g=>IT[g.id]);
+    let h='<h3 style="margin:0 0 8px">🏚 Тёмный форпост Зазеркалья</h3><p class="mute" style="color:#9aa3b5;margin:0 0 8px">Товары, которых нет в обычном мире. Духи смотрят из-за вашей спины.</p>';
+    for(const s of goods){const d=IT[s.id];
+      h+='<div class="row" style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="flex:1">'+esc(d.n)+' <span style="color:#9aa3b5">— '+esc(d.d||'')+'</span></span><button class="btn sm '+(P.gold>=s.price?'pri':'')+'" data-bast="'+s.id+'">'+s.price+' зол.</button></div>';}
+    h+='<div style="text-align:right;margin-top:10px"><button class="btn" id="bast-x">Уйти</button></div>';
+    const el=overlay2('bast-box');el.style.display='flex';el.firstChild.innerHTML=h;
+    el.firstChild.querySelectorAll('[data-bast]').forEach(b=>b.onclick=function(){
+      const s=goods.find(x=>x.id===b.dataset.bast);if(!s)return;
+      if(P.gold<s.price){toast('Не хватает золота');return;}
+      P.gold-=s.price;addItem(s.id,1,0);sfx('coin');toast('Куплено: '+IT[s.id].n);openBast();
+    });
+    const x=document.getElementById('bast-x');if(x)x.onclick=function(){el.style.display='none';if(typeof UI!=='undefined'&&UI&&UI.kind==='bast')UI.kind=null;};
+    if(typeof UI!=='undefined'&&UI)UI.kind='bast';
+  }catch(e){P0.err='bast:'+String(e&&e.message||e);}
+}
+const _closeSheet2=closeSheet;
+closeSheet=function(){
+  try{
+    const el=document.getElementById('bast-box');
+    if(el&&el.style.display==='flex'){el.style.display='none';if(typeof UI!=='undefined'&&UI&&UI.kind==='bast')UI.kind=null;return;}
+  }catch(e){}
+  _closeSheet2.apply(this,arguments);
+};
+
+/* ---------- D. Новый класс: Рыцарь Бездны ---------- */
+if(!CL.voidknight){
+  const VK={id:'voidknight',br:'war',t:3,from:'champion',n:'Рыцарь Бездны',d:'Доспехи из зеркального стекла, клинок из эха. Танк-разрушитель, пришедший из Зазеркалья.',atk:'melee',w:'sword',g:[26,6,4.8,3],sk:['bash','rally','holy']};
+  CLASSES.push(VK);CL.voidknight=VK;
+}
+P0.v='1.1';
+})()}catch(e){try{console.warn('Polish2 off',e);}catch(x){}}
+</script>
+
+
+<script>
+/* ==================== РЕЛИЗ: тач-управление, музыка (Web Audio), ачивки ==================== */
+try{(function(){
+'use strict';
+const P0=window.__POLISH;if(!P0)return;
+function esc3(s){return String(s==null?'':s).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));}
+
+/* ---------- A. Звук: громкость, новые эффекты, музыка ---------- */
+try{P0.vol=parseFloat(localStorage.getItem('inoy-vol'));if(!isFinite(P0.vol))P0.vol=1;}catch(e){P0.vol=1;}
+P0.musicOn=true;try{P0.musicOn=localStorage.getItem('inoy-music')!=='0';}catch(e){}
+const _beep=beep;
+window.beep=function(f,d,type,v,slide){_beep(f,d,type,v,(P0.vol<=0?0:v,slide));};
+/* громкость эффектов: обёртка над sfx невозможна по сигнатуре громкости — масштабируем beep */
+const _beep2=window.beep;
+window.beep=function(f,d,type,v,slide){_beep2(f,d,type,(v||.04)*P0.vol,slide);};
+function noiseBurst(dur,v,f){ /* шумовой всплеск (ковка, готовка, свист) */
+  try{
+    if(!sfxOn||P0.vol<=0)return;
+    AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+    const n=Math.floor(AC.sampleRate*dur),b=AC.createBuffer(1,n,AC.sampleRate),ch=b.getChannelData(0);
+    for(let i=0;i<n;i++)ch[i]=(Math.random()*2-1)*(1-i/n);
+    const s=AC.createBufferSource(),g=AC.createGain(),fl=AC.createBiquadFilter();
+    fl.type='bandpass';fl.frequency.value=f||1200;fl.Q.value=.8;
+    s.buffer=b;g.gain.value=(v||.06)*P0.vol;s.connect(fl);fl.connect(g);g.connect(AC.destination);s.start();
+  }catch(e){}
+}
+const _sfx3=sfx;
+window.sfx=function(k){
+  try{
+    if(k==='swing'){noiseBurst(.09,.05,900);beep(520,.06,'triangle',.02,-260);return;}
+    if(k==='forge'){beep(620,.09,'square',.045);setTimeout(()=>beep(940,.14,'square',.04),70);noiseBurst(.16,.05,2400);return;}
+    if(k==='cook'){noiseBurst(.28,.04,3200);beep(300,.05,'sine',.02,60);return;}
+    if(k==='loot'){beep(1320,.06,'triangle',.035);setTimeout(()=>beep(1760,.09,'triangle',.03),55);return;}
+    if(k==='portal'){beep(90,.5,'sawtooth',.045,520);setTimeout(()=>beep(1400,.35,'sine',.03,-900),150);noiseBurst(.5,.03,600);return;}
+    if(k==='ach'){beep(660,.12,'triangle',.045);setTimeout(()=>beep(880,.12,'triangle',.045),110);setTimeout(()=>beep(1100,.1,'triangle',.04),220);setTimeout(()=>beep(1320,.3,'triangle',.05),330);return;}
+    if(k==='guard'){beep(220,.2,'sawtooth',.03,-60);return;}
+  }catch(e){}
+  return _sfx3.apply(this,arguments);
+};
+/* музыка: мягкие петли на осцилляторах */
+P0.mus={mode:null,nodes:[],timer:null,step:0};
+function musStop(){
+  try{
+    if(P0.mus.timer){clearInterval(P0.mus.timer);P0.mus.timer=null;}
+    for(const n of P0.mus.nodes)try{n.stop&&n.stop();}catch(e){}
+    P0.mus.nodes=[];P0.mus.mode=null;
+  }catch(e){}
+}
+function musTone(f,d,type,v,when){
+  try{
+    AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+    const t=AC.currentTime+(when||0),o=AC.createOscillator(),g=AC.createGain();
+    o.type=type||'triangle';o.frequency.value=f;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime((v||.03)*P0.vol*(P0.musicOn?1:0),t+.06);
+    g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.05);
+  }catch(e){}
+}
+function musStart(mode){
+  try{
+    if(P0.mus.mode===mode)return;musStop();P0.mus.mode=mode;
+    if(mode==='town'){
+      const seq=[262,330,392,523,392,330];
+      P0.mus.timer=setInterval(()=>{const f=seq[P0.mus.step++%seq.length];musTone(f,1.1,'triangle',.022);musTone(f/2,1.6,'sine',.014);},1250);
+    }else if(mode==='wild'){
+      const seq=[392,440,587,494,440,392,349,440];
+      P0.mus.timer=setInterval(()=>{if(Math.random()<.75){const f=seq[P0.mus.step++%seq.length];musTone(f,.8,'triangle',.016);}},2100);
+    }else if(mode==='dim2'){
+      const seq=[110,116.5,110,98,110,130.8];
+      P0.mus.timer=setInterval(()=>{const f=seq[P0.mus.step++%seq.length];musTone(f,2.4,'sawtooth',.012);musTone(f*1.5,1.8,'sine',.008);},2400);
+    }
+  }catch(e){}
+}
+setInterval(function(){
+  try{
+    if(!G||!P||!P0.musicOn){return;}
+    if(typeof UI!=='undefined'&&UI&&UI.kind){musStop();return;}
+    const want=WORLD===1?'dim2':(P.town?'town':'wild');
+    musStart(want);
+  }catch(e){}
+},4000);
+
+/* hud: звук вкл/выкл + музыка */
+function volBtn(){
+  try{
+    const bar=document.querySelector('.hud-r');if(!bar||document.getElementById('b-vol'))return;
+    const b=document.createElement('button');b.className='btn sm';b.id='b-vol';b.title='Громкость';
+    const lab=()=>{b.textContent=P0.vol<=0?'🔇':(P0.vol<.5?'🔉':'🔊');};
+    lab();b.onclick=function(){
+      P0.vol=P0.vol>.6?.35:P0.vol>.2?0:1;
+      try{localStorage.setItem('inoy-vol',String(P0.vol));}catch(e){}
+      try{localStorage.setItem('inoy-mir-sfx',P0.vol>0?'1':'0');}catch(e){}
+      sfxOn=P0.vol>0;lab();toast(P0.vol>0?'Громкость: '+Math.round(P0.vol*100)+'%':'Звук выключен');
+      if(P0.vol>0)sfx('coin');
+    };
+    const m=document.createElement('button');m.className='btn sm';m.id='b-mus';m.title='Музыка вкл/выкл';
+    const mlab=()=>{m.textContent=P0.musicOn?'🎵':'🚫';};
+    mlab();m.onclick=function(){P0.musicOn=!P0.musicOn;try{localStorage.setItem('inoy-music',P0.musicOn?'1':'0');}catch(e){}mlab();if(!P0.musicOn)musStop();toast(P0.musicOn?'Музыка включена':'Музыка выключена');};
+    bar.appendChild(m);bar.appendChild(b);
+  }catch(e){}
+}
+volBtn();
+
+/* ---------- B. Тач-управление (джойстик + кнопки) ---------- */
+P0.touch=false;
+function tcOn(){
+  try{
+    if(document.getElementById('tc-root'))return;
+    const root=document.createElement('div');root.id='tc-root';
+    root.style.cssText='position:fixed;inset:0;z-index:700;pointer-events:none;user-select:none;-webkit-user-select:none;';
+    /* джойстик */
+    const base=document.createElement('div');base.id='tc-stick';
+    base.style.cssText='position:absolute;left:18px;bottom:26px;width:124px;height:124px;border-radius:50%;background:rgba(20,26,40,.4);border:2px solid rgba(255,255,255,.35);pointer-events:auto;touch-action:none;';
+    const knob=document.createElement('div');
+    knob.style.cssText='position:absolute;left:41px;top:41px;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.55);border:2px solid rgba(0,0,0,.3);';
+    base.appendChild(knob);root.appendChild(base);
+    /* кнопки */
+    const mkB=(txt,title,fs,bottom,right)=>{
+      const b=document.createElement('div');
+      b.style.cssText='position:absolute;bottom:'+bottom+'px;right:'+right+'px;width:62px;height:62px;border-radius:50%;background:rgba(20,26,40,.55);border:2px solid rgba(255,255,255,.4);color:#fff;display:flex;align-items:center;justify-content:center;font-size:'+(fs||26)+'px;pointer-events:auto;touch-action:none;cursor:pointer;';
+      b.textContent=txt;b.title=title;root.appendChild(b);return b;};
+    const bAtk=mkB('⚔','Атака (Пробел)',26,26,24);
+    const bInt=mkB('✋','Взаимодействие (E)',24,104,24);
+    const bPot=mkB('🧪','Зелье (Q)',22,26,100);
+    const bBag=mkB('🎒','Рюкзак (I)',22,104,100);
+    /* события джойстика */
+    let jid=null,cx=0,cy=0;
+    const setDir=(dx,dy)=>{
+      try{
+        keys['KeyW']=dy<-14;keys['KeyS']=dy>14;keys['KeyA']=dx<-14;keys['KeyD']=dx>14;
+      }catch(e){}
+    };
+    base.addEventListener('touchstart',e=>{
+      e.preventDefault();const t=e.changedTouches[0];jid=t.identifier;
+      const r=base.getBoundingClientRect();cx=r.left+r.width/2;cy=r.top+r.height/2;setDir(t.clientX-cx,t.clientY-cy);
+    },{passive:false});
+    base.addEventListener('touchmove',e=>{
+      e.preventDefault();
+      for(const t of e.changedTouches){if(t.identifier!==jid)continue;
+        let dx=t.clientX-cx,dy=t.clientY-cy;const L=Math.hypot(dx,dy),mx=46;
+        if(L>mx){dx=dx/L*mx;dy=dy/L*mx;}
+        knob.style.left=(41+dx)+'px';knob.style.top=(41+dy)+'px';setDir(dx,dy);}
+    },{passive:false});
+    const jEnd=e=>{
+      for(const t of e.changedTouches){if(t.identifier!==jid)continue;}
+      jid=null;knob.style.left='41px';knob.style.top='41px';
+      try{keys['KeyW']=keys['KeyA']=keys['KeyS']=keys['KeyD']=false;}catch(e2){}
+    };
+    base.addEventListener('touchend',jEnd);base.addEventListener('touchcancel',jEnd);
+    /* кнопки: атака и зелье — удержание; интеракция/рюкзак — тап */
+    const hold=(el,down,up)=>{
+      el.addEventListener('touchstart',e=>{e.preventDefault();down();},{passive:false});
+      el.addEventListener('touchend',e=>{e.preventDefault();up&&up();},{passive:false});
+    };
+    hold(bAtk,()=>{try{keys['Space']=true;}catch(e){}},()=>{try{keys['Space']=false;}catch(e){}});
+    hold(bPot,()=>{try{keys['KeyQ']=true;}catch(e){}},()=>{try{keys['KeyQ']=false;}catch(e){}});
+    bInt.addEventListener('touchstart',e=>{e.preventDefault();try{doInteract();}catch(err){}},{passive:false});
+    bBag.addEventListener('touchstart',e=>{e.preventDefault();try{if(typeof UI!=='undefined'&&UI&&UI.kind)closeSheet();else openMenu('bag');}catch(err){}},{passive:false});
+    (document.body||document.head).appendChild(root);
+    P0.touch=true;
+  }catch(e){P0.err='touch:'+String(e&&e.message||e);}
+}
+function tcOff(){
+  try{const el=document.getElementById('tc-root');if(el&&el.remove)el.remove();P0.touch=false;}catch(e){}
+}
+function tcAuto(){
+  try{
+    const saved=localStorage.getItem('inoy-touch');
+    const isTouch=('ontouchstart' in window)||(navigator.maxTouchPoints||0)>0;
+    if(saved==='1'||(saved===null&&isTouch&&window.innerWidth<900))tcOn();
+  }catch(e){}
+}
+setTimeout(tcAuto,1200);
+try{
+  const bar=document.querySelector('.hud-r');
+  if(bar&&!document.getElementById('b-tc')){
+    const b=document.createElement('button');b.className='btn sm';b.id='b-tc';b.textContent='📱';b.title='Мобильное управление вкл/выкл';
+    b.onclick=()=>{if(P0.touch){tcOff();try{localStorage.setItem('inoy-touch','0');}catch(e){}}else{tcOn();try{localStorage.setItem('inoy-touch','1');}catch(e){}}toast(P0.touch?'Сенсорное управление включено':'Сенсорное управление выключено');};
+    bar.appendChild(b);
+  }
+}catch(e){}
+P0.tcOn=tcOn;P0.tcOff=tcOff;
+
+/* ---------- C. Достижения (26) ---------- */
+const ACH=[
+  {id:'firstblood',n:'Первая кровь',d:'Победить первого монстра',c:()=>(P.kills||0)>=1,r:{g:50}},
+  {id:'slayer100',n:'Охотник',d:'100 побед над монстрами',c:()=>(P.kills||0)>=100,r:{g:400}},
+  {id:'slayer1000',n:'Легенда охоты',d:'1000 побед над монстрами',c:()=>(P.kills||0)>=1000,r:{g:4000,b:2}},
+  {id:'albino',n:'Белая жемчужина',d:'Поймать рыбу-альбиноса',c:()=>cnt('albino')>0||P.achAlb,r:{g:600}},
+  {id:'albhunt',n:'Матриарх пала',d:'Победить альбиноса-босса из мирового события',c:()=>P.achAlbBoss,r:{g:800,b:1}},
+  {id:'golden',n:'Блеск золота',d:'Поймать золотого слизня',c:()=>P.achGold,r:{g:300}},
+  {id:'rich10k',n:'Кошель купца',d:'Накопить 10 000 золота',c:()=>P.gold>=10000,r:{g:500}},
+  {id:'rich100k',n:'Сокровищница',d:'Накопить 100 000 золота',c:()=>P.gold>=100000,r:{g:5000,b:2}},
+  {id:'lv10',n:'Путь начат',d:'Достичь 10 уровня',c:()=>heroLv()>=10,r:{b:1}},
+  {id:'lv30',n:'Ветеран',d:'Достичь 30 уровня',c:()=>heroLv()>=30,r:{b:2}},
+  {id:'lv60',n:'Герой эпохи',d:'Достичь 60 уровня',c:()=>heroLv()>=60,r:{b:3}},
+  {id:'smith',n:'Мастер наковальни',d:'Кузнечное дело 10+ уровня',c:()=>famLv('smith')>=10,r:{g:500}},
+  {id:'cook',n:'Гурман',d:'Кулинария 10+ уровня',c:()=>famLv('cook')>=10,r:{g:500}},
+  {id:'miner',n:'Глубокие жилы',d:'Горное дело 10+ уровня',c:()=>famLv('mine')>=10,r:{g:500}},
+  {id:'dragonore',n:'Драконий металл',d:'Добыть драконью руду',c:()=>cnt('dragon_ore')>0,r:{g:1000}},
+  {id:'dim2',n:'По ту сторону',d:'Побывать в Другом измерении',c:()=>(P.spawnW&&P.spawnW[1])||WORLD===1||P.achDim2,r:{g:300}},
+  {id:'herald',n:'Глаз закрылся',d:'Победить Герольда Зазеркалья',c:()=>P.achHerald,r:{g:1200,b:1}},
+  {id:'boss1',n:'Боссоборец',d:'Победить мирового босса',c:()=>(P.bossKills||0)>=1,r:{g:1000,b:1}},
+  {id:'raiddef',n:'Щит города',d:'Отбить набег разбойников',c:()=>P.achRaid,r:{g:700}},
+  {id:'merchant',n:'Друг караванов',d:'Купить у бродячего торговца',c:()=>P.achWm,r:{g:200}},
+  {id:'party4',n:'Отряд героев',d:'Собрать отряд из 4 спутников',c:()=>(P.party||[]).length>=4,r:{g:800}},
+  {id:'loyal',n:'Проверен в бою',d:'Раскрыть верного соратника',c:()=>P.achLoyal,r:{b:1}},
+  {id:'betrayed',n:'Шрам предательства',d:'Пережить предательство спутника',c:()=>P.achBetray,r:{g:1000,b:1}},
+  {id:'spouse',n:'Обручённые судьбой',d:'Сыграть свадьбу',c:()=>!!P.spouse,r:{g:1500}},
+  {id:'lord',n:'Лорд королевства',d:'Достичь высшего ранга репутации в любом королевстве',c:()=>{try{for(const k in P.rep){const rk=typeof facRank==='function'?facRank(P.rep[k]||0):(P.rep[k]||0);if(rk>=5)return true;}}catch(e){}return false;},r:{g:2000,b:2}},
+  {id:'portal10',n:'Меж миров',d:'Перейти через портал 10 раз',c:()=>(P.portalN||0)>=10,r:{g:600}}
+];
+P0.ACH=ACH;
+function achCheck(){
+  try{
+    if(!G||!P)return;
+    P.ach=P.ach||{};
+    for(const a of ACH){
+      if(P.ach[a.id])continue;
+      let ok=false;try{ok=!!a.c();}catch(e){}
+      if(!ok)continue;
+      P.ach[a.id]=1;P.achB=(P.achB||0)+(a.r.b||0);
+      if(a.r.g)P.gold+=a.r.g;
+      if(recalc)recalc();
+      sfx('ach');
+      achPopup('🏆 Достижение: '+a.n,a.d+(a.r.g?' · +'+a.r.g+' зол.':'')+(a.r.b?' · +'+a.r.b+' к силе героя':''));
+      msg('🏆 Достижение получено: '+a.n+'!','gold');
+    }
+  }catch(e){}
+}
+function achPopup(t,d){
+  try{
+    let el=document.getElementById('ach-pop');
+    if(!el){
+      el=document.createElement('div');el.id='ach-pop';
+      el.style.cssText='position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:950;background:linear-gradient(135deg,#2a2410,#3a3020);border:2px solid #ffd36a;border-radius:12px;padding:10px 18px;color:#ffe9a8;font:600 15px Nunito,sans-serif;box-shadow:0 4px 24px rgba(0,0,0,.5);transition:opacity .4s;pointer-events:none;opacity:0;max-width:80vw;text-align:center;';
+      (document.body||document.head).appendChild(el);
+    }
+    el.innerHTML='<div style="font-size:16px">'+esc3(t)+'</div><div style="font-size:12.5px;color:#cbbf8a">'+esc3(d||'')+'</div>';
+    el.style.opacity='1';
+    clearTimeout(achPopup.h);achPopup.h=setTimeout(()=>{el.style.opacity='0';},3800);
+  }catch(e){}
+  try{toast(t);}catch(e){}
+}
+setInterval(achCheck,3000);
+/* счётчики достижений */
+const _recalc3=recalc;
+window.recalc=function(){
+  _recalc3.apply(this,arguments);
+  try{const ab=(P&&P.achB)||0;if(ab&&typeof S!=='undefined'&&S.hp){S.hp=Math.round(S.hp+ab*3);S.atk=S.atk+ab*.4;}}catch(e){}
+};
+const _sw3=switchWorld;
+window.switchWorld=function(w){
+  try{if(P)P.portalN=(P.portalN||0)+1;}catch(e){}
+  try{sfx('portal');}catch(e){}
+  return _sw3.apply(this,arguments);
+};
+const _ba3=basicAttack;
+window.basicAttack=function(){
+  try{if(NET&&NET.on){}sfx('swing');}catch(e){}
+  return _ba3.apply(this,arguments);
+};
+/* ачивка-оверлей */
+function achShow(){
+  try{
+    let h='<h3 style="margin:0 0 8px">🏆 Достижения ('+Object.keys(P.ach||{}).length+'/'+ACH.length+')</h3>'+
+      '<p class="mute" style="color:#9aa3b5;margin:0 0 8px">Каждое даёт золото и «+1 к силе героя» (+3 ЗДР, +0.4 атаки). Сила героя: +'+((P.achB||0))+'</p>';
+    for(const a of ACH){
+      const done=P.ach&&P.ach[a.id];
+      h+='<div class="row" style="display:flex;gap:8px;align-items:center;border:1px solid '+(done?'#ffd36a':'#3a4358')+';border-radius:8px;padding:6px 10px;margin-bottom:5px;opacity:'+(done?1:.62)+'">'+
+        '<span style="font-size:20px">'+(done?'🏆':'🔒')+'</span><span style="flex:1"><b>'+esc3(a.n)+'</b><br><span style="color:#9aa3b5;font-size:12.5px">'+esc3(a.d)+'</span></span>'+
+        '<span style="color:#ffd36a;font-size:12.5px">'+(a.r.g?'+'+a.r.g+'з ':'')+(a.r.b?'+'+a.r.b+'с':'')+'</span></div>';
+    }
+    h+='<div style="text-align:right;margin-top:8px"><button class="btn" id="ach-x">Закрыть</button></div>';
+    const el=overlay3('ach-box');el.style.display='flex';el.firstChild.innerHTML=h;
+    const x=document.getElementById('ach-x');if(x)x.onclick=()=>{el.style.display='none';if(typeof UI!=='undefined'&&UI&&UI.kind==='ach')UI.kind=null;};
+    if(typeof UI!=='undefined'&&UI)UI.kind='ach';
+  }catch(e){P0.err='ach:'+String(e&&e.message||e);}
+}
+function overlay3(id){
+  let el=document.getElementById(id);
+  if(!el){
+    el=document.createElement('div');el.id=id;
+    el.style.cssText='position:fixed;inset:0;z-index:900;background:rgba(8,10,18,.78);display:none;align-items:center;justify-content:center;padding:14px;';
+    el.innerHTML='<div class="fg-box" style="max-width:660px;width:100%;max-height:86vh;overflow:auto;background:#181c28;border:2px solid #3a4358;border-radius:12px;padding:16px 18px;color:#e8ecf4;font:14px/1.5 Nunito,sans-serif"></div>';
+    (document.body||document.head).appendChild(el);
+  }
+  return el;
+}
+P0.achShow=achShow;P0.achCheck=achCheck;
+try{
+  const bar=document.querySelector('.hud-r');
+  if(bar&&!document.getElementById('b-ach')){
+    const b=document.createElement('button');b.className='btn sm';b.id='b-ach';b.textContent='🏆';b.title='Достижения';
+    b.onclick=()=>{if(P&&G)achShow();};bar.appendChild(b);
+  }
+}catch(e){}
+/* хук переходов оверлеев: closeSheet закрывает и ачивки */
+const _cs3=closeSheet;
+window.closeSheet=function(){
+  try{
+    const el=document.getElementById('ach-box');
+    if(el&&el.style.display==='flex'){el.style.display='none';if(typeof UI!=='undefined'&&UI&&UI.kind==='ach')UI.kind=null;return;}
+  }catch(e){}
+  return _cs3.apply(this,arguments);
+};
+P0.v='2.0-release';
+})()}catch(e){try{console.warn('Release pack off',e);}catch(x){}}
+</script>
+
+<script>
+/* ============ ФИНАЛЬНЫЕ ШТРИХИ: Котость, приручение, КПП, путники ============ */
+try{(function(){
+'use strict';
+if(window.__FINAL)return;
+const P0f=window.__FINAL={ver:'1.0',posts:[],stamps:{},postTiles:null,roadDone:false,tradersDone:false,tamed:[],lastHint:-999,loadDone:false};
+const D=(a,b,c,d)=>Math.hypot(a-c,b-d);
+const pk=a=>a[Math.floor(Math.random()*a.length)];
+
+/* ---------- 1. Редкость «Котость» + кошачьи виды ---------- */
+const FELINE={tiger:1,cat:1,dimcat:1};
+try{
+  if(typeof PET_SP!=='undefined'&&!PET_SP.some(x=>x.id==='cat')){
+    PET_SP.push({id:'cat',n:'Котёнок',e:'🐱'});
+    PET_SP.push({id:'dimcat',n:'Мистический кот',e:'🐈‍⬛'});
+  }
+  if(typeof PET_RAR!=='undefined'&&!PET_RAR.some(x=>x.k==='kot')){
+    PET_RAR.push({k:'kot',n:'Котость',mul:2.8,dmg:.12,spd:.12,luck:.12,w:0});
+  }
+}catch(e){}
+const _hatch=hatchPet;
+hatchPet=function(id){
+  const before=P?P.pet:undefined;
+  const r=_hatch.apply(this,arguments);
+  try{
+    if(P&&P.pet&&P.pet!==before&&FELINE[P.pet.sp]&&P.pet.rar!=='kot'){
+      P.pet.rar='kot';
+      const sp=PET_SP.find(x=>x.id===P.pet.sp);
+      msg('🐱 Особая редкость «КОТОСТЬ»! '+sp.n+' получает бонусы удачи, ловкости и поиска сокровищ.','gold');
+      toast('Редкость «Котость»: '+sp.n+'!');sfx('lvl');
+    }
+  }catch(e){}
+  return r;
+};
+
+/* ---------- 2. Приручение уличных животных ---------- */
+const TAME_NAMES={cat:['Мурзик','Дымка','Барсик','Персик','Тень'],dog:['Шарик','Бобик','Рекс','Найда','Гром'],bird:['Чирик','Кеша','Пташка'],frog:['Квакер','Лягуш','Мошка']};
+const FOOD={cat:'fish',bird:'fish',dog:'meat',frog:'fish'};
+const FBN={cat:{luck:.04},dog:{def:1},bird:{spd:.03},frog:{hp:6}};
+function saveTamed(){try{P.tamed=P0f.tamed.map(t=>({sp:t.sp,n:t.n,act:t.act,loy:t.loy}));}catch(e){}}
+function loadTamed(){try{
+  if(P0f.loadDone||!Array.isArray(P.tamed))return;P0f.loadDone=true;
+  P.tamed.forEach(s=>{if(s&&s.sp&&!P0f.tamed.some(t=>t.n===s.n))P0f.tamed.push({sp:s.sp,n:s.n,act:!!s.act,loy:s.loy||1,npc:null});});
+}catch(e){}}
+function actCount(){return P0f.tamed.filter(t=>t.act).length;}
+function fBonus(){const b={};for(const t of P0f.tamed){if(!t.act)continue;const fb=FBN[t.sp];if(fb)for(const k in fb)b[k]=(b[k]||0)+fb[k];}return b;}
+const _recalc=recalc;
+recalc=function(){_recalc.apply(this,arguments);try{if(S){const b=fBonus();if(b.luck)S.luck+=b.luck;if(b.def)S.def+=b.def;if(b.spd)S.spd+=b.spd;}}catch(e){}};
+function wildAnimalNear(rad){
+  let best=null,bd=rad;
+  for(const m of G.npcs){
+    if(!m||m.fl)continue;
+    if(!FOOD[m.role])continue;
+    const d=D(m.x,m.y,P.x,P.y);
+    if(d<bd){bd=d;best=m;}
+  }
+  return best;
+}
+function followerNear(rad){
+  let best=null,bd=rad;
+  for(const m of G.npcs){
+    if(!m||!m.fl)continue;
+    const d=D(m.x,m.y,P.x,P.y);
+    if(d<bd){bd=d;best=m;}
+  }
+  return best;
+}
+function ensureFollowers(){
+  if(!G.npcs)return;
+  for(const t of P0f.tamed){
+    if(t.act&&(!t.npc||G.npcs.indexOf(t.npc)<0)){
+      const np=mkNpc(t.sp,'kingdom',P.x+rnd(-1.2,1.2),P.y+rnd(-1.2,1.2),{n:t.n});
+      np.fl=t;G.npcs.push(np);t.npc=np;
+    }
+  }
+}
+function updFollowers(dt){
+  ensureFollowers();
+  for(const t of P0f.tamed){
+    const m=t.npc;
+    if(!t.act||!m)continue;
+    const dd=D(m.x,m.y,P.x,P.y);
+    if(dd>14){m.x=P.x+rnd(-1.2,1.2);m.y=P.y+rnd(-1.2,1.2);}
+    else if(dd>1.4){
+      const sp=Math.min(dd-1.2,6.5)*dt;
+      m.x+=(P.x-m.x)/dd*sp;m.y+=(P.y-m.y)/dd*sp;
+      m.fx=(P.x-m.x)>=0?1:-1;m.fy=0;m.mv=1;
+    }else m.mv=0;
+    m.tx=m.x;m.ty=m.y;
+  }
+}
+function handleTame(m){
+  const food=FOOD[m.role];
+  if(cnt(food)<1){toast('Нужно 1 × '+IT[food].n+' — '+m.n+' голоден(на) и не доверяет');return;}
+  take(food,1);
+  const ch=.5+S.luck*.8+(m.shy&&G.T<m.shy?-.25:0);
+  if(Math.random()<ch){
+    if(P0f.tamed.length>=6){toast('Нельзя приручить больше 6 питомцев');return;}
+    const nm=pk(TAME_NAMES[m.role]||['Друг']);
+    const act=actCount()<2;
+    P0f.tamed.push({sp:m.role,n:nm,act,loy:1,npc:null});
+    const i=G.npcs.indexOf(m);if(i>=0)G.npcs.splice(i,1);
+    msg('🐾 '+nm+' приручен! '+(act?'Бежит рядом с вами.':'Ждёт зова — подойдите и позовите на прогулку.'),'mint');
+    sfx('loot');floater(P.x,P.y-1.2,'🐾','#ffd36a');saveTamed();
+  }else{
+    m.shy=G.T+45;
+    msg(m.n+' испугался и отбежал. Попробуйте позже (шанс выше с Удачей).','mute');sfx('hurt');
+  }
+}
+function handleFollower(m){
+  const t=m.fl,food=FOOD[t.sp];
+  if(cnt(food)>=1){
+    take(food,1);t.loy=Math.min((t.loy||1)+1,10);
+    msg('🐾 '+t.n+' ест с удовольствием. Лояльность: '+t.loy+'/10','mint');sfx('loot');floater(m.x,m.y-1,'🐾','#ffd36a');
+  }else{
+    t.act=!t.act;
+    if(t.act&&actCount()>2){t.act=false;toast('С вами могут гулять не больше 2 питомцев');return;}
+    if(!t.act){
+      const i=G.npcs.indexOf(m);if(i>=0)G.npcs.splice(i,1);
+      t.npc=null;msg(t.n+' отправлен(а) домой.','mute');
+    }else msg(t.n+' теперь бежит рядом с вами!','mint');
+    saveTamed();
+  }
+}
+
+/* ---------- 3. Путники-торговцы на трактах ---------- */
+const GOODS=['potion_s','grilled','roast','stew','herb','moon'];
+function mkOffer(){const av=GOODS.filter(id=>IT[id]);if(!av.length)return null;const it=pk(av);return{it,price:Math.round(IT[it].v*1.6)+4};}
+function traderNear(rad){
+  if(!G.cars)return null;
+  let best=null,bd=rad;
+  for(const c of G.cars){
+    if(c.kind!=='trader')continue;
+    const cp=carPos(c),d=D(cp.x,cp.y,P.x,P.y);
+    if(d<bd){bd=d;best=c;}
+  }
+  return best;
+}
+function handleTrader(c){
+  if(!c.off||G.T>(c.offT||0)){c.off=mkOffer();c.offT=G.T+120;}
+  if(!c.off){toast('У путника пустые сумки');return;}
+  const o=c.off;
+  if(P.gold<o.price){toast('Не хватает золота: нужно '+o.price);return;}
+  P.gold-=o.price;addItem(o.it,1);sfx('coin');
+  msg('🛒 Куплено у путника: '+IT[o.it].n+' за '+o.price+' з.','gold');
+  c.off=null;
+}
+const _dc=drawCar;
+drawCar=function(c,px,py,ts,t){
+  if(c&&c.kind==='trader'){
+    try{
+      softShadow(px,py+ts*.28,ts*.42,ts*.12);
+      drawHumanoid(px,py-ts*.12,ts*.6,t,{col:c.col||'#7a5a8a',skin:'#eecfae',hair:'#3a2c1c',moving:!c.wait,fx:c.fx||1,fy:0});
+      ctx.fillStyle='#6a4a2a';ctx.fillRect(px-ts*.34*(c.fx||1),py-ts*.28,ts*.2,ts*.3);
+      ctx.fillStyle='#c9b48a';ctx.fillRect(px-ts*.31*(c.fx||1),py-ts*.25,ts*.14,ts*.1);
+      return;
+    }catch(e){}
+  }
+  return _dc.apply(this,arguments);
+};
+function spawnTraders(){
+  if(P0f.tradersDone||!G.cars||!ROADP.length)return;
+  P0f.tradersDone=true;
+  for(let k=0;k<4;k++){
+    const p2=pk(ROADP);
+    G.cars.push({p:p2,t:Math.random()*.8+.1,dir:Math.random()<.5?1:-1,wait:0,kind:'trader',spd:.006+Math.random()*.004,col:pk(['#7a5a8a','#4a6a5a','#8a6a4a','#5a5a7a'])});
+  }
+}
+
+/* ---------- 4. Пограничные посты (КПП) на трактах ---------- */
+function buildPosts(){
+  if(P0f.roadDone||!ROADP||!ROADP.length||!towns||towns.length<2||!RGN)return;
+  const taken=[];
+  for(const p of ROADP){
+    if(P0f.posts.length>=12)break;
+    const ta=towns.find(t=>t.id===p.s);
+    if(!ta)continue;
+    for(let u=.12;u<=.9;u+=.04){
+      const x=p.ax+p.dx*u,y=p.ay+p.dy*u;
+      if(regionAt(Math.floor(x),Math.floor(y))===ta.reg)continue;
+      let bx=Math.floor(x),by=Math.floor(y),ok=false;
+      outer:
+      for(let ring=0;ring<4&&!ok;ring++){
+        for(let oy=-ring;oy<=ring&&!ok;oy++)for(let ox=-ring;ox<=ring&&!ok;ox++){
+          if(Math.abs(ox)!==ring&&Math.abs(oy)!==ring)continue;
+          const tx2=bx+ox,ty2=by+oy,i2=ty2*W+tx2;
+          if(tx2<2||ty2<2||tx2>=W-2||ty2>=H-2)continue;
+          if(!BIO[B[i2]].solid&&!BIO[B[i2]].water){bx=tx2;by=ty2;ok=true;}
+        }
+      }
+      if(!ok)break;
+      if(taken.some(q=>D(q.x,q.y,bx,by)<20))break;
+      if(towns.some(tw=>D(tw.x,tw.y,bx,by)<10))break;
+      taken.push({x:bx,y:by});
+      const r2=regionAt(bx,by);
+      P0f.posts.push({x:bx+.5,y:by+.5,r1:ta.reg,r2,toll:10+5*((towns.length+bx)%4),cd:0,viol:0});
+      break;
+    }
+  }
+  P0f.postTiles={};
+  for(const p of P0f.posts)P0f.postTiles[Math.floor(p.y)*W+Math.floor(p.x)]=p;
+  P0f.roadDone=true;
+}
+const _rd=roadDeco;
+roadDeco=function(px,py,ts,t,x,y){
+  _rd.apply(this,arguments);
+  try{
+    const p=P0f.postTiles&&P0f.postTiles[y*W+x];
+    if(p){
+      const r2=REG[p.r2],col=(r2&&r2.sty&&r2.sty.roof)||'#8a4a3a';
+      const wav=Math.sin(t*2.2+x)*ts*.04;
+      ctx.strokeStyle='#3a2a1a';ctx.lineWidth=Math.max(2,ts*.09);ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(px+ts*.5,py+ts*.75);ctx.lineTo(px+ts*.5,py-ts*.95);ctx.stroke();ctx.lineCap='butt';
+      ctx.fillStyle=col;
+      ctx.beginPath();ctx.moveTo(px+ts*.5+wav,py-ts*.95);ctx.lineTo(px+ts*1.35,py-ts*.72+wav);ctx.lineTo(px+ts*.5+wav*.5,py-ts*.5);ctx.closePath();ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(px+ts*.5,py-ts*.95,ts*.1,ts*.45);
+      ctx.font=Math.round(ts*.42)+'px serif';ctx.textAlign='center';
+      ctx.fillText('🛡',px+ts*.5,py+ts*.15);
+      ctx.fillStyle='#f4e6c0';ctx.font='800 '+Math.round(ts*.24)+'px Nunito,sans-serif';
+      ctx.strokeStyle='rgba(5,7,15,.85)';ctx.lineWidth=3;
+      ctx.strokeText(r2?r2.short:'КПП',px+ts*.5,py+ts*1.15);
+      ctx.fillText(r2?r2.short:'КПП',px+ts*.5,py+ts*1.15);
+    }
+  }catch(e){}
+};
+function postNear(rad){
+  let best=null,bd=rad;
+  for(const p of P0f.posts){
+    const d=D(p.x,p.y,P.x,P.y);
+    if(d<bd){bd=d;best=p;}
+  }
+  return best;
+}
+function stampOf(p){return P0f.stamps[Math.floor(p.x)+','+Math.floor(p.y)];}
+function setStamp(p,sec){P0f.stamps[Math.floor(p.x)+','+Math.floor(p.y)]=G.T+sec;}
+function spawnPostGuards(p){
+  if(WORLD!==0)return;
+  const lv=clamp(Math.round(heroLv()+1),1,60);
+  for(let k=0;k<2;k++){
+    const m=mkMon(MON.bandit,p.x+rnd(-2,2),p.y+rnd(-2,2),lv,false);
+    if(m){m.n='Пограничный страж';G.mons.push(m);}
+  }
+  sfx('lvl');
+}
+function handlePost(p){
+  const r2=REG[p.r2],rep=(P.rep&&P.rep[p.r2])||0;
+  if(P.wanted>0){
+    msg('⚔ Стража КПП: «Стой, преступник! Ты в розыске!»','rose');
+    spawnPostGuards(p);return;
+  }
+  if(stampOf(p)>G.T||rep>=30){
+    msg('🛡 Страж КПП: «Проход свободен, путник '+(r2?r2.short:'')+'!»','mint');
+    setStamp(p,60);return;
+  }
+  if(P.gold>=p.toll){
+    P.gold-=p.toll;setStamp(p,900);
+    msg('💰 Пошлина '+p.toll+' з. уплачена. Путь открыт на 10 минут.','gold');sfx('coin');
+  }else{
+    p.viol=(p.viol||0)+1;
+    toast('Нужно '+p.toll+' з. на пошлину (или репутация «Друг» в '+(r2?r2.short:'королевстве')+')');
+    if(p.viol>=3){P.wanted=180;p.viol=0;msg('⚔ Стража объявила вас в розыск за нарушение границы!','rose');}
+  }
+}
+function updPosts(dt){
+  if(!P0f.posts.length)return;
+  for(const p of P0f.posts){
+    if(D(p.x,p.y,P.x,P.y)>1.5)continue;
+    if(P.wanted>0){
+      if(G.T>p.cd){p.cd=G.T+90;spawnPostGuards(p);msg('⚔ Пограничный пост преградил путь: вы в розыске!','rose');}
+    }else if(stampOf(p)<=G.T&&G.T-P0f.lastHint>25){
+      P0f.lastHint=G.T;toast('КПП: заплатите пошлину (E) — '+p.toll+' з.');
+    }
+  }
+}
+
+/* ---------- 5. Взаимодействие ---------- */
+const _fi=findInteract;
+findInteract=function(){
+  try{
+    if(!G.in&&P&&G){
+      const f=followerNear(1.6);
+      if(f){const fd=FOOD[f.fl.sp];return{k:'tamef',npc:f,label:(cnt(fd)>=1?'Покормить: ':'Отпустить/Взять: ')+f.fl.n};}
+      const a=wildAnimalNear(1.7);
+      if(a){const food=FOOD[a.role];return{k:'tame',npc:a,label:'Приручить ('+IT[food].n+' ×1): '+a.n};}
+      const tr=traderNear(1.8);
+      if(tr){
+        if(!tr.off||G.T>(tr.offT||0)){tr.off=mkOffer();tr.offT=G.T+120;}
+        if(tr.off)return{k:'trader',c:tr,label:'Купить у путника: '+IT[tr.off.it].n+' — '+tr.off.price+' з.'};
+      }
+      const po=postNear(1.9);
+      if(po){const r2=REG[po.r2];return{k:'bpost',p:po,label:stampOf(po)>G.T?'КПП: проход открыт':'КПП '+((r2&&r2.short)||'')+' — пошлина '+po.toll+' з.'};}
+    }
+  }catch(e){}
+  return _fi.apply(this,arguments);
+};
+const _di=doInteract;
+doInteract=function(){
+  try{
+    if(!G.in&&P&&G){
+      const t=findInteract();
+      if(t&&(t.k==='tame'||t.k==='tamef'||t.k==='trader'||t.k==='bpost')){
+        try{
+          if(t.k==='tame')handleTame(t.npc);
+          else if(t.k==='tamef')handleFollower(t.npc);
+          else if(t.k==='trader')handleTrader(t.c);
+          else handlePost(t.p);
+        }catch(e){P0f.err='di:'+(e&&e.message);}
+        return;
+      }
+    }
+  }catch(e){}
+  return _di.apply(this,arguments);
+};
+
+/* ---------- 6. Тик ---------- */
+const _upd=update;
+update=function(dt){
+  const r=_upd.apply(this,arguments);
+  try{
+    if(P&&G){
+      loadTamed();
+      if(!G.in){
+        if(!P0f.roadDone)buildPosts();
+        spawnTraders();
+        updFollowers(dt);
+        updPosts(dt);
+        if(P.wanted>0){
+          P.wanted-=dt;
+          if(P.wanted<=0){P.wanted=0;msg('🛡 Ваше розыскное дело закрыто.','mint');}
+        }
+      }
+    }
+  }catch(e){}
+  return r;
+};
+P0f.wild=wildAnimalNear;P0f.follower=followerNear;P0f.trader=traderNear;P0f.post=postNear;
+P0f.buildPosts=buildPosts;P0f.spawnTraders=spawnTraders;P0f.spawnPostGuards=spawnPostGuards;
+})()}catch(e){try{console.warn('Final touches off',e);}catch(x){}}
+</script>
+
+
+
 </body></html>
+
+
