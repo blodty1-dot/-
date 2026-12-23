@@ -633,6 +633,8 @@ func make_label(text: String, font_size: int = 18, color: Color = Color.WHITE) -
     label.text = text
     label.add_theme_font_size_override("font_size", font_size)
     label.add_theme_color_override("font_color", color)
+    label.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.06, 0.85))
+    label.add_theme_constant_override("outline_size", 2)
     label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -643,17 +645,72 @@ func make_button(text: String, font_size: int = 16) -> Button:
     var button := Button.new()
     button.text = text
     button.add_theme_font_size_override("font_size", font_size)
-    button.custom_minimum_size = Vector2(0, 42)
+    button.custom_minimum_size = Vector2(0, 46)
+    button.add_theme_color_override("font_color", Color(0.88, 0.94, 1.0))
+    button.add_theme_color_override("font_hover_color", Color.WHITE)
+    button.add_theme_color_override("font_pressed_color", Color(0.65, 0.9, 1.0))
+    button.add_theme_color_override("font_disabled_color", Color(0.42, 0.47, 0.55))
+
+    var normal := StyleBoxFlat.new()
+    normal.bg_color = Color(0.10, 0.16, 0.25)
+    normal.border_color = Color(0.25, 0.48, 0.65)
+    normal.set_border_width_all(1)
+    normal.set_corner_radius_all(8)
+    button.add_theme_stylebox_override("normal", normal)
+
+    var hover := normal.duplicate() as StyleBoxFlat
+    hover.bg_color = Color(0.16, 0.30, 0.43)
+    hover.border_color = Color(0.40, 0.85, 1.0)
+    button.add_theme_stylebox_override("hover", hover)
+
+    var pressed := normal.duplicate() as StyleBoxFlat
+    pressed.bg_color = Color(0.07, 0.24, 0.34)
+    pressed.border_color = Color(0.50, 0.95, 1.0)
+    button.add_theme_stylebox_override("pressed", pressed)
+
+    var disabled := normal.duplicate() as StyleBoxFlat
+    disabled.bg_color = Color(0.09, 0.11, 0.15)
+    disabled.border_color = Color(0.20, 0.23, 0.29)
+    button.add_theme_stylebox_override("disabled", disabled)
     return button
+
+
+func make_icon_button(text: String, icon_path: String, font_size: int = 16) -> Button:
+    var button := make_button(text, font_size)
+    var texture := load(icon_path) as Texture2D
+    if texture != null:
+        button.icon = texture
+        button.add_theme_constant_override("icon_max_width", 26)
+        button.add_theme_constant_override("h_separation", 10)
+    return button
+
+
+func make_icon(icon_path: String, icon_size: int = 32) -> TextureRect:
+    var icon := TextureRect.new()
+    icon.texture = load(icon_path) as Texture2D
+    icon.custom_minimum_size = Vector2(icon_size, icon_size)
+    icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    return icon
 
 
 ## Тёмный фон + прокручиваемый контейнер. Возвращает VBox для контента страницы.
 func build_page_background(root: Control) -> VBoxContainer:
-    var background := ColorRect.new()
-    background.color = Color(0.09, 0.10, 0.13)
+    var background := TextureRect.new()
+    background.texture = load("res://assets/textures/ui_background.png") as Texture2D
+    background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    background.stretch_mode = TextureRect.STRETCH_TILE
+    background.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
     background.set_anchors_preset(Control.PRESET_FULL_RECT)
     background.mouse_filter = Control.MOUSE_FILTER_IGNORE
     root.add_child(background)
+
+    var shade := ColorRect.new()
+    shade.color = Color(0.035, 0.05, 0.09, 0.86)
+    shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+    shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    root.add_child(shade)
 
     var scroll := ScrollContainer.new()
     scroll.set_anchors_preset(Control.PRESET_FULL_RECT)

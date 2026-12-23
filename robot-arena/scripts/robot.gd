@@ -1,6 +1,6 @@
 extends CharacterBody3D
 ## Робот-боец: движение WASD, удар ЛКМ (проверка через Area3D), блок на F.
-## Визуал собран из примитивов. Используется и для игрока, и для ботов ИИ.
+## CC0-модель Kenney дополняется примитивами брони и оружия. Используется для игрока и ботов ИИ.
 
 signal died(robot: Node)
 signal stats_changed(robot: Node)
@@ -10,6 +10,8 @@ const BOT_SPEED_FACTOR := 0.85
 const GRAVITY := 25.0
 const BLOCK_FACTOR := 0.35
 const ATTACK_RANGE_REACH := 1.7
+const ROBOT_MODEL := preload("res://assets/models/character-robot.glb")
+const ROBOT_TEXTURE := preload("res://assets/models/Textures/colormap.png")
 
 var data: Dictionary = {}
 var is_player := false
@@ -45,23 +47,20 @@ func _ready() -> void:
     var base_color: Color = Color(0.25, 0.55, 0.95) if team_id == 1 else Color(0.9, 0.3, 0.25)
 
     body_mat = StandardMaterial3D.new()
-    body_mat.albedo_color = base_color
-    _add_box(Vector3(0.9, 1.0, 0.6), Vector3(0, 1.0, 0), body_mat)
-
-    var head_mat := StandardMaterial3D.new()
-    head_mat.albedo_color = base_color.darkened(0.3)
-    _add_box(Vector3(0.55, 0.5, 0.55), Vector3(0, 1.75, 0), head_mat)
+    body_mat.albedo_color = base_color.lightened(0.25)
+    body_mat.albedo_texture = ROBOT_TEXTURE
+    body_mat.metallic = 0.35
+    body_mat.roughness = 0.45
+    var model := ROBOT_MODEL.instantiate() as Node3D
+    model.scale = Vector3.ONE * 2.5
+    add_child(model)
+    _apply_model_material(model, body_mat)
 
     var eye_mat := StandardMaterial3D.new()
     eye_mat.albedo_color = Color(1.0, 0.9, 0.2)
     eye_mat.emission_enabled = true
     eye_mat.emission = eye_mat.albedo_color
     _add_box(Vector3(0.35, 0.12, 0.06), Vector3(0, 1.78, -0.3), eye_mat)
-
-    var leg_mat := StandardMaterial3D.new()
-    leg_mat.albedo_color = base_color.darkened(0.5)
-    _add_box(Vector3(0.3, 0.5, 0.3), Vector3(-0.22, 0.25, 0), leg_mat)
-    _add_box(Vector3(0.3, 0.5, 0.3), Vector3(0.22, 0.25, 0), leg_mat)
 
     ## Видимая броня на модели робота.
     var armor_key := String(data.get("armor", "none"))
@@ -241,6 +240,13 @@ func _swing_animation() -> void:
 
 
 ## ---------- Построение модели ----------
+
+func _apply_model_material(node: Node, material: Material) -> void:
+    if node is MeshInstance3D:
+        (node as MeshInstance3D).material_override = material
+    for child in node.get_children():
+        _apply_model_material(child, material)
+
 
 func _add_box(size: Vector3, pos: Vector3, mat: StandardMaterial3D) -> MeshInstance3D:
     return _add_box_to(self, size, pos, mat)

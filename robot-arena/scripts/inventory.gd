@@ -18,9 +18,15 @@ func _rebuild() -> void:
 
     var content := GameData.build_page_background(self)
 
+    var header := HBoxContainer.new()
+    header.alignment = BoxContainer.ALIGNMENT_CENTER
+    header.add_theme_constant_override("separation", 12)
+    content.add_child(header)
+    header.add_child(GameData.make_icon("res://assets/icons/menuGrid.png", 44))
     var title := GameData.make_label("ИНВЕНТАРЬ", 36)
     title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    content.add_child(title)
+    title.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    header.add_child(title)
 
     var coins_label := GameData.make_label(
         "Монеты: %d" % int(GameData.profile["coins"]), 22, Color(1.0, 0.85, 0.3))
@@ -189,12 +195,12 @@ func _add_footer(content: VBoxContainer) -> void:
     row.add_theme_constant_override("separation", 10)
     content.add_child(row)
 
-    var hangar_button := GameData.make_button("В ангар", 16)
+    var hangar_button := GameData.make_icon_button("В ангар", "res://assets/icons/wrench.png", 16)
     hangar_button.pressed.connect(func() -> void:
         get_tree().change_scene_to_file("res://scenes/hangar.tscn"))
     row.add_child(hangar_button)
 
-    var back_button := GameData.make_button("В лобби", 16)
+    var back_button := GameData.make_icon_button("В лобби", "res://assets/icons/home.png", 16)
     back_button.pressed.connect(func() -> void:
         get_tree().change_scene_to_file("res://scenes/lobby.tscn"))
     row.add_child(back_button)
