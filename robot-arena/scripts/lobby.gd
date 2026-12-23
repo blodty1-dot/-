@@ -42,6 +42,10 @@ func _ready() -> void:
     btn_hangar.pressed.connect(_go_scene.bind("res://scenes/hangar.tscn"))
     content.add_child(btn_hangar)
 
+    var btn_inventory := GameData.make_button("Инвентарь (оружие, броня, предметы)", 20)
+    btn_inventory.pressed.connect(_go_scene.bind("res://scenes/inventory.tscn"))
+    content.add_child(btn_inventory)
+
     var btn_trade := GameData.make_button("Обмен роботами (Ready → Confirm)", 20)
     btn_trade.pressed.connect(_go_scene.bind("res://scenes/trade.tscn"))
     content.add_child(btn_trade)

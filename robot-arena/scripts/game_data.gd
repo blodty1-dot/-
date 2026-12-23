@@ -1,6 +1,6 @@
 extends Node
 ## Autoload GameData: профиль игрока, монеты, уникальные роботы, инвентарь
-## оружия и сохранение всего в user://save.json (FileAccess + JSON).
+## оружия, брони и предметов и сохранение всего в user://save.json (FileAccess + JSON).
 ## Все сцены обращаются к данным через этот синглтон.
 
 signal coins_changed(value: int)
@@ -16,10 +16,10 @@ const MAX_LEVEL := 20
 
 ## Справочник брони: защита снижает входящий урон на долю protection.
 const ARMOR_STATS := {
-    "none": {"name": "Нет брони", "protection": 0.0},
-    "light": {"name": "Лёгкая броня", "protection": 0.15},
-    "medium": {"name": "Средняя броня", "protection": 0.30},
-    "heavy": {"name": "Тяжёлая броня", "protection": 0.45},
+    "none": {"name": "Нет брони", "protection": 0.0, "price": 0},
+    "light": {"name": "Лёгкая броня", "protection": 0.15, "price": 25},
+    "medium": {"name": "Средняя броня", "protection": 0.30, "price": 60},
+    "heavy": {"name": "Тяжёлая броня", "protection": 0.45, "price": 120},
 }
 
 ## Справочник оружия: урон и перезарядка удара.
@@ -28,6 +28,27 @@ const WEAPON_STATS := {
     "drill": {"name": "Дрель", "damage": 14.0, "cooldown": 0.5},
     "blade": {"name": "Клинок", "damage": 18.0, "cooldown": 0.9},
     "hammer": {"name": "Молот", "damage": 30.0, "cooldown": 1.5},
+}
+
+const ITEM_STATS := {
+    "repair_kit": {
+        "name": "Ремкомплект",
+        "description": "Восстанавливает 40 HP выбранному роботу.",
+        "heal": 40,
+        "price": 30,
+    },
+    "energy_cell": {
+        "name": "Энергоячейка",
+        "description": "Восстанавливает 100 HP выбранному роботу.",
+        "heal": 100,
+        "price": 65,
+    },
+    "scrap": {
+        "name": "Металлолом",
+        "description": "Материал, который можно продать.",
+        "heal": 0,
+        "price": 15,
+    },
 }
 
 ## Точные шансы выпадения оружия из яйца (сумма = 1.0).
@@ -44,6 +65,8 @@ var profile: Dictionary = {"name": "Игрок", "coins": START_COINS}
 var robots: Array[Dictionary] = []
 var active_robot_id: String = ""
 var weapon_inventory: Array[String] = []
+var armor_inventory: Array[String] = []
+var item_inventory: Dictionary = {}
 var arena_mode: String = "1v1"
 
 
@@ -100,17 +123,45 @@ func create_robot(robot_name: String) -> Dictionary:
 
 ## Генерирует UUID версии 4 (строка вида 550e8400-e29b-41d4-a716-446655440000).
 func generate_uuid() -> String:
-    var bytes := PackedByteArray.new()
-    bytes.resize(16)
-    for i in range(16):
-        bytes[i] = randi() % 256
+    var bytes := PackedByteArray()
+    var crypto := Crypto.new()
+    bytes = crypto.generate_random_bytes(16)
+    if bytes.size() != 16:
+        bytes.resize(16)
+        for i in range(16):
+            bytes[i] = randi_range(0, 255)
     bytes[6] = (bytes[6] & 0x0F) | 0x40
     bytes[8] = (bytes[8] & 0x3F) | 0x80
-    var hex := bytes.hex_encode()
+    var hex: String = bytes.hex_encode()
     return "%s-%s-%s-%s-%s" % [
         hex.substr(0, 8), hex.substr(8, 4), hex.substr(12, 4),
         hex.substr(16, 4), hex.substr(20, 12)
     ]
+
+
+func normalize_robot(raw_robot: Dictionary) -> Dictionary:
+    var robot := raw_robot.duplicate(true)
+    var robot_id := String(robot.get("id", ""))
+    if robot_id.is_empty():
+        robot_id = generate_uuid()
+    var level := clampi(int(robot.get("level", 1)), 1, MAX_LEVEL)
+    var max_hp := maxi(20, int(robot.get("max_hp", 100)))
+    var hp := clampi(int(robot.get("hp", max_hp)), 1, max_hp)
+    var armor := String(robot.get("armor", "none"))
+    if not ARMOR_STATS.has(armor):
+        armor = "none"
+    var weapon := String(robot.get("weapon", "fists"))
+    if not WEAPON_STATS.has(weapon):
+        weapon = "fists"
+    return {
+        "id": robot_id,
+        "name": String(robot.get("name", "Робот")),
+        "level": level,
+        "hp": hp,
+        "max_hp": max_hp,
+        "armor": armor,
+        "weapon": weapon,
+    }
 
 
 func get_robot_by_id(robot_id: String) -> Dictionary:
@@ -158,12 +209,14 @@ func add_test_robot() -> void:
 ## ---------- Монеты ----------
 
 func add_coins(amount: int) -> void:
-    profile["coins"] = int(profile.get("coins", 0)) + amount
+    profile["coins"] = maxi(0, int(profile.get("coins", 0)) + amount)
     save_game()
     coins_changed.emit(int(profile["coins"]))
 
 
 func try_spend_coins(amount: int) -> bool:
+    if amount < 0:
+        return false
     var current := int(profile.get("coins", 0))
     if current < amount:
         return false
@@ -213,6 +266,8 @@ func equip_armor(robot_id: String, armor_key: String) -> String:
         return "Робот не найден"
     if not ARMOR_STATS.has(armor_key):
         return "Неизвестная броня"
+    if not has_armor(armor_key):
+        return "Этой брони нет в инвентаре"
     robot["armor"] = armor_key
     save_game()
     robots_changed.emit()
@@ -225,12 +280,153 @@ func equip_weapon(robot_id: String, weapon_key: String) -> String:
         return "Робот не найден"
     if not WEAPON_STATS.has(weapon_key):
         return "Неизвестное оружие"
-    if weapon_key != "fists" and not weapon_inventory.has(weapon_key):
+    if not has_weapon(weapon_key):
         return "Этого оружия нет в инвентаре"
     robot["weapon"] = weapon_key
     save_game()
     robots_changed.emit()
     return "ok"
+
+
+func has_weapon(weapon_key: String) -> bool:
+    return weapon_key == "fists" or weapon_inventory.has(weapon_key)
+
+
+func has_armor(armor_key: String) -> bool:
+    return armor_key == "none" or armor_inventory.has(armor_key)
+
+
+func add_weapon_to_inventory(weapon_key: String) -> bool:
+    if not WEAPON_STATS.has(weapon_key) or weapon_key == "fists":
+        return false
+    if weapon_inventory.has(weapon_key):
+        return false
+    weapon_inventory.append(weapon_key)
+    save_game()
+    inventory_changed.emit()
+    return true
+
+
+func add_armor_to_inventory(armor_key: String) -> bool:
+    if not ARMOR_STATS.has(armor_key) or armor_key == "none":
+        return false
+    if armor_inventory.has(armor_key):
+        return false
+    armor_inventory.append(armor_key)
+    save_game()
+    inventory_changed.emit()
+    return true
+
+
+func add_item(item_id: String, count: int = 1) -> bool:
+    if not ITEM_STATS.has(item_id) or count <= 0:
+        return false
+    item_inventory[item_id] = get_item_count(item_id) + count
+    save_game()
+    inventory_changed.emit()
+    return true
+
+
+func get_item_count(item_id: String) -> int:
+    return int(item_inventory.get(item_id, 0))
+
+
+func remove_item(item_id: String, count: int = 1) -> bool:
+    if count <= 0 or get_item_count(item_id) < count:
+        return false
+    var left := get_item_count(item_id) - count
+    if left <= 0:
+        item_inventory.erase(item_id)
+    else:
+        item_inventory[item_id] = left
+    save_game()
+    inventory_changed.emit()
+    return true
+
+
+func buy_armor(armor_key: String) -> String:
+    if not ARMOR_STATS.has(armor_key) or armor_key == "none":
+        return "Неизвестная броня"
+    if has_armor(armor_key):
+        return "Эта броня уже есть в инвентаре"
+    var price := int(ARMOR_STATS[armor_key].get("price", 0))
+    var current := int(profile.get("coins", 0))
+    if current < price:
+        return "Не хватает монет: нужно %d" % price
+    profile["coins"] = current - price
+    armor_inventory.append(armor_key)
+    save_game()
+    coins_changed.emit(int(profile["coins"]))
+    inventory_changed.emit()
+    return "ok"
+
+
+func buy_item(item_id: String, count: int = 1) -> String:
+    if not ITEM_STATS.has(item_id) or count <= 0:
+        return "Неизвестный предмет"
+    var total_price := int(ITEM_STATS[item_id].get("price", 0)) * count
+    var current := int(profile.get("coins", 0))
+    if current < total_price:
+        return "Не хватает монет: нужно %d" % total_price
+    profile["coins"] = current - total_price
+    item_inventory[item_id] = get_item_count(item_id) + count
+    save_game()
+    coins_changed.emit(int(profile["coins"]))
+    inventory_changed.emit()
+    return "ok"
+
+
+func sell_item(item_id: String, count: int = 1) -> String:
+    if not ITEM_STATS.has(item_id):
+        return "Неизвестный предмет"
+    if count <= 0 or get_item_count(item_id) < count:
+        return "Недостаточно предметов"
+    var total_price := int(ITEM_STATS[item_id].get("price", 0)) * count
+    var left := get_item_count(item_id) - count
+    if left <= 0:
+        item_inventory.erase(item_id)
+    else:
+        item_inventory[item_id] = left
+    profile["coins"] = int(profile.get("coins", 0)) + total_price
+    save_game()
+    coins_changed.emit(int(profile["coins"]))
+    inventory_changed.emit()
+    return "ok"
+
+
+func use_item_on_robot(item_id: String, robot_id: String) -> String:
+    if not ITEM_STATS.has(item_id):
+        return "Неизвестный предмет"
+    if get_item_count(item_id) <= 0:
+        return "Предмета нет в инвентаре"
+    var heal := int(ITEM_STATS[item_id].get("heal", 0))
+    if heal <= 0:
+        return "Этот предмет нельзя использовать для лечения"
+    var robot := get_robot_by_id(robot_id)
+    if robot.is_empty():
+        return "Робот не найден"
+    var max_hp := int(robot["max_hp"])
+    var hp := int(robot["hp"])
+    if hp >= max_hp:
+        return "У робота уже полное здоровье"
+    robot["hp"] = mini(max_hp, hp + heal)
+    var left := get_item_count(item_id) - 1
+    if left <= 0:
+        item_inventory.erase(item_id)
+    else:
+        item_inventory[item_id] = left
+    save_game()
+    robots_changed.emit()
+    inventory_changed.emit()
+    return "ok"
+
+
+func get_inventory_snapshot() -> Dictionary:
+    return {
+        "weapons": weapon_inventory.duplicate(),
+        "armors": armor_inventory.duplicate(),
+        "items": item_inventory.duplicate(true),
+    }
 
 
 ## ---------- Яйца с оружием ----------
@@ -249,7 +445,7 @@ func open_egg() -> Dictionary:
     if not try_spend_coins(EGG_COST):
         return {"ok": false, "weapon": "", "duplicate": false, "reason": "Не хватает монет: нужно %d" % EGG_COST}
     var weapon := roll_egg_weapon()
-    var duplicate := weapon_inventory.has(weapon)
+    var duplicate := weapon == "fists" or weapon_inventory.has(weapon)
     if not duplicate:
         weapon_inventory.append(weapon)
     else:
@@ -308,8 +504,18 @@ func trade_robot(my_robot_id: String, incoming_robot: Dictionary) -> String:
         return "Нельзя обменять последнего робота"
     if incoming_robot.is_empty() or not incoming_robot.has("id"):
         return "Ошибка: робот партнёра некорректен"
+    var normalized := normalize_robot(incoming_robot)
+    for existing: Dictionary in robots:
+        if String(existing["id"]) == String(normalized["id"]):
+            return "Ошибка: робот с таким ID уже есть у игрока"
+    var traded_armor := String(normalized["armor"])
+    if traded_armor != "none" and not armor_inventory.has(traded_armor):
+        armor_inventory.append(traded_armor)
+    var traded_weapon := String(normalized["weapon"])
+    if traded_weapon != "fists" and not weapon_inventory.has(traded_weapon):
+        weapon_inventory.append(traded_weapon)
     robots.remove_at(index)
-    robots.append(incoming_robot)
+    robots.append(normalized)
     save_game()
     robots_changed.emit()
     return "ok"
@@ -323,6 +529,8 @@ func save_game() -> void:
         "robots": robots,
         "active_robot_id": active_robot_id,
         "weapon_inventory": weapon_inventory,
+        "armor_inventory": armor_inventory,
+        "item_inventory": item_inventory,
     }
     var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
     if file == null:
@@ -333,6 +541,9 @@ func save_game() -> void:
 
 
 func load_game() -> void:
+    weapon_inventory.clear()
+    armor_inventory.clear()
+    item_inventory.clear()
     if not FileAccess.file_exists(SAVE_PATH):
         return
     var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
@@ -346,30 +557,69 @@ func load_game() -> void:
         return
     var data: Dictionary = parsed
 
-    profile = data.get("profile", {"name": "Игрок", "coins": START_COINS})
-    profile["coins"] = int(profile.get("coins", START_COINS))
+    var raw_profile: Variant = data.get("profile", {})
+    if typeof(raw_profile) == TYPE_DICTIONARY:
+        var loaded_profile: Dictionary = raw_profile
+        profile = loaded_profile
+    else:
+        profile = {"name": "Игрок", "coins": START_COINS}
+    profile["name"] = String(profile.get("name", "Игрок"))
+    profile["coins"] = maxi(0, int(profile.get("coins", START_COINS)))
 
     var typed_robots: Array[Dictionary] = []
     var raw_robots: Variant = data.get("robots", [])
-    for entry: Variant in raw_robots:
-        if typeof(entry) == TYPE_DICTIONARY:
-            var robot: Dictionary = entry
-            robot["level"] = int(robot.get("level", 1))
-            robot["hp"] = int(robot.get("hp", 100))
-            robot["max_hp"] = int(robot.get("max_hp", 100))
-            if not ARMOR_STATS.has(String(robot.get("armor", "none"))):
-                robot["armor"] = "none"
-            if not WEAPON_STATS.has(String(robot.get("weapon", "fists"))):
-                robot["weapon"] = "fists"
+    if typeof(raw_robots) == TYPE_ARRAY:
+        for entry: Variant in raw_robots:
+            if typeof(entry) != TYPE_DICTIONARY:
+                continue
+            var robot := normalize_robot(entry)
+            var robot_id := String(robot["id"])
+            for existing: Dictionary in typed_robots:
+                if String(existing["id"]) == robot_id:
+                    robot["id"] = generate_uuid()
+                    break
             typed_robots.append(robot)
     robots = typed_robots
 
-    var typed_inventory: Array[String] = []
-    var raw_inventory: Variant = data.get("weapon_inventory", [])
-    for item: Variant in raw_inventory:
-        if typeof(item) == TYPE_STRING and WEAPON_STATS.has(String(item)):
-            typed_inventory.append(String(item))
-    weapon_inventory = typed_inventory
+    var typed_weapons: Array[String] = []
+    var raw_weapons: Variant = data.get("weapon_inventory", [])
+    if typeof(raw_weapons) == TYPE_ARRAY:
+        for item: Variant in raw_weapons:
+            if typeof(item) != TYPE_STRING:
+                continue
+            var weapon_key := String(item)
+            if WEAPON_STATS.has(weapon_key) and weapon_key != "fists" and not typed_weapons.has(weapon_key):
+                typed_weapons.append(weapon_key)
+    weapon_inventory = typed_weapons
+
+    var typed_armors: Array[String] = []
+    var raw_armors: Variant = data.get("armor_inventory", [])
+    if typeof(raw_armors) == TYPE_ARRAY:
+        for item: Variant in raw_armors:
+            if typeof(item) != TYPE_STRING:
+                continue
+            var armor_key := String(item)
+            if ARMOR_STATS.has(armor_key) and armor_key != "none" and not typed_armors.has(armor_key):
+                typed_armors.append(armor_key)
+    armor_inventory = typed_armors
+
+    var typed_items: Dictionary = {}
+    var raw_items: Variant = data.get("item_inventory", {})
+    if typeof(raw_items) == TYPE_DICTIONARY:
+        for item_key: Variant in raw_items.keys():
+            var item_id := String(item_key)
+            var count := int(raw_items[item_key])
+            if ITEM_STATS.has(item_id) and count > 0:
+                typed_items[item_id] = count
+    item_inventory = typed_items
+
+    for robot: Dictionary in robots:
+        var armor_key := String(robot["armor"])
+        if armor_key != "none" and not armor_inventory.has(armor_key):
+            armor_inventory.append(armor_key)
+        var weapon_key := String(robot["weapon"])
+        if weapon_key != "fists" and not weapon_inventory.has(weapon_key):
+            weapon_inventory.append(weapon_key)
 
     active_robot_id = String(data.get("active_robot_id", ""))
     if get_robot_by_id(active_robot_id).is_empty() and not robots.is_empty():
@@ -384,6 +634,7 @@ func make_label(text: String, font_size: int = 18, color: Color = Color.WHITE) -
     label.add_theme_font_size_override("font_size", font_size)
     label.add_theme_color_override("font_color", color)
     label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     label.mouse_filter = Control.MOUSE_FILTER_IGNORE
     return label
 
@@ -420,5 +671,6 @@ func build_page_background(root: Control) -> VBoxContainer:
 
     var content := VBoxContainer.new()
     content.add_theme_constant_override("separation", 10)
+    content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     margins.add_child(content)
     return content

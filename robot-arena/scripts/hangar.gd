@@ -92,12 +92,20 @@ func _rebuild() -> void:
     var armor_row := HBoxContainer.new()
     armor_row.add_theme_constant_override("separation", 8)
     content.add_child(armor_row)
-    for armor_key: String in GameData.ARMOR_STATS:
+    var available_armors: Array[String] = ["none"]
+    for armor_key: String in GameData.armor_inventory:
+        if not available_armors.has(armor_key):
+            available_armors.append(armor_key)
+    for armor_key: String in available_armors:
         var armor_button := GameData.make_button(String(GameData.ARMOR_STATS[armor_key]["name"]), 14)
         armor_button.disabled = String(active["armor"]) == armor_key
         armor_button.pressed.connect(func() -> void:
             _apply_result(GameData.equip_armor(String(active["id"]), armor_key)))
         armor_row.add_child(armor_button)
+    if GameData.armor_inventory.is_empty():
+        content.add_child(GameData.make_label(
+            "Другую броню можно купить в инвентаре.",
+            15, Color(0.7, 0.75, 0.85)))
 
     ## Оружие из инвентаря.
     content.add_child(GameData.make_label("Оружие (открывается из яиц):", 20))
@@ -132,6 +140,10 @@ func _rebuild() -> void:
 
 func _add_footer(content: VBoxContainer) -> void:
     content.add_child(HSeparator.new())
+    var inventory := GameData.make_button("Открыть инвентарь", 16)
+    inventory.pressed.connect(func() -> void:
+        get_tree().change_scene_to_file("res://scenes/inventory.tscn"))
+    content.add_child(inventory)
     var back := GameData.make_button("В лобби", 18)
     back.pressed.connect(func() -> void:
         get_tree().change_scene_to_file("res://scenes/lobby.tscn"))

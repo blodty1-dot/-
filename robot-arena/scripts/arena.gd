@@ -234,15 +234,18 @@ func _build_hud() -> void:
     var center_box := VBoxContainer.new()
     center_box.alignment = BoxContainer.ALIGNMENT_CENTER
     center_box.add_theme_constant_override("separation", 16)
+    center_box.custom_minimum_size = Vector2(640, 0)
     center.add_child(center_box)
 
     result_label = GameData.make_label("", 36)
     result_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    result_label.autowrap_mode = TextServer.AUTOWRAP_OFF
     center_box.add_child(result_label)
 
     btn_lobby = GameData.make_button("В лобби", 20)
     btn_lobby.visible = false
     btn_lobby.custom_minimum_size = Vector2(220, 50)
+    btn_lobby.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
     btn_lobby.pressed.connect(_go_to_lobby)
     center_box.add_child(btn_lobby)
 
