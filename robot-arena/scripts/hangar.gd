@@ -17,8 +17,15 @@ func _rebuild() -> void:
 
     var content := GameData.build_page_background(self)
 
+    var header := HBoxContainer.new()
+    header.alignment = BoxContainer.ALIGNMENT_CENTER
+    header.add_theme_constant_override("separation", 12)
+    content.add_child(header)
+    header.add_child(GameData.make_icon("res://assets/icons/wrench.png", 44))
     var title := GameData.make_label("АНГАР", 36)
-    content.add_child(title)
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    header.add_child(title)
 
     var coins_label := GameData.make_label("Монеты: %d" % int(GameData.profile["coins"]), 20, Color(1.0, 0.85, 0.3))
     content.add_child(coins_label)
@@ -92,12 +99,20 @@ func _rebuild() -> void:
     var armor_row := HBoxContainer.new()
     armor_row.add_theme_constant_override("separation", 8)
     content.add_child(armor_row)
-    for armor_key: String in GameData.ARMOR_STATS:
+    var available_armors: Array[String] = ["none"]
+    for armor_key: String in GameData.armor_inventory:
+        if not available_armors.has(armor_key):
+            available_armors.append(armor_key)
+    for armor_key: String in available_armors:
         var armor_button := GameData.make_button(String(GameData.ARMOR_STATS[armor_key]["name"]), 14)
         armor_button.disabled = String(active["armor"]) == armor_key
         armor_button.pressed.connect(func() -> void:
             _apply_result(GameData.equip_armor(String(active["id"]), armor_key)))
         armor_row.add_child(armor_button)
+    if GameData.armor_inventory.is_empty():
+        content.add_child(GameData.make_label(
+            "Другую броню можно купить в инвентаре.",
+            15, Color(0.7, 0.75, 0.85)))
 
     ## Оружие из инвентаря.
     content.add_child(GameData.make_label("Оружие (открывается из яиц):", 20))
@@ -132,7 +147,11 @@ func _rebuild() -> void:
 
 func _add_footer(content: VBoxContainer) -> void:
     content.add_child(HSeparator.new())
-    var back := GameData.make_button("В лобби", 18)
+    var inventory := GameData.make_icon_button("Открыть инвентарь", "res://assets/icons/menuGrid.png", 16)
+    inventory.pressed.connect(func() -> void:
+        get_tree().change_scene_to_file("res://scenes/inventory.tscn"))
+    content.add_child(inventory)
+    var back := GameData.make_icon_button("В лобби", "res://assets/icons/home.png", 18)
     back.pressed.connect(func() -> void:
         get_tree().change_scene_to_file("res://scenes/lobby.tscn"))
     content.add_child(back)

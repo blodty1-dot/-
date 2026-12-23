@@ -12,9 +12,15 @@ var result_label: Label
 func _ready() -> void:
     var content := GameData.build_page_background(self)
 
+    var header := HBoxContainer.new()
+    header.alignment = BoxContainer.ALIGNMENT_CENTER
+    header.add_theme_constant_override("separation", 12)
+    content.add_child(header)
+    header.add_child(GameData.make_icon("res://assets/icons/star.png", 44))
     var title := GameData.make_label("СТЕНД ЯИЦ С ОРУЖИЕМ", 36)
     title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    content.add_child(title)
+    title.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    header.add_child(title)
 
     ## Яйцо из примитива: скруглённая панель.
     var egg_panel := Panel.new()
@@ -46,11 +52,11 @@ func _ready() -> void:
     result_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     content.add_child(result_label)
 
-    var open_button := GameData.make_button("Открыть яйцо (E) — %d монет" % GameData.EGG_COST, 20)
+    var open_button := GameData.make_icon_button("Открыть яйцо (E) — %d монет" % GameData.EGG_COST, "res://assets/icons/star.png", 20)
     open_button.pressed.connect(_try_open)
     content.add_child(open_button)
 
-    var back := GameData.make_button("В лобби", 18)
+    var back := GameData.make_icon_button("В лобби", "res://assets/icons/home.png", 18)
     back.pressed.connect(_back)
     content.add_child(back)
 

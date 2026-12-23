@@ -31,8 +31,15 @@ func _rebuild() -> void:
 
     var content := GameData.build_page_background(self)
 
+    var header := HBoxContainer.new()
+    header.alignment = BoxContainer.ALIGNMENT_CENTER
+    header.add_theme_constant_override("separation", 12)
+    content.add_child(header)
+    header.add_child(GameData.make_icon("res://assets/icons/multiplayer.png", 44))
     var title := GameData.make_label("ОБМЕН РОБОТАМИ", 36)
-    content.add_child(title)
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    header.add_child(title)
 
     var rules := GameData.make_label(
         "Правила: можно обменять только неактивного и не последнего робота. Сначала нажми Ready, затем Confirm. Любое изменение состава сбрасывает Ready.",
@@ -147,7 +154,7 @@ func _on_confirm() -> void:
 
 
 func _add_footer(content: VBoxContainer) -> void:
-    var back := GameData.make_button("В лобби", 18)
+    var back := GameData.make_icon_button("В лобби", "res://assets/icons/home.png", 18)
     back.pressed.connect(func() -> void:
         get_tree().change_scene_to_file("res://scenes/lobby.tscn"))
     content.add_child(back)
